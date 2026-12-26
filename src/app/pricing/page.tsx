@@ -166,7 +166,7 @@ export default async function PricingPage() {
               <Icon name="right" size={24} />
             </Link>
           </div>
-          <Sun className="sunrise-sun" spin />
+          <Sun className="sunrise-sun" sway />
         </section>
       </main>
     </>

@@ -116,7 +116,7 @@ export default function AboutPage() {
               <Icon name="right" size={24} />
             </Link>
           </div>
-          <Sun className="sunrise-sun" spin />
+          <Sun className="sunrise-sun" sway />
         </section>
       </main>
     </>

@@ -48,7 +48,7 @@ export function MathTeachMe({
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center gap-2 px-5 pt-4">
-          <Sun className="h-14 w-14 shrink-0" />
+          <Sun sizes="56px" className="h-14 w-14 shrink-0" />
           <div className="flex-1">
             <p className="headline text-2xl">Let&apos;s solve it!</p>
             <p className="text-sm text-slate-600">Watch and listen — you&apos;ve got this</p>
