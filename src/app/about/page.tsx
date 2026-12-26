@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { Sun } from "@/components/ui/Art";
 
 export const metadata: Metadata = {
   title: "About — SunSharp",
@@ -10,16 +12,16 @@ export const metadata: Metadata = {
 };
 
 const STEPS = [
-  { emoji: "👪", title: "Grown-ups set it up", desc: "A parent creates the account and adds each child with a fun username and 4-digit PIN — no email or personal info from kids." },
-  { emoji: "🎒", title: "Kids practice & play", desc: "Short, game-like rounds in math, reading, and science. Lessons and practice grow a personal learning garden." },
-  { emoji: "📈", title: "You watch them grow", desc: "Your dashboard shows progress by subject and skill, alongside grade-level goals — so you always know how they're doing." },
+  { title: "Grown-ups set it up", desc: "A parent creates the account and adds each child with a fun username and 4-digit PIN — no email or personal info from kids." },
+  { title: "Kids practice & play", desc: "Short, game-like rounds in math, reading, and science. Lessons and practice grow a personal learning garden." },
+  { title: "You watch them grow", desc: "Your dashboard shows progress by subject and skill, alongside grade-level goals — so you always know how they're doing." },
 ];
 
-const VALUES = [
-  { emoji: "🛡️", title: "Safe & private", desc: "Kids never share an email or personal details. No ads, no tracking, ever. COPPA-aware by design." },
-  { emoji: "🎯", title: "Actually adaptive", desc: "Questions adjust to each child and re-teach the moment they miss something — not just a wall of worksheets." },
-  { emoji: "🌴", title: "Made for Florida", desc: "Built for Florida families, with grade-level practice in math, reading, science, and social studies. Curriculum and benchmark coverage are expanding." },
-  { emoji: "😄", title: "Genuinely fun", desc: "Bright visuals, a friendly read-aloud voice, and rewards that make kids want to come back tomorrow." },
+const VALUES: { icon: IconName; title: string; desc: string }[] = [
+  { icon: "shield", title: "Safe & private", desc: "Kids never share an email or personal details. No ads, no tracking, ever. COPPA-aware by design." },
+  { icon: "target", title: "Actually adaptive", desc: "Questions adjust to each child and re-teach the moment they miss something — not just a wall of worksheets." },
+  { icon: "heart", title: "Made for Florida", desc: "Built for Florida families, with grade-level practice in math, reading, science, and social studies. Curriculum and benchmark coverage are expanding." },
+  { icon: "smile", title: "Genuinely fun", desc: "Bright visuals, a friendly read-aloud voice, and rewards that make kids want to come back tomorrow." },
 ];
 
 export default function AboutPage() {
@@ -27,33 +29,24 @@ export default function AboutPage() {
     <>
       <MarketingNav />
 
-      <main className="relative z-10 mx-auto w-full min-w-0 max-w-4xl px-4 py-12 sm:py-16">
-        {/* Hero */}
-        <div className="text-center">
-          <span className="animate-rise inline-block rounded-full bg-white/70 px-4 py-1.5 text-sm font-bold text-slate-500 ring-1 ring-white">
-            🌞 Our mission
-          </span>
-          <h1 className="animate-rise delay-1 mt-4 font-display text-4xl font-extrabold tracking-tight text-slate-800 sm:text-6xl">
-            Keep summer{" "}
-            <span className="shimmer-orange">fun</span> —{" "}
-            <br className="hidden sm:block" />
-            and brains <span className="shimmer-blue">sharp</span>
-          </h1>
-          <p className="animate-rise delay-2 mx-auto mt-4 max-w-2xl text-lg text-slate-600">
-            Over a long summer, kids can lose months of learning — the
-            &ldquo;summer slide.&rdquo; SunSharp turns a few minutes a day into
-            a sunny habit that keeps Florida K–5 students ready for the next
-            grade, without it ever feeling like homework.
-          </p>
-        </div>
+      <main>
+        <section className="page-hero">
+          <div className="wrap">
+            <h1 className="headline">Keep summer fun and brains sharp</h1>
+            <p>
+              Over a long summer, kids can lose months of learning — the
+              &ldquo;summer slide.&rdquo; SunSharp turns a few minutes a day into
+              a sunny habit that keeps Florida K–5 students ready for the next
+              grade, without it ever feeling like homework.
+            </p>
+          </div>
+          <Sun className="page-hero-sun" body="#ffe27d" />
+        </section>
 
-        {/* Story */}
-        <section className="animate-rise delay-3 mt-12">
-          <div className="card-fun p-7 sm:p-9">
-            <h2 className="font-display text-2xl font-bold text-slate-800">
-              Why we built it
-            </h2>
-            <div className="mt-3 space-y-3 text-slate-600">
+        <section className="band band-white">
+          <div className="wrap faq">
+            <h2>Why we built it</h2>
+            <div className="story-prose">
               <p>
                 Parents kept telling us the same thing: they want their kids to
                 stay sharp over the break, but printable worksheets are a chore
@@ -71,68 +64,59 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* How it works */}
-        <section className="mt-16">
-          <h2 className="text-center font-display text-2xl font-bold text-slate-800 sm:text-3xl">
-            How it works
-          </h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <div key={s.title} className="card-fun relative p-6 text-center">
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[var(--brand-blue)] px-3 py-0.5 text-xs font-bold text-white">
-                  Step {i + 1}
-                </div>
-                <div className="mt-2 text-5xl">{s.emoji}</div>
-                <h3 className="mt-2 font-display text-lg font-bold text-slate-800">
-                  {s.title}
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">{s.desc}</p>
-              </div>
-            ))}
+        <section className="band">
+          <div className="wrap">
+            <h2>How it works</h2>
+            <ol className="steps">
+              {STEPS.map((s, i) => (
+                <li key={s.title}>
+                  <span>{i + 1}</span>
+                  <h3>{s.title}</h3>
+                  <p>{s.desc}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        {/* Values */}
-        <section className="mt-16">
-          <h2 className="text-center font-display text-2xl font-bold text-slate-800 sm:text-3xl">
-            What we believe
-          </h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            {VALUES.map((v) => (
-              <div key={v.title} className="card-fun flex gap-4 p-5">
-                <div className="text-4xl">{v.emoji}</div>
-                <div>
-                  <h3 className="font-display text-lg font-bold text-slate-800">
-                    {v.title}
-                  </h3>
-                  <p className="mt-0.5 text-sm text-slate-500">{v.desc}</p>
+        <section className="band band-white">
+          <div className="wrap">
+            <h2>What we believe</h2>
+            <div className="feature-grid">
+              {VALUES.map((v) => (
+                <div key={v.title} className="feature">
+                  <span className="feature-icon">
+                    <Icon name={v.icon} size={28} />
+                  </span>
+                  <h3>{v.title}</h3>
+                  <p>{v.desc}</p>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* Maker + CTA */}
-        <section className="mt-16 text-center">
-          <p className="text-slate-500">
-            SunSharp is designed and built by{" "}
-            <a
-              href="https://netixsolutions.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-bold text-[var(--brand-blue)] hover:underline"
-            >
-              Netix Solutions, LLC
-            </a>
-            .
-          </p>
-          <Link
-            href="/signup"
-            className="btn-pop mt-5 inline-flex px-7 py-3 text-lg font-extrabold text-white"
-            style={{ background: "linear-gradient(90deg, var(--brand-sun), var(--brand-orange))" }}
-          >
-            Try it free for a week →
-          </Link>
+        <section className="sunrise band">
+          <div className="wrap">
+            <h2>Come and try it</h2>
+            <p className="band-lede">
+              SunSharp is designed and built by{" "}
+              <a
+                href="https://netixsolutions.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold underline underline-offset-4"
+              >
+                Netix Solutions, LLC
+              </a>
+              .
+            </p>
+            <Link href="/signup" className="cta">
+              Create your family account
+              <Icon name="right" size={24} />
+            </Link>
+          </div>
+          <Sun className="sunrise-sun" rayColor="#ff7a2e" spin />
         </section>
       </main>
     </>

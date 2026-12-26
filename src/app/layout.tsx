@@ -1,7 +1,7 @@
 import { SITE_URL } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Nunito, Open_Sans } from "next/font/google";
+import { Bagel_Fat_One, Lexend } from "next/font/google";
 import "./globals.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { SpeechNotice } from "@/components/SpeechNotice";
@@ -12,13 +12,10 @@ import { ClickSound } from "@/components/ClickSound";
 import { BackgroundMusic } from "@/components/BackgroundMusic";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 
-const nunito = Nunito({
-  variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
-});
-
-const openSans = Open_Sans({ variable: "--font-wordmark", subsets: ["latin"], weight: "800", display: "swap" });
+// Lexend was drawn to make reading easier, so it carries every question and answer.
+const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"] });
+// Big moments only: page titles and the wordmark.
+const bagel = Bagel_Fat_One({ variable: "--font-bagel", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -63,7 +60,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Let content flow under the notch/home indicator; we add safe-area padding in CSS.
   viewportFit: "cover",
-  themeColor: "#fff9ef",
+  themeColor: "#ffc91f",
 };
 
 export default function RootLayout({
@@ -74,7 +71,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${nunito.variable} ${openSans.variable} h-full antialiased`}
+      className={`${lexend.variable} ${bagel.variable} h-full antialiased`}
     >
       <body className="flex min-h-screen flex-col">
         <a href="#main-content" className="skip-link">Skip to content</a>

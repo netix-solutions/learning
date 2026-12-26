@@ -33,7 +33,7 @@ export function RedeemCoupon({ compact = false }: { compact?: boolean }) {
         const cap = res.maxKids
           ? ` Your plan is free for up to ${res.maxKids} ${res.maxKids === 1 ? "kid" : "kids"}.`
           : " Your plan is free.";
-        setSuccess(`Code applied! 🎉${cap}`);
+        setSuccess(`Code applied!${cap}`);
       } else {
         setSuccess(
           `Code applied! Your free trial is now ${res.trialDays} days — continue to checkout to start it.`,
@@ -45,36 +45,26 @@ export function RedeemCoupon({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className={compact ? "" : "card-fun p-5"}>
-      {!compact && (
-        <h3 className="mb-2 font-display text-lg font-bold text-slate-800">
-          Have a code?
-        </h3>
-      )}
-      <div className="flex gap-2">
+    <div className={compact ? "" : "panel"}>
+      {!compact && <h2 className="mb-4">Have a code?</h2>}
+      <div className="coupon-row">
         <input
           value={code}
           onChange={(e) => setCode(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
           placeholder="Enter code"
+          aria-label="Coupon code"
           autoCapitalize="off"
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-2xl border-2 border-slate-200 bg-white px-4 py-2.5 outline-none focus:border-[var(--brand-blue)]"
+          className="p-input min-w-0 flex-1"
         />
-        <button
-          type="button"
-          onClick={submit}
-          disabled={pending || !code.trim()}
-          className="btn-pop bg-[var(--brand-blue)] px-5 py-2.5 font-bold text-white disabled:opacity-50"
-        >
+        <button type="button" onClick={submit} disabled={pending || !code.trim()} className="p-button">
           {pending ? "…" : "Apply"}
         </button>
       </div>
-      {error && <p className="mt-2 text-sm font-semibold text-red-500">{error}</p>}
-      {success && (
-        <p className="mt-2 text-sm font-semibold text-emerald-600">{success}</p>
-      )}
+      {error && <p role="alert" className="p-message p-message-error mt-3">{error}</p>}
+      {success && <p role="status" className="p-message mt-3">{success}</p>}
     </div>
   );
 }

@@ -74,23 +74,23 @@ function Rescue({ question, problem, result, submitting, onSubmit, onSupport }: 
     <div className="number-line-scene">
       <div className="number-line-mission"><strong>Number Line Rescue</strong><span>Start {problem.start} · Goal {problem.target}</span></div>
       <svg className="number-line-map" viewBox="0 0 600 230" role="img" aria-label={`Number line from ${problem.min} to ${problem.max}. Start ${problem.start}, goal ${problem.target}. Your spaceship is at ${position}.`}>
-        <path d="M0 145Q90 65 180 138T360 132T600 120V230H0Z" fill="#d7e7ed"/>
-        <path d="M0 175Q120 110 240 163T460 157T600 168V230H0Z" fill="#b8d6d6"/>
-        <circle cx="54" cy="40" r="22" fill="#f6ce78"/><path d="m480 28 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#e8f6f7"/>
-        <line x1="44" x2="556" y1="180" y2="180" stroke="#315b65" strokeWidth="3"/>
+        <path d="M0 145Q90 65 180 138T360 132T600 120V230H0Z" fill="#bccfff"/>
+        <path d="M0 175Q120 110 240 163T460 157T600 168V230H0Z" fill="#8eafff"/>
+        <circle cx="54" cy="40" r="22" fill="#ffc91f"/><path d="m480 28 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#ffffff"/>
+        <line x1="44" x2="556" y1="180" y2="180" stroke="#17164a" strokeWidth="3"/>
         {Array.from({ length: problem.max + 1 }, (_, n) => {
           const major = n % (problem.max === 20 ? 2 : 10) === 0;
-          return <g key={n}><line x1={x(n, problem)} x2={x(n, problem)} y1={major ? 173 : 177} y2={major ? 187 : 183} stroke="#315b65" strokeWidth={major ? 2 : 1}/>{major && <text className={n % (problem.max === 20 ? 4 : 20) ? 'number-line-minor-label' : ''} x={x(n, problem)} y="213" textAnchor="middle" fontSize="24" fontWeight="800" fill="#214c57">{n}</text>}</g>;
+          return <g key={n}><line x1={x(n, problem)} x2={x(n, problem)} y1={major ? 173 : 177} y2={major ? 187 : 183} stroke="#17164a" strokeWidth={major ? 2 : 1}/>{major && <text className={n % (problem.max === 20 ? 4 : 20) ? 'number-line-minor-label' : ''} x={x(n, problem)} y="213" textAnchor="middle" fontSize="24" fontWeight="700" fill="#17164a">{n}</text>}</g>;
         })}
-        <g aria-hidden="true" transform={`translate(${x(problem.target, problem)},0)`}><line y1="65" y2="180" stroke="#a35d20" strokeWidth="2" strokeDasharray="4 5"/><rect x="-25" y="34" width="50" height="31" rx="10" fill="#ffdc87"/><text y="57" textAnchor="middle" fontSize="24" fontWeight="800" fill="#694414">{problem.target}</text><path d="m0 75 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z" fill="#f4b844" stroke="#a9671e" strokeWidth="2"/></g>
-        {stops.map((stop, i) => { const from = i ? stops[i - 1] : problem.start; return <path key={i} d={`M${x(from, problem)} 176Q${(x(from, problem) + x(stop, problem)) / 2} ${138 - i % 2 * 12} ${x(stop, problem)} 176`} stroke="#23756d" strokeWidth="3" fill="none"/>; })}
+        <g aria-hidden="true" transform={`translate(${x(problem.target, problem)},0)`}><line y1="65" y2="180" stroke="#ff5a3c" strokeWidth="2" strokeDasharray="4 5"/><rect x="-25" y="34" width="50" height="31" rx="10" fill="#ffc91f"/><text y="57" textAnchor="middle" fontSize="24" fontWeight="700" fill="#17164a">{problem.target}</text><path d="m0 75 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z" fill="#ffc91f" stroke="#17164a" strokeWidth="2"/></g>
+        {stops.map((stop, i) => { const from = i ? stops[i - 1] : problem.start; return <path key={i} d={`M${x(from, problem)} 176Q${(x(from, problem) + x(stop, problem)) / 2} ${138 - i % 2 * 12} ${x(stop, problem)} 176`} stroke="#17164a" strokeWidth="3" fill="none"/>; })}
         <g className={`number-line-ship ${flight?.step === 0 ? 'is-resetting' : ''}`} style={{ transform: `translateX(${x(position, problem)}px)` }} aria-hidden="true">
           <g key={`${flight?.step ?? 'landed'}`} className={flight?.step ? 'number-line-hop' : ''}>
-            <path d="M-18 146Q-20 115 0 112Q20 115 18 146" fill="#d8f8f3" stroke="#236662" strokeWidth="3"/>
-            <ellipse cy="147" rx="32" ry="10" fill="#2a827a" stroke="#174e4b" strokeWidth="3"/>
-            <circle cx="-9" cy="132" r="3" fill="#174e4b"/><circle cx="9" cy="132" r="3" fill="#174e4b"/><path d="M-5 138Q0 142 5 138" fill="none" stroke="#174e4b" strokeWidth="2"/>
+            <path d="M-18 146Q-20 115 0 112Q20 115 18 146" fill="#ffffff" stroke="#17164a" strokeWidth="3"/>
+            <ellipse cy="147" rx="32" ry="10" fill="#ff5a3c" stroke="#17164a" strokeWidth="3"/>
+            <circle cx="-9" cy="132" r="3" fill="#17164a"/><circle cx="9" cy="132" r="3" fill="#17164a"/><path d="M-5 138Q0 142 5 138" fill="none" stroke="#17164a" strokeWidth="2"/>
             <circle cx="-20" cy="147" r="3" fill="#ffe19a"/><circle cy="151" r="3" fill="#ffe19a"/><circle cx="20" cy="147" r="3" fill="#ffe19a"/>
-            <path d="M-10 161 0 173 10 161" fill="#f5bb55"/>
+            <path d="M-10 161 0 173 10 161" fill="#ffc91f"/>
           </g>
         </g>
       </svg>

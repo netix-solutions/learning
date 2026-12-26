@@ -19,7 +19,7 @@ export function OpenChildButton({
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="contents">
       <button
         disabled={pending}
         onClick={() => {
@@ -29,12 +29,11 @@ export function OpenChildButton({
             if (res?.error) setError(res.error);
           });
         }}
-        className="btn-pop px-4 py-2 text-sm font-bold text-white"
-        style={{ background: "var(--brand-orange)" }}
+        className="p-button p-button-sun"
       >
-        {pending ? "Opening…" : `Let ${name} play →`}
+        {pending ? "Opening…" : `Let ${name} play`}
       </button>
-      {error && <span className="text-xs font-semibold text-red-500">{error}</span>}
+      {error && <p role="alert" className="p-message p-message-error">{error}</p>}
     </div>
   );
 }

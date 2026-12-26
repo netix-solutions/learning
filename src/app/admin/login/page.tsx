@@ -1,3 +1,4 @@
+import { SunBook } from "@/components/ui/Art";
 import { redirect } from "next/navigation";
 import { isAdminAuthed } from "@/lib/admin";
 import { AdminLoginForm } from "@/components/forms/AdminLoginForm";
@@ -10,7 +11,7 @@ export default async function AdminLoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-5 py-10">
       <div className="flex items-center gap-2 text-slate-800">
-        <span className="text-3xl">🛠️</span>
+        <SunBook className="mx-auto h-14 w-14" />
         <span className="font-display text-2xl font-bold">SunSharp Admin</span>
       </div>
       <div className="card-fun mt-6 w-full p-6 sm:p-8">

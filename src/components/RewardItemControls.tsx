@@ -1,4 +1,5 @@
 'use client';
+import { Icon } from '@/components/ui/Icon';
 import { playSound } from '@/lib/sound';
 import { useEffect, useRef, useState } from 'react';
 import { moveReward, sellReward } from '@/app/actions/train';
@@ -45,7 +46,7 @@ export function RewardItemControls({state,kind,purchase,preview=false,busy,onBus
  if(!item)return null;
  return <div ref={root} className={`reward-item-controls ${open?"is-open":""}`} data-item-controls={purchase} role="group" aria-label={`Controls for ${item.name} ${index+1}`}>
   <button className="reward-item-select" aria-label={`Select ${item.name} ${index+1}`} aria-expanded={open} onClick={()=>{setOpen(!open);setConfirm(null);}} />
-  {open&&<div className="reward-item-toolbar">{confirm===item.id?<div className="reward-item-confirm"><span>Sell for 50%: <strong>{item.refund}</strong> tokens?</span><div><button disabled={busy} aria-label={`Confirm sell ${item.name} for ${item.refund} tokens`} onClick={()=>act(item)} className="reward-confirm-yes">✓</button><button disabled={busy} aria-label={`Keep ${item.name}`} onClick={()=>setConfirm(null)}>✕</button></div></div>:<>
+  {open&&<div className="reward-item-toolbar">{confirm===item.id?<div className="reward-item-confirm"><span>Sell for 50%: <strong>{item.refund}</strong> tokens?</span><div><button disabled={busy} aria-label={`Confirm sell ${item.name} for ${item.refund} tokens`} onClick={()=>act(item)} className="reward-confirm-yes"><Icon name="check"/></button><button disabled={busy} aria-label={`Keep ${item.name}`} onClick={()=>setConfirm(null)}><Icon name="close"/></button></div></div>:<>
    {kind!=='engines'&&<button aria-label={`Move ${item.name} ${index+1} earlier`} title="Move earlier" disabled={busy||index===0} onClick={()=>act(item,-1)}>←</button>}
    <button disabled={busy} onClick={()=>setConfirm(item.id)} aria-label={`Sell back ${item.name} ${index+1} for ${item.refund} tokens`} title={`Sell back for ${item.refund} tokens`} className="reward-item-sell"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/><path d="M12 8v8m3-6c-1-2-6-2-6 0s6 2 6 4-5 2-6 0"/></svg><span>+{item.refund}</span></button>
    {kind!=='engines'&&<button aria-label={`Move ${item.name} ${index+1} later`} title="Move later" disabled={busy||index===items.length-1} onClick={()=>act(item,1)}>→</button>}

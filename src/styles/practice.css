@@ -1,0 +1,128 @@
+/*
+ * Practice is a focus mode: the app shell steps aside, the subject's colour
+ * fills the screen, and the answer dock rises from the bottom edge.
+ */
+body:has(.practice-screen), body:has(.practice-state) { padding-left: 0; padding-bottom: 0; }
+body:has(.practice-screen) .student-navigation, body:has(.practice-state) .student-navigation,
+body:has(.practice-screen) .kid-footer, body:has(.practice-state) .kid-footer { display: none; }
+.practice-state { min-height: 100dvh; background: var(--subject, var(--sun)); }
+.practice-state p { max-width: 28rem; }
+.practice-screen { display: flex; flex-direction: column; width: 100%; min-width: 0; min-height: 100dvh; background: var(--subject, var(--sun)); }
+.practice-screen:focus { outline: none; }
+.practice-screen .quiz-prompt { overflow-wrap: anywhere; }
+
+.practice-top { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 1080px; margin: 0 auto; padding: 16px 24px; }
+.practice-tool { display: grid; place-items: center; min-width: 48px; min-height: 48px; border-radius: 16px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 700; }
+.practice-autoread { padding: 0 16px; white-space: nowrap; background: #ffffff80; }
+.practice-autoread.is-on { background: var(--ink); color: #fff; }
+.practice-progress { flex: 1; min-width: 0; height: 18px; border-radius: 99px; background: #ffffff8c; overflow: hidden; }
+.practice-progress > div { height: 100%; min-width: 18px; border-radius: inherit; background: var(--ink); transition: width .4s cubic-bezier(.2, .8, .2, 1); }
+
+.practice-stage { display: flex; flex-direction: column; justify-content: center; flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 4px 24px 24px; }
+.quiz-card { padding: 36px 40px 40px; border-radius: 36px; background: #fff; }
+.quiz-count { font-size: 15px; font-weight: 600; color: var(--ink-soft); }
+.quiz-tag { padding: 3px 12px; border-radius: 99px; background: var(--subject, var(--sun)); font-size: 14px; font-weight: 600; }
+.practice-screen .quiz-prompt { font-size: clamp(24px, 3vw, 36px); line-height: 1.32; font-weight: 700; letter-spacing: -.02em; }
+.quiz-decoration { display: none; }
+.quiz-help { width: 100%; margin-top: 16px; background: #ffefb5; color: var(--ink); font-size: 16px; }
+
+.quiz-choices { display: grid; gap: 14px; margin-top: 28px; }
+.answer-tile { display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 76px; padding: 12px 18px 12px 14px; border-radius: 24px; background: #e9ecfa; color: var(--ink); text-align: left; font-size: 20px; font-weight: 600; line-height: 1.35; transition: background-color .14s ease, transform .12s ease; }
+.answer-letter { display: grid; place-items: center; flex-shrink: 0; width: 46px; height: 46px; border-radius: 16px; background: #fff; font-size: 17px; font-weight: 700; }
+.answer-tile:hover:not(:disabled) { background: var(--subject, #dde7ff); }
+.answer-tile:active:not(:disabled) { transform: scale(.98); }
+.answer-tile.is-right { background: var(--color-emerald-600); color: #fff; }
+.answer-tile.is-wrong { background: #ffd4c9; color: #70210c; }
+.answer-tile.is-right .answer-letter { color: var(--color-emerald-800); }
+.answer-tile-picture { position: relative; display: grid; place-items: center; min-height: 128px; font-size: 60px; text-align: center; }
+.answer-tile-choice { display: grid; place-items: center; align-content: center; gap: 8px; min-height: 176px; border-radius: 30px; font-size: 26px; font-weight: 700; text-align: center; }
+.answer-tile-choice.is-true:not(.is-right, .is-wrong) { background: #9de8bb; }
+.answer-tile-choice.is-false:not(.is-right, .is-wrong) { background: #ffc0ac; }
+.answer-tile-choice:hover:not(:disabled) { filter: brightness(.96); }
+
+.quiz-answer-area > div { margin-top: 24px; }
+.quiz-check { width: 100%; min-height: 60px; margin-top: 20px; background: var(--brand-blue); color: #fff; font-size: 19px; }
+.quiz-categorize > div { padding: 12px; }
+.quiz-answer-area button { min-height: 48px; }
+.grade-quiz[data-grade="PK"] .quiz-answer-area button, .grade-quiz[data-grade="K"] .quiz-answer-area button, .grade-quiz[data-grade="1"] .quiz-answer-area button { min-height: 56px; }
+
+/* The dock: what happened, and the one thing to do next. */
+.quiz-dock { position: sticky; bottom: 0; z-index: 20; width: 100%; border-radius: 36px 36px 0 0; background: #ffdfd4; animation: dock-in .28s cubic-bezier(.2, .9, .3, 1) both; }
+.quiz-dock.is-right { background: #9de8bb; }
+.quiz-dock-inner { display: flex; align-items: center; gap: 28px; width: 100%; max-width: 1080px; margin: auto; padding: 22px 24px calc(22px + env(safe-area-inset-bottom)); }
+@keyframes dock-in { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+.quiz-feedback { flex: 1; min-width: 0; }
+.quiz-feedback > div { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.quiz-feedback > div > p { max-height: 6em; overflow-y: auto; overscroll-behavior: contain; font-size: 17px; line-height: 1.5; }
+.quiz-feedback > div > button { background: #ffffffa6; color: var(--ink); }
+.quiz-cheer { font-family: var(--font-headline); font-size: 32px; line-height: 1.05; }
+.quiz-more { margin-top: 10px; border-radius: 18px; background: #fff; }
+.quiz-more[open] { max-height: 40dvh; overflow-y: auto; }
+.quiz-more > summary { min-height: 48px; padding: 12px 16px; font-weight: 700; }
+.quiz-actions { flex-shrink: 0; max-width: 100%; }
+.quiz-next { min-height: 64px; padding: 0 30px; border-radius: 22px; background: var(--ink); color: #fff; font-size: 19px; }
+.quiz-recovery-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.quiz-recovery-actions > button { min-height: 56px; padding: 0 22px; font-size: 17px; }
+
+/* Evidence sits beside its question on wide screens and scrolls by itself. */
+.practice-screen [aria-label="Reading passage"], .practice-screen [aria-label="Observation notes"] { overflow-y: auto; overscroll-behavior: contain; margin: 10px 0 18px; }
+.practice-screen [aria-label="Reading passage"] { max-height: 46dvh; }
+.practice-screen [aria-label="Reading passage"] p { margin-top: 10px; font-size: 19px; line-height: 1.7; }
+.practice-screen:is([data-grade="K"], [data-grade="1"]) [aria-label="Reading passage"] p { font-size: 22px; }
+.practice-screen [aria-label="Observation notes"] { max-height: 54dvh; }
+.practice-screen .quiz-with-evidence h1 { font-size: 23px; line-height: 1.4; letter-spacing: -.02em; }
+@media (min-width: 768px) {
+  .practice-screen .quiz-with-evidence { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 36px; align-items: start; }
+  .quiz-with-evidence .quiz-question, .quiz-with-evidence .quiz-question > .min-w-0 { display: contents; }
+  .quiz-with-evidence .quiz-question > :first-child { grid-area: 1 / 2; }
+  .practice-screen .quiz-with-evidence section[aria-label] { grid-area: 1 / 1 / 4 / 2; margin: 0; max-height: 60dvh; }
+  .quiz-with-evidence .quiz-question .items-start:has(> h1) { grid-area: 2 / 2; }
+  .quiz-with-evidence .quiz-answer-area { grid-area: 3 / 2; min-width: 0; }
+  .practice-screen .quiz-with-evidence .quiz-choices { grid-template-columns: 1fr; margin-top: 20px; gap: 10px; }
+  .practice-screen .quiz-with-evidence .answer-tile { min-height: 64px; font-size: 17px; }
+  .practice-screen .quiz-with-evidence .answer-tile-choice { min-height: 120px; }
+}
+
+.practice-complete-copy { position: relative; padding: 48px 44px; }
+.practice-complete .practice-complete-copy > p { max-width: 58%; font-size: 19px; }
+
+@media (min-width: 640px) {
+  .practice-screen .quiz-categorize { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .practice-screen .quiz-categorize > * { margin-block: 0; }
+  .practice-screen .quiz-categorize > .quiz-check { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .practice-top { gap: 8px; padding: 10px 14px; }
+  .practice-autoread { padding: 0 12px; font-size: 14px; }
+  .practice-stage { justify-content: flex-start; padding: 2px 12px 14px; }
+  .quiz-card { padding: 20px 18px 22px; border-radius: 30px; }
+  .practice-screen .quiz-prompt { font-size: 23px; }
+  .quiz-choices { gap: 10px; margin-top: 18px; }
+  .answer-tile { min-height: 66px; gap: 11px; padding: 9px 14px 9px 10px; border-radius: 21px; font-size: 17px; }
+  .answer-letter { width: 40px; height: 40px; border-radius: 14px; font-size: 16px; }
+  .answer-tile-picture { min-height: 116px; font-size: 48px; }
+  .answer-tile-choice { min-height: 136px; font-size: 22px; }
+  .quiz-answer-area > div { margin-top: 16px; }
+  .practice-screen [aria-label="Reading passage"], .practice-screen [aria-label="Observation notes"] { max-height: 32dvh; padding: 14px; }
+  .practice-screen [aria-label="Reading passage"] p { font-size: 18px; line-height: 1.6; }
+  .practice-screen .quiz-with-evidence h1 { font-size: 20px; }
+  .quiz-dock { border-radius: 28px 28px 0 0; }
+  .quiz-dock-inner { flex-direction: column; align-items: stretch; gap: 14px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .quiz-feedback > div > p { max-height: 4.6em; font-size: 16px; }
+  .quiz-cheer { font-size: 27px; }
+  .quiz-next { width: 100%; min-height: 58px; }
+  .quiz-recovery-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; }
+  .quiz-recovery-actions > button { min-height: 54px; padding: 6px; font-size: 15px; }
+  .practice-screen.has-feedback :is([aria-label="Reading passage"], [aria-label="Observation notes"]) { max-height: 20dvh; }
+  .practice-complete-copy { padding: 30px 24px 210px; }
+  .practice-complete .practice-complete-copy > p { max-width: none; }
+}
+@media (max-width: 420px) {
+  .practice-top .audio-controls { display: block; }
+  .practice-autoread { max-width: 74px; line-height: 1.1; white-space: normal; text-align: center; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-tile, .practice-progress > div { transition: none; }
+  .answer-tile:active:not(:disabled) { transform: none; }
+  .quiz-dock { animation: none; }
+}

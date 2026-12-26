@@ -20,23 +20,19 @@ export default async function StudentHome() {
   ]);
 
   return (
-    <main data-grade={profile.grade} className="grade-home home-dashboard mx-auto w-full max-w-6xl px-4 py-8">
-      <section className="home-greeting flex items-center gap-4">
-        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-3xl ring-4 ring-white sm:h-16 sm:w-16">
+    <main data-grade={profile.grade} className="grade-home kid-page">
+      <section className="home-greeting">
+        <div className="home-greeting-avatar">
           <Avatar id={profile.avatar} className="h-full w-full" />
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-xl font-bold text-slate-800 sm:text-2xl">
-            Hi, {profile.display_name}!
-          </h1>
-          <p className="mt-1 text-base text-slate-600">A little curiosity goes a long way.</p>
+          <h1>Hi, {profile.display_name}!</h1>
+          <GradeWelcome grade={profile.grade} />
         </div>
       </section>
 
-      <GradeWelcome grade={profile.grade} />
-      <div className="home-columns"><HomeLearningChoices grade={profile.grade} subjects={(subjects ?? []) as Subject[]} />
-
-      <aside className="home-rewards"><LearningRewards grade={profile.grade} initialGarden={garden} initialTrain={train} /></aside></div>
+      <HomeLearningChoices grade={profile.grade} subjects={(subjects ?? []) as Subject[]} />
+      <section className="home-rewards" aria-label="My rewards"><LearningRewards grade={profile.grade} initialGarden={garden} initialTrain={train} /></section>
     </main>
   );
 }

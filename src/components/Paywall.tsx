@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SwitchToParentButton } from "@/components/SwitchToParentButton";
 import { SignOutButton } from "@/components/SignOutButton";
+import { Icon } from "@/components/ui/Icon";
+import { Sun } from "@/components/ui/Art";
 import { SupportCallout } from "@/components/SupportCallout";
 
 /**
@@ -24,50 +26,32 @@ export function Paywall({ role }: { role: "parent" | "student" }) {
   if (role === "parent" && pathname?.startsWith("/parent/billing")) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[100] grid place-items-center bg-slate-900/55 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="card-fun w-full max-w-sm p-7 text-center animate-pop">
+    <div className="p-scrim" role="dialog" aria-modal="true" aria-labelledby="paywall-title">
+      <div className="p-dialog animate-pop">
+        <Sun className="p-dialog-art" />
         {role === "parent" ? (
           <>
-            <div className="text-6xl">🔓</div>
-            <h2 className="mt-3 font-display text-2xl font-bold text-slate-800">
-              Your free trial has ended
-            </h2>
-            <p className="mt-2 text-slate-500">
-              Subscribe to keep your learners going all summer — from{" "}
+            <h2 id="paywall-title">Your free trial has ended</h2>
+            <p>
+              Subscribe to keep your learners going all summer, from{" "}
               <strong>$4/mo</strong>. Their progress is saved and waiting!
             </p>
-            <Link
-              href="/parent/billing"
-              className="btn-pop mt-6 inline-flex w-full justify-center px-6 py-3 font-bold text-white"
-              style={{
-                background:
-                  "linear-gradient(90deg, var(--brand-blue), var(--brand-wave))",
-              }}
-            >
-              See plans &amp; subscribe →
+            <Link href="/parent/billing" className="p-button my-6 w-full">
+              See plans &amp; subscribe
+              <Icon name="right" />
             </Link>
-            <p className="mt-5 text-xs font-semibold text-slate-400">
-              Need a hand? We&apos;re here around the clock.
-            </p>
-            <SupportCallout variant="loud" className="mt-2" />
+            <SupportCallout />
           </>
         ) : (
           <>
-            <div className="text-6xl">⭐</div>
-            <h2 className="mt-3 font-display text-2xl font-bold text-slate-800">
-              Time to ask a grown-up!
-            </h2>
-            <p className="mt-2 text-slate-500">
+            <h2 id="paywall-title">Time to ask a grown-up!</h2>
+            <p>
               Your learning is paused. A grown-up can unlock it from their
-              account. Don&apos;t worry — all your points are saved! 🎉
+              account. Don&apos;t worry, everything you earned is saved!
             </p>
-            <div className="mt-6 flex flex-col items-center gap-2">
-              {/* Escape routes so the kid isn't stuck: a grown-up can take over
-                  this device (parent password), or sign out to log in fresh. */}
+            {/* Escape routes so the kid isn't stuck: a grown-up can take over
+                this device (parent password), or sign out to log in fresh. */}
+            <div className="mt-6 flex flex-wrap gap-2">
               <SwitchToParentButton />
               <SignOutButton />
             </div>

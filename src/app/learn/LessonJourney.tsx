@@ -13,11 +13,13 @@ import { mathLabFor } from "@/lib/math-labs";
 import { beginLesson, saveLessonStep } from "@/app/actions/learning";
 import type { LearningRun } from "@/lib/learning-progress";
 import { stop } from "@/lib/speech";
+import { Icon } from "@/components/ui/Icon";
+import { SubjectArt } from "@/components/ui/Art";
 
 type Stage = "teach" | "explore" | "guided" | "transfer" | "reflect";
 
 const LABELS = { teach: "Learn", explore: "Explore", guided: "Try together", transfer: "Try a new one", reflect: "Explain it" };
-const SUBJECTS = { reading: { icon: "📖", label: "Reading" }, math: { icon: "🔢", label: "Math" }, science: { icon: "🔬", label: "Science" } };
+const SUBJECTS = { reading: { label: "Reading" }, math: { label: "Math" }, science: { label: "Science" } };
 
 function subscribeProgress(notify: () => void) {
   window.addEventListener("storage", notify);
@@ -138,48 +140,41 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
   return (
     <>
       {trackActivity && !loading && !currentDone && <ActivityTracker />}
-      <main data-grade={lesson.grade} className="grade-home lesson-page mx-auto w-full max-w-4xl px-4 py-6 text-slate-800">
-        <header className="mb-6 flex items-center justify-between gap-3">
-          <Link href="/home" onClick={stop} className="rounded-xl bg-white px-4 py-3 font-bold ring-1 ring-slate-200">← Home</Link>
-          <span className="text-sm font-bold text-slate-600">Learn · Try · Explain</span>
-        </header>
-        <div className="page-heading mb-6">
-          <p className="text-sm font-extrabold uppercase tracking-wider text-sky-700">Your learning lab</p>
-          <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Small steps. Big discoveries.</h1>
-          <p className="mt-2 text-slate-600">Start with a lesson, then put your new idea to work. Take your time.</p>
+      <main data-grade={lesson.grade} className="grade-home lesson-page kid-page">
+        <div className="page-heading">
+          <h1>Small steps. Big discoveries.</h1>
+          <p>Start with a lesson, then put your new idea to work. Take your time.</p>
         </div>
-        <nav aria-label="Choose a lesson" className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="lesson-layout">
+        <nav aria-label="Choose a lesson" className="lesson-list">
           {lessons.map((item, i) => (
-            <button key={item.id} disabled={busy} onClick={() => selectLesson(i)} aria-current={i === lessonIndex ? "step" : undefined}
-              className={`min-h-20 rounded-2xl border-2 p-3 text-center font-bold transition-colors ${i === lessonIndex ? "border-sky-500 bg-sky-50 text-sky-900" : "border-slate-200 bg-white text-slate-600 hover:border-sky-300"}`}>
-              <span aria-hidden="true" className="block text-2xl">{SUBJECTS[item.subject].icon}</span>
-              <span className="block text-xs">{SUBJECTS[item.subject].label}</span>
-              <span className="block">{item.title}</span>
-              {completed.includes(item.id) && <span className="block text-xs text-emerald-700">✓ Explored</span>}
+            <button key={item.id} data-subject={item.subject} disabled={busy} onClick={() => selectLesson(i)} aria-current={i === lessonIndex ? "step" : undefined}>
+              <SubjectArt subject={item.subject} className="lesson-list-art" />
+              <span className="min-w-0 flex-1"><strong>{item.title}</strong><span>{SUBJECTS[item.subject].label}{completed.includes(item.id) && " · Explored"}</span></span>
+              {completed.includes(item.id) && <span className="lesson-done"><Icon name="check" size={18} /></span>}
             </button>
           ))}
         </nav>
-        {loading ? <section className="rounded-3xl bg-white p-8 text-center ring-1 ring-slate-200" aria-live="polite">
+        <div className="min-w-0">
+        {loading ? <section className="rounded-3xl bg-white p-10 text-center" aria-live="polite">
           <p className="text-lg font-bold">{loadError?.id === lesson.id ? loadError.message : "Opening your saved lesson…"}</p>
           {loadError?.id === lesson.id && <button onClick={() => { setLoadError(null); setLoadNonce(n => n + 1); }} className="mt-4 rounded-xl bg-sky-700 px-5 py-3 font-bold text-white">Try again</button>}
-        </section> : <section className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
-          <div className="border-b border-slate-100 p-5 sm:p-7">
+        </section> : <section className="lesson-panel" data-subject={lesson.subject}>
+          <div className="lesson-panel-heading">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-bold text-sky-700">{subject.icon} {subject.label}</p>
-                <h2 ref={heading} tabIndex={-1} className="mt-1 font-display text-2xl font-bold outline-none sm:text-3xl">{lesson.title}</h2>
+                <h2 ref={heading} tabIndex={-1} className="headline outline-none">{lesson.title}</h2>
               </div>
               <LessonNarration lesson={lesson} slot="goal" />
             </div>
-            <p className="mt-3 text-slate-600">{lesson.goal}</p>
-            {lesson.preparation && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{lesson.preparation}</p>}
-            {prerequisites.length > 0 && <div className="mt-3 text-sm text-slate-600">
+            <p className="mt-2 text-lg">{lesson.goal}</p>
+            {lesson.preparation && <p className="mt-3 rounded-2xl bg-white/60 p-4 text-base">{lesson.preparation}</p>}
+            {prerequisites.length > 0 && <div className="mt-3 text-base">
               <p className="font-bold">Practice first, or revisit for help:</p>
-              {prerequisites.map(item => <button key={item.id} disabled={busy} onClick={() => selectLesson(lessons.indexOf(item))} className="mr-2 mt-2 rounded-xl bg-sky-50 px-4 py-3 font-semibold text-sky-800 underline">{item.title}{completed.includes(item.id) ? " ✓" : ""}</button>)}
+              {prerequisites.map(item => <button key={item.id} disabled={busy} onClick={() => selectLesson(lessons.indexOf(item))} className="mr-2 mt-2 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-white/70 px-4 py-2 font-semibold">{item.title}{completed.includes(item.id) && <Icon name="check" size={20} />}</button>)}
             </div>}
-            <ol aria-label="Lesson steps" className={`mt-5 grid gap-2 ${hasLab ? "grid-cols-5" : "grid-cols-4"}`}>
-              {stages.map((item, i) => <li key={item} aria-current={item === stage ? "step" : undefined} className="text-center text-xs font-bold">
-                <div className={`mb-2 h-2 rounded-full ${i <= stages.indexOf(stage) ? "bg-sky-500" : "bg-slate-100"}`} />
+            <ol aria-label="Lesson steps" className={`lesson-steps ${hasLab ? "grid-cols-5" : "grid-cols-4"}`}>
+              {stages.map((item, i) => <li key={item} aria-current={item === stage ? "step" : undefined} data-done={i <= stages.indexOf(stage)}>
                 {LABELS[item]}
               </li>)}
             </ol>
@@ -188,10 +183,10 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
           <fieldset disabled={busy} className="min-w-0 border-0 p-5 sm:p-7">
             <legend className="sr-only">Lesson activities</legend>
             {stage === "teach" && <>
-              <div className="rounded-2xl bg-gradient-to-br from-sky-50 to-violet-50 p-5 sm:p-8" aria-label="Worked example">
-                <p className="mb-4 text-xs font-extrabold uppercase tracking-wider text-slate-500">Watch the idea grow</p>
+              <div className="rounded-3xl bg-slate-50 p-5 sm:p-8" aria-label="Worked example">
+                <p className="mb-4 font-semibold text-slate-600">Watch the idea grow</p>
                 <div className="space-y-3">
-                  {lesson.model.slice(0, step + 1).map((line, i) => <div key={`${lesson.id}-${i}`} className={`lesson-reveal rounded-xl bg-white p-4 text-center text-xl text-sky-900 shadow-sm sm:text-2xl ${lesson.subject === "reading" ? "font-sans font-medium leading-relaxed" : "font-display font-bold"}`}>{line}</div>)}
+                  {lesson.model.slice(0, step + 1).map((line, i) => <div key={`${lesson.id}-${i}`} className={`lesson-reveal rounded-2xl bg-white p-5 text-center text-2xl sm:text-3xl ${lesson.subject === "reading" ? "font-sans font-medium leading-relaxed" : "font-display font-bold"}`}>{line}</div>)}
                 </div>
               </div>
               <div className="mt-5 flex items-start gap-3" aria-live="polite">
@@ -199,15 +194,15 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
                 <LessonNarration lesson={lesson} slot={`step-${step}` as "step-0" | "step-1" | "step-2"} />
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                {step > 0 && <button onClick={() => go("teach", step - 1)} className="rounded-xl px-4 py-3 font-bold text-slate-600 ring-1 ring-slate-200">← Previous</button>}
-                <button onClick={() => go(step < 2 ? "teach" : hasLab ? "explore" : "guided", step < 2 ? step + 1 : step)} className="btn-pop rounded-xl bg-sky-600 px-6 py-4 font-bold text-white">{step < 2 ? "Next step →" : hasLab ? "Explore it →" : "Let’s try together →"}</button>
+                {step > 0 && <button onClick={() => go("teach", step - 1)} className="btn-pop min-h-14 bg-slate-100 px-5"><Icon name="left" size={20} /> Previous</button>}
+                <button onClick={() => go(step < 2 ? "teach" : hasLab ? "explore" : "guided", step < 2 ? step + 1 : step)} className="btn-pop min-h-14 bg-sky-700 px-7 text-lg text-white">{step < 2 ? "Next step" : hasLab ? "Explore it" : "Let’s try together"}</button>
               </div>
             </>}
             {stage === "explore" && <>
               <MathLab key={lesson.id} lessonId={lesson.id} onComplete={() => { setLabReady(true); void persist("checkpoint", "explore", step, undefined, true); }} />
               <div className="mt-6 border-t border-slate-200 pt-5">
                 <p className="mb-3 text-sm text-slate-600">{labReady ? "You made the idea work. Now try a question." : "Use the activity above to see what changes."}</p>
-                <button disabled={!labReady} onClick={() => go("guided")} className="btn-pop rounded-xl bg-sky-600 px-6 py-4 font-bold text-white disabled:opacity-40">Let’s try together →</button>
+                <button disabled={!labReady} onClick={() => go("guided")} className="btn-pop min-h-14 bg-sky-700 px-7 text-lg text-white disabled:opacity-40">Let’s try together</button>
               </div>
             </>}
             {(stage === "guided" || stage === "transfer") && <>
@@ -218,7 +213,7 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
               </div>
               <fieldset disabled={checked} className="mt-5 space-y-3">
                 <legend className="sr-only">Choose an answer</legend>
-                {question.choices.map((answer, i) => <label key={answer} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 text-lg font-semibold ${choice === i ? "border-sky-500 bg-sky-50" : "border-slate-200"}`}>
+                {question.choices.map((answer, i) => <label key={answer} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-3xl p-4 text-lg font-semibold ${choice === i ? "bg-sky-200" : "bg-slate-100 hover:bg-sky-100"}`}>
                   <input type="radio" name={`${lesson.id}-${stage}`} value={i} checked={choice === i} onChange={() => setChoice(i)} className="h-5 w-5 accent-sky-600" />{answer}
                 </label>)}
               </fieldset>
@@ -228,23 +223,22 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
                 <LessonNarration lesson={lesson} slot={`${stage}-feedback`} className="mt-3" />
               </div>}
               <div className="mt-6 flex flex-wrap gap-3">
-                {!checked ? <button disabled={choice === null} onClick={submit} className="btn-pop rounded-xl bg-sky-600 px-6 py-4 font-bold text-white disabled:opacity-40">Check my thinking</button>
-                  : <button onClick={() => go(stage === "guided" ? "transfer" : "reflect")} className="btn-pop rounded-xl bg-sky-600 px-6 py-4 font-bold text-white">{stage === "guided" ? "Try a new question →" : "Explain the idea →"}</button>}
-                <button onClick={() => { const requested = supportUsed || stage === "transfer"; setSupportUsed(requested); void go("teach", 0, requested); }} className="rounded-xl px-4 py-3 font-bold text-slate-600 ring-1 ring-slate-200">See the lesson again</button>
+                {!checked ? <button disabled={choice === null} onClick={submit} className="btn-pop min-h-14 bg-sky-700 px-7 text-lg text-white disabled:opacity-40">Check my thinking</button>
+                  : <button onClick={() => go(stage === "guided" ? "transfer" : "reflect")} className="btn-pop min-h-14 bg-sky-700 px-7 text-lg text-white">{stage === "guided" ? "Try a new question" : "Explain the idea"}</button>}
+                <button onClick={() => { const requested = supportUsed || stage === "transfer"; setSupportUsed(requested); void go("teach", 0, requested); }} className="btn-pop min-h-14 bg-slate-100 px-5">See the lesson again</button>
               </div>
             </>}
             {stage === "reflect" && <>
-              <div className="rounded-2xl bg-violet-50 p-6">
-                <p className="text-3xl" aria-hidden="true">💬</p>
-                <h3 className="mt-3 font-display text-2xl font-bold">Make the idea your own</h3>
+              <div className="rounded-3xl bg-amber-100 p-7">
+                <h3 className="font-display text-2xl font-bold">Make the idea your own</h3>
                 <p className="mt-3 text-lg leading-relaxed">{lesson.reflect}</p>
                 <LessonNarration lesson={lesson} slot="reflect" className="mt-3" />
               </div>
               <p className="mt-4 text-slate-600">Say it aloud, draw it, or share it with a grown-up.</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                {!currentDone ? <button onClick={finish} className="btn-pop rounded-xl bg-emerald-600 px-6 py-4 font-bold text-white disabled:opacity-40">I explained it ✓</button> : <p role="status" className="w-full font-bold text-emerald-700">✓ You explored this lesson.</p>}
-                {currentDone && !allComplete && suggestedNext !== lessonIndex && <button onClick={() => selectLesson(suggestedNext)} className="btn-pop rounded-xl bg-sky-600 px-6 py-4 font-bold text-white">Next discovery →</button>}
-                <Link href={`/practice/${lesson.subject}`} onClick={stop} className="rounded-xl bg-white px-5 py-4 font-bold text-sky-700 ring-2 ring-sky-200">Practice more {subject.label.toLowerCase()} →</Link>
+                {!currentDone ? <button onClick={finish} className="btn-pop min-h-14 bg-emerald-600 px-7 text-lg text-white disabled:opacity-40">I explained it</button> : <p role="status" className="w-full font-bold text-emerald-700">You explored this lesson.</p>}
+                {currentDone && !allComplete && suggestedNext !== lessonIndex && <button onClick={() => selectLesson(suggestedNext)} className="btn-pop min-h-14 bg-sky-700 px-7 text-lg text-white">Next discovery</button>}
+                <Link href={`/practice/${lesson.subject}`} onClick={stop} className="btn-pop min-h-14 bg-slate-100 px-6">Practice more {subject.label.toLowerCase()} →</Link>
               </div>
               {currentDone && trackActivity && <LearningRewards grade={lesson.grade} />}
               {allComplete && <p className="mt-5 rounded-xl bg-emerald-50 p-4 text-emerald-900">You explored all available introductory lessons! You can revisit any lesson or keep practicing.</p>}
@@ -252,7 +246,9 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
           </fieldset>
           {busy && <p role="status" className="px-5 pb-4 text-sm font-bold text-sky-700">Saving your step…</p>}
         </section>}
-        <p className="mt-5 text-center text-xs text-slate-500">{trackActivity ? "Your lesson steps and first answers are saved to your account. Your grown-up can see your learning progress." : storageWarning || saved === "unavailable" ? "This browser could not save lesson progress. You can still learn and practice." : "Explored lessons are saved on this device. Practice results appear in your grown-up’s dashboard."}</p>
+        </div>
+        </div>
+        <p className="mt-5 text-sm text-slate-600">{trackActivity ? "Your lesson steps and first answers are saved to your account. Your grown-up can see your learning progress." : storageWarning || saved === "unavailable" ? "This browser could not save lesson progress. You can still learn and practice." : "Explored lessons are saved on this device. Practice results appear in your grown-up’s dashboard."}</p>
       </main>
     </>
   );

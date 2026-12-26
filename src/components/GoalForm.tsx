@@ -11,32 +11,6 @@ import {
 
 const initial: GoalFormState = { error: null, success: null };
 
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`min-w-11 rounded-xl px-3 py-2 text-sm font-bold transition ${
-        active
-          ? "text-white shadow-sm"
-          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-      }`}
-      style={active ? { background: "var(--brand-blue)" } : undefined}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** Parent control to set a child's weekly learning-time goal. */
 export function GoalForm({
   childId,
@@ -54,70 +28,56 @@ export function GoalForm({
   const [minutes, setMinutes] = useState(initialMinutes);
 
   return (
-    <form action={action} className="card-fun p-5 sm:p-6">
+    <form action={action} className="panel goal-form">
       <input type="hidden" name="child_id" value={childId} />
       <input type="hidden" name="days_per_week" value={days} />
       <input type="hidden" name="minutes_per_day" value={minutes} />
 
-      <h2 className="font-display text-xl font-bold text-slate-800">
-        ⏱️ Time goal for {childName}
-      </h2>
-      <p className="mt-1 text-sm text-slate-500">
-        We&apos;ll cheer {childName} on and email you when the goal is met — or
+      <h2>Time goal for {childName}</h2>
+      <p className="p-note !mt-2">
+        We&apos;ll cheer {childName} on and email you when the goal is met, or
         about to slip.
       </p>
 
-      <div className="mt-4">
-        <label className="mb-1.5 block text-sm font-bold text-slate-600">
-          Minutes per day
-        </label>
-        <div className="flex flex-wrap gap-2">
-          {MINUTES_OPTIONS.map((m) => (
-            <Chip key={m} active={m === minutes} onClick={() => setMinutes(m)}>
-              {m}
-            </Chip>
-          ))}
-        </div>
-      </div>
+      <Choice label="Minutes per day" options={MINUTES_OPTIONS} value={minutes} onPick={setMinutes} />
+      <Choice label="Days per week" options={DAYS_OPTIONS} value={days} onPick={setDays} />
 
-      <div className="mt-4">
-        <label className="mb-1.5 block text-sm font-bold text-slate-600">
-          Days per week
-        </label>
-        <div className="flex flex-wrap gap-2">
-          {DAYS_OPTIONS.map((d) => (
-            <Chip key={d} active={d === days} onClick={() => setDays(d)}>
-              {d}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600">
-        🎯 Target: <span className="text-slate-800">{minutes} minutes</span> a
-        day, <span className="text-slate-800">{days} day{days === 1 ? "" : "s"}</span>{" "}
-        a week.
+      <p className="goal-target">
+        Target: <strong>{minutes} minutes</strong> a day,{" "}
+        <strong>{days} day{days === 1 ? "" : "s"}</strong> a week.
       </p>
 
-      {state.error && (
-        <p className="mt-3 rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-600">
-          {state.error}
-        </p>
-      )}
-      {state.success && (
-        <p className="mt-3 rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">
-          {state.success}
-        </p>
-      )}
+      {state.error && <p role="alert" className="p-message p-message-error">{state.error}</p>}
+      {state.success && <p role="status" className="p-message">{state.success}</p>}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="btn-pop mt-4 w-full px-6 py-3 font-bold text-white"
-        style={{ background: "var(--brand-blue)" }}
-      >
+      <button type="submit" disabled={pending} className="p-button">
         {pending ? "Saving…" : "Save goal"}
       </button>
     </form>
+  );
+}
+
+function Choice({
+  label,
+  options,
+  value,
+  onPick,
+}: {
+  label: string;
+  options: readonly number[];
+  value: number;
+  onPick: (value: number) => void;
+}) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="p-label">{label}</p>
+      <div className="chip-row">
+        {options.map((option) => (
+          <button key={option} type="button" aria-pressed={option === value} onClick={() => onPick(option)}>
+            {option}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

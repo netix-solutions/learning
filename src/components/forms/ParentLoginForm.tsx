@@ -14,7 +14,7 @@ export function ParentLoginForm() {
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label className="mb-1 block font-bold text-slate-600">Email</label>
+        <label className="mb-1.5 block">Email</label>
         <input
           name="email"
           type="email"
@@ -25,7 +25,7 @@ export function ParentLoginForm() {
         />
       </div>
       <div>
-        <label className="mb-1 block font-bold text-slate-600">Password</label>
+        <label className="mb-1.5 block">Password</label>
         <input
           name="password"
           type="password"
@@ -37,7 +37,7 @@ export function ParentLoginForm() {
         <div className="mt-1.5 text-right">
           <Link
             href="/forgot-password"
-            className="text-sm font-semibold text-slate-500 hover:text-[var(--brand-blue)]"
+            className="inline-flex min-h-11 items-center font-semibold text-slate-600 hover:text-[var(--brand-blue)]"
           >
             Forgot password?
           </Link>
@@ -53,7 +53,7 @@ export function ParentLoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="btn-pop w-full px-6 py-3 text-lg text-white"
+        className="btn-pop min-h-14 w-full px-6 text-lg text-white"
         style={{ background: "var(--brand-blue)" }}
       >
         {pending ? "Logging in…" : "Log in"}

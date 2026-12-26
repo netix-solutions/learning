@@ -52,35 +52,14 @@ export function SubscriptionActions({
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <button
-        disabled={pending}
-        onClick={runPortal}
-        className="btn-pop w-full max-w-xs px-6 py-3 text-lg font-bold text-white disabled:opacity-60"
-        style={{ background: "var(--brand-blue)" }}
-      >
+    <div>
+      <button disabled={pending} onClick={runPortal} className="p-button">
         {pending ? "One sec…" : "Update payment method"}
       </button>
-
-      {cancelScheduled ? (
-        <button
-          disabled={pending}
-          onClick={runResume}
-          className="font-bold text-emerald-600 hover:text-emerald-700 disabled:opacity-60"
-        >
-          {pending ? "One sec…" : "Resume subscription"}
-        </button>
-      ) : (
-        <button
-          disabled={pending}
-          onClick={runCancel}
-          className="font-semibold text-slate-400 hover:text-red-500 disabled:opacity-60"
-        >
-          {pending ? "One sec…" : "Cancel subscription"}
-        </button>
-      )}
-
-      {error && <p className="text-sm font-semibold text-red-500">{error}</p>}
+      <button disabled={pending} onClick={cancelScheduled ? runResume : runCancel} className="p-link mt-2">
+        {pending ? "One sec…" : cancelScheduled ? "Resume subscription" : "Cancel subscription"}
+      </button>
+      {error && <p role="alert" className="p-message p-message-error mt-3">{error}</p>}
     </div>
   );
 }

@@ -35,7 +35,7 @@ function CountLab({ onComplete }: Props) {
           onClick={() => { if (order >= 0) return; const next = [...counted, i]; setCounted(next); if (next.length === 5) onComplete(); }}
           className={`lab-counter relative min-h-24 rounded-2xl border-2 p-3 ${order >= 0 ? "border-emerald-500 bg-emerald-50" : "border-cyan-200 bg-white"}`}>
           <span aria-hidden="true" className="text-4xl">🐚</span>
-          <span aria-hidden="true" className="mt-2 block text-xl font-bold">{order >= 0 ? `${order + 1} ✓` : "Tap"}</span>
+          <span aria-hidden="true" className="mt-2 block text-xl font-bold">{order >= 0 ? order + 1 : "Tap"}</span>
         </button>;
       })}
     </div>
@@ -45,7 +45,7 @@ function CountLab({ onComplete }: Props) {
 }
 
 function Dots({ total, blue = total }: { total: number; blue?: number }) {
-  return <div aria-hidden="true" className="flex flex-wrap justify-center gap-2">{Array.from({length: total}, (_, i) => <span key={i} className={`lab-dot h-8 w-8 rounded-full border-2 border-white shadow-sm ${i < blue ? "bg-sky-600" : "bg-orange-500"}`} />)}</div>;
+  return <div aria-hidden="true" className="flex flex-wrap justify-center gap-2">{Array.from({length: total}, (_, i) => <span key={i} className={`lab-dot h-8 w-8 rounded-full border-2 border-white ${i < blue ? "bg-sky-600" : "bg-orange-500"}`} />)}</div>;
 }
 function JoinLab({ onComplete }: Props) {
   const [moved, setMoved] = useState(0);

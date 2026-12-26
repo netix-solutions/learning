@@ -11,7 +11,7 @@ export function KidLoginForm() {
   return (
     <form action={action} className="space-y-5">
       <div>
-        <label htmlFor="kid-username" className="mb-1 block text-center font-bold text-slate-600">
+        <label htmlFor="kid-username" className="mb-1.5 block">
           Your username
         </label>
         <input
@@ -21,13 +21,13 @@ export function KidLoginForm() {
           autoCapitalize="none"
           autoComplete="username"
           placeholder="sunnyfox"
-          className="w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-center text-2xl outline-none focus:border-[var(--brand-blue)]"
+          className="w-full rounded-2xl border-2 border-slate-200 bg-white px-5 py-3 text-2xl outline-none focus:border-[var(--brand-blue)]"
           required
         />
       </div>
       <div>
-        <label htmlFor="kid-pin" className="mb-1 block text-center font-bold text-slate-600">
-          Secret PIN 🔒
+        <label htmlFor="kid-pin" className="mb-1.5 block">
+          Secret PIN
         </label>
         <input
           id="kid-pin"
@@ -37,7 +37,7 @@ export function KidLoginForm() {
           autoComplete="off"
           maxLength={4}
           placeholder="••••"
-          className="w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-center text-3xl tracking-[0.5em] outline-none focus:border-[var(--brand-blue)]"
+          className="w-full rounded-2xl border-2 border-slate-200 bg-white px-5 py-3 text-3xl tracking-[0.5em] outline-none focus:border-[var(--brand-blue)]"
           required
         />
       </div>
@@ -51,10 +51,10 @@ export function KidLoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="btn-pop w-full px-6 py-4 text-2xl text-white"
-        style={{ background: "var(--brand-orange)" }}
+        className="btn-pop min-h-16 w-full px-6 text-2xl text-white"
+        style={{ background: "var(--ink)" }}
       >
-        {pending ? "Let’s go…" : "Let’s go! 🚀"}
+        {pending ? "Let’s go…" : "Let’s go!"}
       </button>
     </form>
   );

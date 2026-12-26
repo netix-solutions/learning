@@ -13,7 +13,7 @@ export function ResetPasswordForm() {
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label className="mb-1 block font-bold text-slate-600">New password</label>
+        <label className="mb-1.5 block">New password</label>
         <input
           name="password"
           type="password"
@@ -25,7 +25,7 @@ export function ResetPasswordForm() {
         />
       </div>
       <div>
-        <label className="mb-1 block font-bold text-slate-600">
+        <label className="mb-1.5 block">
           Confirm new password
         </label>
         <input
@@ -48,7 +48,7 @@ export function ResetPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="btn-pop w-full px-6 py-3 text-lg text-white"
+        className="btn-pop min-h-14 w-full px-6 text-lg text-white"
         style={{ background: "var(--brand-blue)" }}
       >
         {pending ? "Saving…" : "Set new password"}

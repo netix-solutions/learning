@@ -17,7 +17,7 @@ export function BillingButtons({
   const run = mode === "subscribe" ? startCheckout : openBillingPortal;
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div>
       <button
         disabled={pending}
         onClick={() => {
@@ -28,23 +28,17 @@ export function BillingButtons({
             if (res?.error) setError(res.error);
           });
         }}
-        className="btn-pop px-6 py-3 text-lg font-bold text-white"
-        style={{
-          background:
-            mode === "subscribe"
-              ? "linear-gradient(90deg, var(--brand-sun), var(--brand-orange))"
-              : "var(--brand-blue)",
-        }}
+        className="p-button"
       >
         {pending
           ? "One sec…"
           : label
             ? label
             : mode === "subscribe"
-              ? "Start subscription →"
+              ? "Start subscription"
               : "Manage plan"}
       </button>
-      {error && <p className="text-sm font-semibold text-red-500">{error}</p>}
+      {error && <p role="alert" className="p-message p-message-error mt-3">{error}</p>}
     </div>
   );
 }

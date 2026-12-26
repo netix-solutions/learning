@@ -50,7 +50,7 @@ function BakeryDialog({ stock, onClose }: { stock: BakeryStock[]; onClose: () =>
     setServed(true); setMessage(index === orders.length - 1 ? 'Three happy orders! Thank you, baker!' : 'Just right! Your order is ready.');
     requestAnimationFrame(() => primary.current?.focus({ preventScroll: true }));
   }
-  return <dialog ref={dialog} onCancel={onClose} aria-labelledby="bakery-play-title" data-silent-click className="bakery-play-dialog m-auto w-[calc(100%_-_1rem)] max-w-xl overflow-y-auto rounded-3xl border-0 bg-[#fffaf4] p-0 text-slate-800 shadow-2xl">
+  return <dialog ref={dialog} onCancel={onClose} aria-labelledby="bakery-play-title" data-silent-click className="bakery-play-dialog m-auto w-[calc(100%_-_1rem)] max-w-xl overflow-y-auto rounded-3xl border-0 bg-white p-0 text-slate-800 shadow-2xl">
     <div aria-hidden="true" className="bakery-play-awning h-4" />
     <header className="flex items-center justify-between gap-2 px-4 py-2"><div><h2 id="bakery-play-title" className="font-display text-2xl font-bold text-rose-950">Little bakery</h2><p className="text-sm text-slate-600">Order {index + 1} of 3</p></div><div className="flex items-center gap-2"><RecordedNarration id="bakery:play" text={HOME_NARRATION['bakery:play']} label="Hear how to play bakery" /><button onClick={onClose} aria-label="Close bakery play" className="min-h-12 rounded-full bg-white px-3 font-bold text-slate-700">Close</button></div></header>
     <div className="px-4 pb-4">

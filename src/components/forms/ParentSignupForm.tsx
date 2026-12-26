@@ -14,7 +14,7 @@ export function ParentSignupForm() {
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label className="mb-1 block font-bold text-slate-600">Your name</label>
+        <label className="mb-1.5 block">Your name</label>
         <input
           name="name"
           type="text"
@@ -25,7 +25,7 @@ export function ParentSignupForm() {
         />
       </div>
       <div>
-        <label className="mb-1 block font-bold text-slate-600">Email</label>
+        <label className="mb-1.5 block">Email</label>
         <input
           name="email"
           type="email"
@@ -36,7 +36,7 @@ export function ParentSignupForm() {
         />
       </div>
       <div>
-        <label className="mb-1 block font-bold text-slate-600">Cell phone</label>
+        <label className="mb-1.5 block">Cell phone</label>
         <input
           name="phone"
           type="tel"
@@ -46,12 +46,12 @@ export function ParentSignupForm() {
           className={inputClass}
           required
         />
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-slate-600">
           So we can reach you about your account and help fast if you call support.
         </p>
       </div>
       <div>
-        <label className="mb-1 block font-bold text-slate-600">Password</label>
+        <label className="mb-1.5 block">Password</label>
         <input
           name="password"
           type="password"
@@ -71,8 +71,8 @@ export function ParentSignupForm() {
       <button
         type="submit"
         disabled={pending}
-        className="btn-pop w-full px-6 py-3 text-lg text-white"
-        style={{ background: "var(--brand-orange)" }}
+        className="btn-pop min-h-14 w-full px-6 text-lg text-white"
+        style={{ background: "var(--brand-blue)" }}
       >
         {pending ? "Creating…" : "Create my family account"}
       </button>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SunBook } from "@/components/ui/Art";
 import { adminSignOut } from "@/app/actions/admin";
 
 /** Chrome shared by every signed-in admin page: brand, nav, sign-out. */
@@ -14,7 +15,7 @@ export function AdminShell({
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-3">
           <Link href="/admin" className="flex items-center gap-2 text-slate-800">
-            <span className="text-2xl">🛠️</span>
+            <SunBook className="h-9 w-9" />
             <span className="font-display text-lg font-bold">
               SunSharp Admin
             </span>
@@ -51,7 +52,7 @@ function NavLink({ href, label, on }: { href: string; label: string; on: boolean
       href={href}
       className={`rounded-full px-3 py-1.5 transition-colors ${
         on
-          ? "bg-blue-50 text-[var(--brand-blue)]"
+          ? "bg-[var(--sun)] text-[var(--ink)]"
           : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
       }`}
     >

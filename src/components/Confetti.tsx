@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const COLORS = ["#ff6b6b", "#ffd93d", "#6bcb77", "#4d96ff", "#c780ff", "#ff9f45"];
+const COLORS = ["#ff5a3c", "#ffc91f", "#2dc26e", "#5c82ff", "#cdb0ff", "#ff9fb8"];
 
 /** A short burst of confetti. Bump `fire` to re-trigger. */
 export function Confetti({ fire, count = 80 }: { fire: number; count?: number }) {
