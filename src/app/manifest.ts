@@ -13,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "any",
-    background_color: "#fff9ef",
-    theme_color: "#fff9ef",
+    background_color: "#ffc91f",
+    theme_color: "#ffc91f",
     categories: ["education", "kids"],
     shortcuts: [
       { name: "Practice quizzes", short_name: "Practice", url: "/practice/daily" },

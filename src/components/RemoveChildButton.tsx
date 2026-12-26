@@ -25,7 +25,8 @@ export function RemoveChildButton({
           });
         }
       }}
-      className="text-sm font-semibold text-slate-400 hover:text-red-500"
+      aria-label={`Remove ${name}`}
+      className="p-link shrink-0"
     >
       {pending ? "Removing…" : "Remove"}
     </button>

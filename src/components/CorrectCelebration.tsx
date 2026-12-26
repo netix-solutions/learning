@@ -2,12 +2,14 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 
-// A lively mix of celebratory emoji flung outward on each correct answer.
-const EMOJI = ["⭐", "🌟", "✨", "🎉", "💫", "🏆", "🥳", "💥", "🔥", "🎊", "👏", "🚀"];
+// Flat paper shapes in the brand palette, flung outward on each correct answer.
+const COLORS = ["#ffc91f", "#ff5a3c", "#2f55f0", "#12a865", "#ff9fb8", "#17164a"];
+const SHAPES = ["50%", "4px", "50% 50% 0 50%"];
 
 type Particle = {
   id: string;
-  emoji: string;
+  color: string;
+  shape: string;
   tx: number;
   ty: number;
   spin: number;
@@ -17,7 +19,7 @@ type Particle = {
 
 /**
  * Big "you got it!" moment. Bump `fire` to re-trigger. Renders, from screen
- * center: an expanding success ring, a radial burst of emoji, a soft green
+ * center: an expanding success ring, a radial burst of paper shapes, a soft green
  * flash, and a bouncing cheer badge. Everything auto-clears, and the whole
  * thing is suppressed under `prefers-reduced-motion` via CSS.
  */
@@ -39,12 +41,13 @@ export function CorrectCelebration({
       const dist = 130 + Math.random() * 170;
       return {
         id: `${fire}-${i}`,
-        emoji: EMOJI[Math.floor(Math.random() * EMOJI.length)],
+        color: COLORS[i % COLORS.length],
+        shape: SHAPES[i % SHAPES.length],
         tx: Math.cos(angle) * dist,
         ty: Math.sin(angle) * dist - 30, // bias upward so it feels like it lifts
         spin: Math.random() * 720 - 360,
         delay: Math.random() * 0.08,
-        size: 1.4 + Math.random() * 1.8,
+        size: 0.8 + Math.random() * 1.1,
       };
     });
     setParticles(next);
@@ -73,7 +76,7 @@ export function CorrectCelebration({
           width: 90,
           height: 90,
           borderWidth: 3,
-          borderColor: "#34d399",
+          borderColor: "#12a865",
           animationDelay: "0.1s",
         }}
       />
@@ -87,22 +90,21 @@ export function CorrectCelebration({
               "--tx": `${p.tx}px`,
               "--ty": `${p.ty}px`,
               "--spin": `${p.spin}deg`,
-              fontSize: `${p.size}rem`,
+              width: `${p.size}rem`,
+              height: `${p.size}rem`,
+              background: p.color,
+              borderRadius: p.shape,
               animationDelay: `${p.delay}s`,
             } as CSSProperties
           }
-        >
-          {p.emoji}
-        </span>
+        />
       ))}
 
       <span className="cheer-badge">
         <span
-          className="inline-block rounded-full px-7 py-3 font-display text-3xl font-extrabold text-white sm:text-4xl"
+          className="inline-block rounded-full px-7 py-3 headline text-4xl text-white sm:text-5xl"
           style={{
-            background: "linear-gradient(90deg, var(--brand-sun), var(--brand-orange))",
-            boxShadow: "0 10px 30px -6px rgba(245, 124, 31, 0.6)",
-            WebkitTextStroke: "0",
+            background: "var(--ink)",
           }}
         >
           {cheer}

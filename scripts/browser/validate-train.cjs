@@ -8,7 +8,7 @@ await p.locator('[aria-label="25 tokens"]').waitFor();
 await p.getByRole('button',{name:'Buy Cargo car for 8 tokens'}).click();await p.locator('[aria-label="17 tokens"]').waitFor();
 await p.getByRole('button',{name:'← Toward engine',exact:true}).click();
 assert.match(await p.getByRole('button',{name:/Select .*car 1/}).getAttribute('aria-label'),/Cargo/);
-await p.getByRole('button',{name:'🌱 Garden',exact:true}).click();await p.getByRole('button',{name:'🚂 Train',exact:true}).click();
+await p.getByRole('button',{name:'Garden',exact:true}).click();await p.getByRole('button',{name:'Train',exact:true}).click();
 await p.locator('[aria-label="17 tokens"]').waitFor();assert.equal(await p.getByRole('button',{name:/Select .*car [12]/}).count(),2);
 assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${grade}/${width} overflow`);
 if(width===390)await p.locator('main').screenshot({path:`/tmp/train-${grade}.png`});

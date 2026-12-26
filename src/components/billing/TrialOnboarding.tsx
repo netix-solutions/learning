@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { startCheckout } from "@/app/actions/billing";
+import { Icon } from "@/components/ui/Icon";
 import { RedeemCoupon } from "@/components/billing/RedeemCoupon";
 import {
   priceForKids,
@@ -26,58 +27,31 @@ export function TrialOnboarding() {
   const inc = () => setKids((k) => Math.min(MAX_KIDS, k + 1));
 
   return (
-    <section className="card-fun mx-auto mt-8 max-w-md p-7 text-center ring-2 ring-[var(--brand-orange)]">
-      <div className="text-5xl">🎈</div>
-      <h2 className="mt-2 font-display text-2xl font-bold text-slate-800">
-        Start your {TRIAL_DAYS}-day free trial
-      </h2>
-      <p className="mx-auto mt-1 max-w-xs text-slate-500">
+    <section className="trial-card">
+      <h2>Start your {TRIAL_DAYS}-day free trial</h2>
+      <p className="panel-lede">
         How many kids are you signing up? You can always change this later.
       </p>
 
-      {/* Seat stepper */}
-      <div className="mt-6 flex items-center justify-center gap-5">
-        <button
-          type="button"
-          onClick={dec}
-          disabled={kids <= 1}
-          aria-label="Fewer kids"
-          className="grid h-12 w-12 place-items-center rounded-2xl text-2xl font-bold text-slate-600 ring-2 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-30"
-        >
-          −
+      <div className="seat-stepper">
+        <button type="button" onClick={dec} disabled={kids <= 1} aria-label="Fewer kids">
+          <Icon name="minus" size={28} />
         </button>
-        <div className="min-w-16">
-          <div className="font-display text-5xl font-extrabold text-slate-800">
-            {kids}
-          </div>
-          <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
-            {kids === 1 ? "kid" : "kids"}
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={inc}
-          disabled={kids >= MAX_KIDS}
-          aria-label="More kids"
-          className="grid h-12 w-12 place-items-center rounded-2xl text-2xl font-bold text-slate-600 ring-2 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-30"
-        >
-          +
+        <p aria-live="polite">
+          <strong>{kids}</strong>
+          {kids === 1 ? "kid" : "kids"}
+        </p>
+        <button type="button" onClick={inc} disabled={kids >= MAX_KIDS} aria-label="More kids">
+          <Icon name="plus" size={28} />
         </button>
       </div>
 
-      {/* Price preview */}
-      <div className="mx-auto mt-6 max-w-xs rounded-2xl bg-slate-50 p-4">
-        <div className="flex items-baseline justify-center gap-1">
-          <span className="font-display text-4xl font-extrabold text-slate-800">
-            {formatCents(priceForKids(kids))}
-          </span>
-          <span className="text-slate-500">/mo after trial</span>
-        </div>
-        <p className="mt-1 text-sm font-semibold text-slate-500">
-          {formatCents(BASE_PRICE_CENTS)} first kid +{" "}
-          {formatCents(EXTRA_PRICE_CENTS)} each extra
-        </p>
-      </div>
+      <p className="mt-6 text-lg">
+        <strong className="text-2xl">{formatCents(priceForKids(kids))}</strong>/mo after trial
+      </p>
+      <p className="p-note !mt-1">
+        {formatCents(BASE_PRICE_CENTS)} first kid + {formatCents(EXTRA_PRICE_CENTS)} each extra
+      </p>
 
       <button
         type="button"
@@ -89,26 +63,18 @@ export function TrialOnboarding() {
             if (res?.error) setError(res.error);
           });
         }}
-        className="btn-pop mt-6 w-full px-6 py-4 text-lg font-extrabold text-white"
-        style={{
-          background: "linear-gradient(90deg, var(--brand-sun), var(--brand-orange))",
-        }}
+        className="p-button"
       >
-        {pending ? "One sec…" : `Start ${TRIAL_DAYS}-day free trial →`}
+        {pending ? "One sec…" : `Start ${TRIAL_DAYS}-day free trial`}
+        <Icon name="right" />
       </button>
-      {error && (
-        <p className="mt-2 text-sm font-semibold text-red-500">{error}</p>
-      )}
-      <p className="mt-2 text-xs text-slate-400">
-        Card required · no charge today · cancel anytime
-      </p>
+      {error && <p role="alert" className="p-message p-message-error mt-3">{error}</p>}
+      <p className="p-note">Card required, no charge today, cancel anytime</p>
 
       {/* Coupon: a free code skips checkout entirely; an extended-trial code
           lengthens the trial you start above. */}
-      <div className="mt-6 border-t border-slate-100 pt-5 text-left">
-        <p className="mb-2 text-center text-sm font-semibold text-slate-500">
-          Have a code?
-        </p>
+      <div className="mt-7 border-t border-slate-200 pt-6">
+        <p className="p-label">Have a code?</p>
         <RedeemCoupon compact />
       </div>
     </section>

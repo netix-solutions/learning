@@ -19,11 +19,10 @@ export default async function HomePreview({ searchParams }: { searchParams: Prom
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
   const grade = (["PK", "K", "1", "2", "3", "4", "5"].includes(params.grade ?? "") ? params.grade : "3") as Grade;
-  return <main data-grade={grade} className="grade-home home-dashboard mx-auto w-full max-w-6xl px-4 py-8">
-    <h1 className="mt-4 text-2xl font-bold text-slate-800">Hi, Sunny!</h1>
-    <GradeWelcome grade={grade} />
-    <div className="home-columns"><HomeLearningChoices grade={grade} subjects={grade === "PK" ? subjects.slice(0, 3) : subjects} />
-    <aside className="home-rewards"><LearningGarden grade={grade} full={params.garden === "full"} initial={params.flowers && /^\d{1,4}$/.test(params.flowers) ? gardenProgress(0, Number(params.flowers)) : gardenProgress(18, 2)} />
-    </aside></div><p className="mt-6 text-sm text-slate-600">Grade {grade} preview · sample data</p>
+  return <main data-grade={grade} className="grade-home kid-page">
+    <section className="home-greeting"><div className="min-w-0 flex-1"><h1>Hi, Sunny!</h1><GradeWelcome grade={grade} /></div></section>
+    <HomeLearningChoices grade={grade} subjects={grade === "PK" ? subjects.slice(0, 3) : subjects} />
+    <section className="home-rewards" aria-label="My rewards"><LearningGarden grade={grade} full={params.garden === "full"} initial={params.flowers && /^\d{1,4}$/.test(params.flowers) ? gardenProgress(0, Number(params.flowers)) : gardenProgress(18, 2)} /></section>
+    <p className="mt-6 text-sm text-slate-600">Grade {grade} preview · sample data</p>
   </main>;
 }

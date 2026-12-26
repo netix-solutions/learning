@@ -1,8 +1,8 @@
 'use client';
-import Image from 'next/image';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Confetti } from '@/components/Confetti';
 import { audioSettings, serverAudioSettings, setAudioEnabled, subscribeAudioSettings } from '@/lib/audio-settings';
+import { Icon } from '@/components/ui/Icon';
 import { playSound, preloadSounds, unlockAudio } from '@/lib/sound';
 
 const samples = [
@@ -17,11 +17,13 @@ export function PracticeSample() {
   const settings = useSyncExternalStore(subscribeAudioSettings, audioSettings, serverAudioSettings);
   useEffect(() => { preloadSounds('win'); }, []);
   const nextSubject = (subject + 1) % samples.length;
-  return <div className="landing-sample" data-silent-click>
-    <div className="landing-sample-toolbar"><span>Give SunSharp a try</span><button type="button" aria-label="Sample sound effects" aria-pressed={settings.effects} onClick={() => { unlockAudio(); setAudioEnabled('effects', !settings.effects); }}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3z"/>{settings.effects ? <path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/> : <path d="m17 9 5 6m0-6-5 6"/>}</svg>Sound {settings.effects ? 'on' : 'off'}</button></div>
-    <div role="group" aria-label="Choose a sample subject" className="landing-sample-tabs">{samples.map((sample, index) => <button key={sample.id} aria-pressed={subject === index} onClick={() => { setFocusQuestion(false); setSubject(index); }}>{sample.name}</button>)}</div>
+  return <div className="sample-card" data-subject={samples[subject].id} data-silent-click>
+    <div className="sample-toolbar">
+      <div role="group" aria-label="Choose a sample subject" className="sample-tabs">{samples.map((sample, index) => <button key={sample.id} aria-pressed={subject === index} onClick={() => { setFocusQuestion(false); setSubject(index); }}>{sample.name}</button>)}</div>
+      <button type="button" className="sample-sound" aria-label="Sample sound effects" title={`Sound ${settings.effects ? 'on' : 'off'}`} aria-pressed={settings.effects} onClick={() => { unlockAudio(); setAudioEnabled('effects', !settings.effects); }}><Icon name="sound" size={24} /></button>
+    </div>
     <SampleQuestion key={subject} sample={samples[subject]} nextName={samples[nextSubject].name.toLowerCase()} focusOnMount={focusQuestion} onNext={() => { setFocusQuestion(true); setSubject(nextSubject); }} />
-    <p className="landing-sample-note">Example questions. Your child’s saved practice starts in their account.</p>
+    <p className="sample-note">Example questions. Your child’s saved practice starts in their account.</p>
   </div>;
 }
 function SampleQuestion({ sample, nextName, focusOnMount, onNext }: { sample: typeof samples[number]; nextName: string; focusOnMount: boolean; onNext: () => void }) {
@@ -39,14 +41,14 @@ function SampleQuestion({ sample, nextName, focusOnMount, onNext }: { sample: ty
     setSelected(index);
     if (index === sample.answer) playSound('win');
   }
-  return <div className="landing-sample-question">
+  return <div className="sample-question">
     <Confetti fire={correct ? 1 : 0} count={64} />
-    <span className="landing-small-label">Grade 2 sample</span>
-    {'passage' in sample && <p className="landing-sample-passage">{sample.passage}</p>}
+    <span className="sample-grade">Grade 2 sample</span>
+    {'passage' in sample && <p className="sample-passage">{sample.passage}</p>}
     <h3 ref={heading} tabIndex={-1}>{sample.prompt}</h3>
-    <div className="landing-sample-answers" role="group" aria-label="Choose your answer">{sample.choices.map((choice, index) => <button key={choice} type="button" aria-pressed={selected === index} aria-disabled={correct} className={selected === index ? correct ? 'is-correct' : 'try-again' : ''} onClick={() => chooseAnswer(index)}>{choice}{selected === index && (correct ? <svg className="landing-sample-check" aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m6.5 12 3.5 3.5 7.5-7" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg> : <span aria-hidden="true">↻</span>)}</button>)}</div>
-    <div className="landing-sample-result" role="status" aria-atomic="true">{correct ? <div className="landing-sample-celebration"><Image className="landing-sample-mascot" src="/images/ui/logo-sunbook.webp" alt="" width={64} height={64} /><div><strong>You got it!</strong><p>{sample.explanation}</p></div></div> : <p>{selected === null ? 'Give it a try. Every attempt is a step forward.' : 'Not quite yet. Try another answer, or use a hint.'}</p>}</div>
-    {correct ? <button type="button" className="landing-sample-next" onClick={onNext}>Try {nextName}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></button> : <button className="landing-hint-button" aria-expanded={hint} onClick={() => setHint(!hint)}>{hint ? 'Hide hint' : 'Show a hint'}</button>}
-    {hint && !correct && <p className="landing-sample-hint">{sample.hint}</p>}
+    <div className="sample-answers" role="group" aria-label="Choose your answer">{sample.choices.map((choice, index) => <button key={choice} type="button" aria-pressed={selected === index} aria-disabled={correct} className={selected === index ? correct ? 'is-correct' : 'try-again' : ''} onClick={() => chooseAnswer(index)}>{choice}{selected === index && <Icon name={correct ? 'check' : 'retry'} size={24} />}</button>)}</div>
+    <div className="sample-result" role="status" aria-atomic="true">{correct ? <><strong>You got it!</strong><p>{sample.explanation}</p></> : <p>{selected === null ? 'Give it a try. Every attempt is a step forward.' : 'Not quite yet. Try another answer, or use a hint.'}</p>}</div>
+    {correct ? <button type="button" className="sample-next" onClick={onNext}>Try {nextName}<Icon name="right" size={20} /></button> : <button className="sample-hint-button" aria-expanded={hint} onClick={() => setHint(!hint)}><Icon name="bulb" size={20} />{hint ? 'Hide hint' : 'Show a hint'}</button>}
+    {hint && !correct && <p className="sample-hint">{sample.hint}</p>}
   </div>;
 }

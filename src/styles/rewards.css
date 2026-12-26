@@ -1,0 +1,108 @@
+/* ---- Reward worlds ------------------------------------------------------- */
+[data-world=garden] { --world: #7fe0a7; }
+[data-world=train] { --world: #8ec5ff; }
+[data-world=dinosaurs] { --world: #ffb26b; }
+[data-world=bakery] { --world: #ff9fb8; }
+
+.reward-heading { margin-bottom: 14px; font-size: 24px; font-weight: 700; letter-spacing: -.025em; }
+.reward-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.reward-tabs button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 76px; padding: 8px 14px; border-radius: 24px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 700; transition: background-color .15s ease; }
+.reward-tabs button img { width: 52px; height: 52px; object-fit: contain; }
+.reward-tabs button:hover { background: #e9ecfa; }
+.reward-tabs button[aria-pressed=true] { background: var(--world); box-shadow: inset 0 0 0 3px var(--ink); }
+.reward-tabs button:disabled { opacity: .7; }
+
+.reward-world { min-width: 0; margin-top: 14px; overflow: hidden; border-radius: 34px; background: #fff; }
+.reward-world-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 24px 28px; background: var(--world); }
+.reward-world-heading h2 { font-size: clamp(30px, 4vw, 44px); }
+.reward-world-heading p { margin-top: 6px; font-size: 16px; font-weight: 500; color: #17164ae0; }
+.reward-world-heading > button { background: #ffffffb3; color: var(--ink); }
+.token-balance { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding: 10px 18px 10px 12px; border-radius: 22px; background: var(--ink); color: #fff; }
+.token-balance > span { display: grid; line-height: 1.1; font-size: 13px; }
+.token-balance strong { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.shop-title { margin-top: 32px; font-size: 26px; font-weight: 700; letter-spacing: -.03em; }
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-top: 18px; }
+.shop-card { display: flex; flex-direction: column; min-width: 0; padding: 14px; border-radius: 24px; background: var(--wash); }
+.shop-card.is-active { background: var(--world); }
+.shop-card h4 { flex: 1; margin-top: 12px; font-size: 17px; font-weight: 700; line-height: 1.25; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.shop-price { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-weight: 600; }
+.shop-buy { min-height: 48px; margin-top: 12px; padding: 10px 8px; border-radius: 16px; background: var(--brand-blue); color: #fff; font-weight: 700; transition: transform .12s ease; }
+.shop-buy:hover { background: #1b36b4; }
+.shop-buy:active { transform: scale(.97); }
+.shop-buy:disabled { background: #dfe3f6; color: var(--ink-soft); transform: none; }
+@media (max-width: 640px) {
+  .reward-tabs { gap: 8px; }
+  .reward-tabs button { flex-direction: column; gap: 4px; min-height: 96px; padding: 10px 2px; border-radius: 20px; font-size: 14px; }
+  .reward-world { border-radius: 28px; }
+  .reward-world-heading { padding: 20px; }
+  .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .shop-card { padding: 10px; border-radius: 20px; }
+  .token-balance { padding: 8px 14px 8px 9px; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .reward-tabs button, .shop-buy { transition: none; } .shop-buy:active { transform: none; } }
+
+.reward-reveal { position:relative; border-radius:16px; background:#fff; overflow:hidden; }
+.reward-unowned { background:#e3e7f8; }
+.reward-unowned .reward-reveal-art { opacity:.58; filter:saturate(.45); }
+.reward-reveal-label { position:absolute; bottom:3px; left:3px; right:3px; z-index:1; border-radius:7px; padding:3px 2px; color:var(--ink-soft); text-align:center; font-size:12px; font-weight:600; pointer-events:none; }
+/* Controls are attached to the collected object, never in a separate inventory menu. */
+/* Item tools float over a selected collectible without changing scene layout. */
+.reward-item-controls { position:absolute; inset:0; z-index:10; pointer-events:none; }
+.reward-item-select { position:absolute; inset:0; width:100%; height:100%; min-height:44px; border-radius:14px; pointer-events:auto; cursor:pointer; background:transparent; }
+.reward-item-select:hover { background:#ffffff12; }
+.reward-item-select:focus-visible { outline:3px solid #ffc91f; outline-offset:-3px; }
+.reward-item-controls.is-open .reward-item-select { box-shadow:inset 0 0 0 2px #ffc91f; background:#fff8dc12; }
+:has(>.reward-item-controls.is-open) { z-index:20!important; }
+.reward-item-toolbar { position:absolute; bottom:0; left:50%; transform:translateX(-50%); display:flex; gap:2px; padding:3px; width:max-content; border-radius:14px; background:#fff; box-shadow:0 4px 16px #17164a40; pointer-events:auto; }
+.reward-item-toolbar>button,.reward-item-confirm button { display:flex; align-items:center; justify-content:center; gap:2px; min-width:44px; min-height:44px; border-radius:10px; color:#2448e8; font-size:20px; font-weight:700; background:transparent; }
+.reward-item-toolbar button:hover { background:#e9ecfa; }
+.reward-item-toolbar button:disabled { opacity:.3; }
+.reward-item-toolbar .reward-item-sell { font-size:12px; color:#6a4200; background:#ffefb5; padding:0 4px; }
+.reward-item-confirm { width:138px; padding:4px; text-align:center; font-size:12px; color:#17164a; }
+.reward-item-confirm>div { display:flex; justify-content:center; gap:8px; margin-top:4px; }
+.reward-item-confirm .reward-confirm-yes { background:#2448e8; color:white; }
+.reward-scene-scroll { overflow:visible; }
+.reward-interactive-scene { min-width:0; height:auto; aspect-ratio:3/2; }
+.reward-interactive-scene>div:nth-of-type(3n+1) .reward-item-toolbar { left:0; transform:none; }
+.reward-interactive-scene>div:nth-of-type(3n) .reward-item-toolbar { left:auto; right:0; transform:none; }
+
+/* Keep native scrolling without a scrollbar cutting across the railway artwork. */
+.train-car-strip {
+ overflow-y:hidden;
+ overscroll-behavior-x:contain;
+ scrollbar-width:none;
+}
+.train-car-strip::-webkit-scrollbar { display:none; width:0; height:0; }
+
+/* A single, user-triggered reveal; no looping or flashing celebration. */
+.reward-discovery-dialog { max-height: calc(100dvh - 2rem); }
+.reward-discovery-dialog::backdrop { background: rgb(23 22 74 / .75); }
+@media (prefers-reduced-motion: no-preference) {
+  .reward-discovery-art { animation: reward-discovery-arrive 450ms ease-out both; }
+}
+@keyframes reward-discovery-arrive {
+  from { opacity: 0; transform: translateY(18px) scale(.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* The train ride is opt-in, quiet play. The picture strip stays scrollable. */
+.train-ride-dialog { max-height: calc(100dvh - 1rem); }
+.train-ride-dialog::backdrop { background: rgb(23 22 74 / .75); }
+.train-ride-scene { aspect-ratio: 3 / 1; min-height: 170px; }
+.train-ride-vehicles { bottom: calc(36.5% - 34px); scrollbar-width: none; -ms-overflow-style: none; }
+.train-ride-vehicles::-webkit-scrollbar { display: none; }
+@media (min-width: 640px) { .train-ride-vehicles { bottom: calc(36.5% - 41px); } }
+
+.train-ride-landscape { animation: train-ride-landscape 12s linear both; animation-play-state: paused; }
+.train-ride-scene[data-phase="ready"] .train-ride-landscape { animation: none; transform: scale(1.12) translateX(-3%); }
+@keyframes train-ride-landscape { from { transform: scale(1.12) translateX(-3%); } to { transform: scale(1.12) translateX(3%); } }
+@media (prefers-reduced-motion: reduce) { .train-ride-landscape { animation: none; transform: none; } }
+
+.bakery-play-dialog { max-height: calc(100dvh - 1rem); }
+.bakery-play-dialog::backdrop { background: rgb(23 22 74 / .75); }
+.bakery-play-awning { background: repeating-linear-gradient(90deg, #ff5a3c 0 24px, #fff 24px 48px); }
+.bakery-tray-treat { animation: bakery-place .18s ease-out; }
+@keyframes bakery-place { from { transform: scale(.85); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .bakery-tray-treat { animation: none; } }
+

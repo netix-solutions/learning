@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
-import { BrandLogo } from "@/components/BrandLogo";
+import { ParentHeader } from "@/components/ParentHeader";
 import { Avatar } from "@/components/Avatar";
-import { SignOutButton } from "@/components/SignOutButton";
+import { Icon } from "@/components/ui/Icon";
+import { SubjectArt } from "@/components/ui/Art";
 import { ParentPracticeTrends } from "@/components/ParentPracticeTrends";
 import type { PracticeTrends } from "@/lib/practice-trends";
 import { ParentPracticePlan } from "@/components/ParentPracticePlan";
@@ -15,7 +16,6 @@ import { GoalForm } from "@/components/GoalForm";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_DAYS_PER_WEEK, DEFAULT_MINUTES_PER_DAY } from "@/lib/goals";
 import {
-  subjectTheme,
   gradeLabel,
   type SkillProgress,
   type StudentSummary,
@@ -37,7 +37,7 @@ export default async function ChildDetail({
   });
   if (error || !data) redirect("/parent");
   const s = data as StudentSummary;
-  const emojiFor = new Map(s.subjects.map((x) => [x.subject_id, x.emoji]));
+  const nameFor = new Map(s.subjects.map((x) => [x.subject_id, x.name]));
 
   const trendsPromise = supabase.rpc("get_practice_trends", { p_student_id: id }).then(result => result);
 
@@ -55,8 +55,6 @@ export default async function ChildDetail({
           return {
             id: sub.subject_id,
             name: sub.name,
-            emoji: sub.emoji,
-            color: sub.color,
             progress: ((rows as SkillProgress[]) ?? []).filter((k) => k.attempts > 0),
             unavailable: !!progressError,
           };
@@ -81,8 +79,6 @@ export default async function ChildDetail({
     return {
       id: sub.subject_id,
       name: sub.name,
-      emoji: sub.emoji,
-      color: sub.color,
       attempts: sub.attempts,
       correct: sub.correct,
       strong: counts.strong,
@@ -98,120 +94,82 @@ export default async function ChildDetail({
     .maybeSingle();
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6">
-      <header className="mb-6 flex items-center justify-between">
-        <BrandLogo href={null} />
-        <SignOutButton />
-      </header>
+    <>
+      <ParentHeader current="family" />
+      <main className="wrap parent-page">
+        <Link href="/parent" className="back-link">
+          <Icon name="left" />
+          All kids
+        </Link>
 
-      <Link href="/parent" className="font-bold text-slate-500 hover:text-slate-700">
-        ← All kids
-      </Link>
-
-      {/* Hero */}
-      <section className="card-fun mt-3 p-6">
-        <div className="flex items-center gap-4">
-          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-3xl ring-4 ring-white">
+        <section className="report-hero">
+          <div className="report-hero-face">
             <Avatar id={s.profile.avatar} className="h-full w-full" />
           </div>
-          <div>
-            <h1 className="font-display text-3xl font-bold text-slate-800">
-              {s.profile.display_name}
-            </h1>
-            <p className="font-semibold text-slate-500">
-              {gradeLabel(s.profile.grade)}
-            </p>
+          <div className="min-w-0">
+            <h1>{s.profile.display_name}</h1>
+            <p>{gradeLabel(s.profile.grade)}</p>
+          </div>
+          <dl className="p-stats">
+            <Stat label="All questions" value={s.totals.attempts} />
+            <Stat label="Correct" value={s.totals.correct} />
+            <Stat label="All-time accuracy" value={`${s.totals.accuracy}%`} />
+          </dl>
+        </section>
+        <p className="report-note">Practice earns tokens for your child’s reward worlds. Rewards recognize participation; independent practice evidence shows how skills are developing.</p>
+
+        <div className="report-grid">
+          <div className="report-main">
+            <ParentPracticePlan subjects={skillsBySubject} grade={grade} />
+            <ParentPracticeTrends data={trendsError ? null : trends as PracticeTrends | null} subjects={s.subjects} />
+            <PracticeEvidence subjects={skillsBySubject} />
+            <GradeStandards
+              grade={s.profile.grade}
+              childName={s.profile.display_name}
+              subjects={subjectStandings}
+            />
+          </div>
+
+          <div className="report-side">
+            <GoalForm
+              childId={id}
+              childName={s.profile.display_name}
+              initialDays={goalRow?.days_per_week ?? DEFAULT_DAYS_PER_WEEK}
+              initialMinutes={goalRow?.minutes_per_day ?? DEFAULT_MINUTES_PER_DAY}
+            />
+            <LessonProgress studentId={id} />
+            <ReadingSummary studentId={id} />
+            <section className="panel">
+              <h2>Recent activity</h2>
+              {s.recent.length === 0 ? (
+                <p className="panel-lede">Nothing yet today.</p>
+              ) : (
+                <ul className="side-list">
+                  {s.recent.map((r, i) => (
+                    <li key={i} className="recent-row" data-subject={r.subject_id}>
+                      <SubjectArt subject={r.subject_id} />
+                      <div>
+                        <strong>{nameFor.get(r.subject_id) ?? "Practice"}</strong>
+                        <p>{r.is_correct ? "Answered correctly" : "Practiced"}</p>
+                      </div>
+                      {r.is_correct && <Icon name="check" className="recent-mark" />}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </div>
         </div>
-        <div className="mt-5">
-          <p className="text-sm text-slate-600">Practice earns tokens for your child’s reward worlds. Rewards recognize participation; independent practice evidence shows how skills are developing.</p>
-        </div>
-        <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-          <Stat label="All questions" value={s.totals.attempts} />
-          <Stat label="Correct" value={s.totals.correct} />
-          <Stat label="All-time accuracy" value={`${s.totals.accuracy}%`} />
-        </div>
-      </section>
-
-      <ParentPracticePlan subjects={skillsBySubject} grade={grade} />
-      <ParentPracticeTrends data={trendsError ? null : trends as PracticeTrends | null} subjects={s.subjects} />
-      <PracticeEvidence subjects={skillsBySubject} />
-
-      {/* Time goal */}
-      <div className="mt-6">
-        <GoalForm
-          childId={id}
-          childName={s.profile.display_name}
-          initialDays={goalRow?.days_per_week ?? DEFAULT_DAYS_PER_WEEK}
-          initialMinutes={goalRow?.minutes_per_day ?? DEFAULT_MINUTES_PER_DAY}
-        />
-      </div>
-
-      <LessonProgress studentId={id} />
-      <ReadingSummary studentId={id} />
-
-      {/* Subjects */}
-      <h2 className="mb-3 mt-8 font-display text-xl font-bold text-slate-700">By subject</h2>
-      <div className="space-y-3">
-        {s.subjects.map((sub) => {
-          const theme = subjectTheme(sub.color);
-          const pct = sub.attempts > 0 ? Math.round((sub.correct / sub.attempts) * 100) : 0;
-          return (
-            <div key={sub.subject_id} className="card-fun p-4">
-              <div className="mb-2 flex items-center justify-between font-bold text-slate-700">
-                <span>
-                  {sub.emoji} {sub.name}
-                </span>
-                <span className="text-sm text-slate-500">
-                  {sub.attempts > 0 ? `${sub.correct}/${sub.attempts} correct` : "Not started"}
-                </span>
-              </div>
-              <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className={`h-full rounded-full bg-gradient-to-r ${theme.gradient}`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Grade-level standards explainer + how the child is doing in each */}
-      <GradeStandards
-        grade={s.profile.grade}
-        childName={s.profile.display_name}
-        subjects={subjectStandings}
-      />
-
-      {/* Recent */}
-      <h2 className="mb-3 mt-8 font-display text-xl font-bold text-slate-700">Recent activity</h2>
-      {s.recent.length === 0 ? (
-        <p className="card-fun p-5 text-slate-500">Nothing yet today.</p>
-      ) : (
-        <div className="card-fun divide-y divide-slate-100 p-2">
-          {s.recent.map((r, i) => (
-            <div key={i} className="flex items-center gap-3 px-3 py-2">
-              <span className="text-2xl">{emojiFor.get(r.subject_id) ?? "📘"}</span>
-              <span className="font-semibold text-slate-600">
-                {r.is_correct ? "Correct" : "Tried"}
-              </span>
-              <span className="ml-auto text-sm font-bold text-slate-400">
-                {r.is_correct ? "Answered correctly" : "Practiced"}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </main>
+      </main>
+    </>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-2xl bg-slate-50 py-3">
-      <div className="font-display text-2xl font-bold text-slate-800">{value}</div>
-      <div className="text-xs font-bold uppercase tracking-wide text-slate-400">{label}</div>
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
   );
 }

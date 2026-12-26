@@ -17,7 +17,7 @@ for(const grade of ['K','1','2','3','4','5']){
    if(surface==='learn'){
     const lessons=p.getByRole('navigation',{name:'Choose a lesson'}).getByRole('button');
     assert(await lessons.count()>=3);
-    for(let i=0;i<await lessons.count();i++){await lessons.nth(i).tap();for(let step=0;step<2;step++){await p.getByRole("button",{name:"Next step →",exact:true}).tap();assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`lesson step ${step}/${grade}/${width} overflow`);}assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`lesson ${i}/${grade}/${width} overflow`);}
+    for(let i=0;i<await lessons.count();i++){await lessons.nth(i).tap();for(let step=0;step<2;step++){await p.getByRole("button",{name:"Next step",exact:true}).tap();assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`lesson step ${step}/${grade}/${width} overflow`);}assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`lesson ${i}/${grade}/${width} overflow`);}
    }
    if(width===390)await p.locator('main').screenshot({path:`/tmp/sunsharp-final-${surface}-${grade}.png`});
   }

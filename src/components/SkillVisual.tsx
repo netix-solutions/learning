@@ -83,7 +83,7 @@ function Groups({ rows, per }: { rows: number; per: number }) {
             {Array.from({ length: per }).map((_, c) => (
               <span
                 key={c}
-                className="animate-pop block h-4 w-4 rounded-full bg-gradient-to-br from-amber-300 to-orange-400 sm:h-5 sm:w-5"
+                className="animate-pop block h-4 w-4 rounded-full bg-amber-400 sm:h-5 sm:w-5"
                 style={{ animationDelay: `${(r * per + c) * 35}ms` }}
               />
             ))}
@@ -137,7 +137,7 @@ function FractionBar({ num, den }: { num: number; den: number }) {
           <span
             key={i}
             className={`animate-pop h-10 flex-1 border-r border-white/70 last:border-r-0 ${
-              i < num ? "bg-gradient-to-br from-fuchsia-400 to-purple-500" : "bg-slate-100"
+              i < num ? "bg-[#a77bf0]" : "bg-slate-100"
             }`}
             style={{ animationDelay: `${i * 60}ms` }}
           />
@@ -164,7 +164,7 @@ function RectGrid({ l, w, mode }: { l: number; w: number; mode: "area" | "perime
                   key={c}
                   className={`animate-pop block h-4 w-4 rounded-[3px] sm:h-5 sm:w-5 ${
                     lit
-                      ? "bg-gradient-to-br from-emerald-300 to-green-500"
+                      ? "bg-emerald-400"
                       : "bg-emerald-50 ring-1 ring-emerald-100"
                   }`}
                   style={{ animationDelay: `${(r * l + c) * 25}ms` }}

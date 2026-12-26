@@ -106,7 +106,7 @@ function Player({
           {steps.map((_, i) => (
             <span
               key={i}
-              className={`h-1.5 w-1.5 rounded-full ${i <= step ? "bg-violet-400" : "bg-slate-200"}`}
+              className={`h-1.5 w-1.5 rounded-full ${i <= step ? "bg-sky-400" : "bg-slate-200"}`}
             />
           ))}
         </div>
@@ -126,7 +126,7 @@ function Player({
               setManual(true);
               setStep((s) => Math.min(s + 1, steps.length - 1));
             }}
-            className="rounded-full bg-violet-500 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-violet-600"
+            className="rounded-full bg-sky-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-sky-800"
           >
             Next ▶
           </button>
@@ -157,7 +157,7 @@ function DotsPlay({ parsed }: { parsed: ParsedArithmetic }) {
                 className={
                   crossed
                     ? "bg-slate-200 opacity-50 line-through"
-                    : "bg-gradient-to-br from-sky-300 to-blue-500"
+                    : "bg-sky-400"
                 }
                 crossed={crossed}
                 pulse={step === 2 && !crossed}
@@ -170,7 +170,7 @@ function DotsPlay({ parsed }: { parsed: ParsedArithmetic }) {
             Array.from({ length: b }).map((_, i) => (
               <Dot
                 key={`b${i}`}
-                className="bg-gradient-to-br from-amber-300 to-orange-500"
+                className="bg-amber-400"
                 pulse={step === 2}
                 delay={i * 60}
               />
@@ -295,7 +295,7 @@ function buildColumnSteps(p: ParsedArithmetic) {
   }
 
   steps.push({
-    caption: `${p.operands.join(` ${p.op} `)} = ${p.answer} 🎉`,
+    caption: `${p.operands.join(` ${p.op} `)} = ${p.answer}`,
     activeCol: null,
     ...snap(),
     revealed: width,
@@ -331,7 +331,7 @@ function ColumnPlay({ parsed }: { parsed: ParsedArithmetic }) {
                     <span
                       key={i}
                       className={`w-9 text-center font-display text-lg font-extrabold ${
-                        carry != null ? "animate-pop text-orange-500" : "text-violet-500"
+                        carry != null ? "animate-pop text-orange-500" : "text-sky-500"
                       }`}
                     >
                       {carry ?? (newTop != null ? <span className="animate-pop inline-block">{newTop}</span> : "")}
@@ -359,7 +359,7 @@ function ColumnPlay({ parsed }: { parsed: ParsedArithmetic }) {
                           }`}
                         >
                           {borrowedHere && (
-                            <span className="animate-pop align-super text-base text-violet-500">1</span>
+                            <span className="animate-pop align-super text-base text-sky-500">1</span>
                           )}
                           {d}
                         </span>
@@ -402,7 +402,7 @@ function GroupsPlay({ parsed }: { parsed: ParsedArithmetic }) {
   const steps = [
     `${a} × ${b} means ${a} groups of ${b}`,
     ...Array.from({ length: a }, (_, i) => `${i + 1} ${i === 0 ? "group" : "groups"} of ${b} → ${(i + 1) * b}`),
-    `${a} × ${b} = ${parsed.answer} 🎉`,
+    `${a} × ${b} = ${parsed.answer}`,
   ];
   return (
     <Player steps={steps} stepMs={1400}>
@@ -415,7 +415,7 @@ function GroupsPlay({ parsed }: { parsed: ParsedArithmetic }) {
                 {Array.from({ length: b }).map((_, c) => (
                   <span
                     key={c}
-                    className="animate-pop block h-5 w-5 rounded-full bg-gradient-to-br from-amber-300 to-orange-400"
+                    className="animate-pop block h-5 w-5 rounded-full bg-amber-400"
                     style={{ animationDelay: `${c * 40}ms` }}
                   />
                 ))}
@@ -439,7 +439,7 @@ function SharePlay({ parsed }: { parsed: ParsedArithmetic }) {
   const steps = [
     `Share ${a} fairly between ${b} groups`,
     ...Array.from({ length: per }, (_, i) => `Give 1 to each group — that's ${(i + 1) * b} of ${a}`),
-    `Each group gets ${per}. ${a} ÷ ${b} = ${per} 🎉`,
+    `Each group gets ${per}. ${a} ÷ ${b} = ${per}`,
   ];
   return (
     <Player steps={steps} stepMs={1500}>
@@ -450,12 +450,12 @@ function SharePlay({ parsed }: { parsed: ParsedArithmetic }) {
             {Array.from({ length: b }).map((_, g) => (
               <div
                 key={g}
-                className="flex min-h-12 min-w-12 flex-wrap items-center justify-center gap-1 rounded-2xl bg-white p-2 ring-2 ring-violet-200"
+                className="flex min-h-12 min-w-12 flex-wrap items-center justify-center gap-1 rounded-2xl bg-white p-2 ring-2 ring-sky-200"
               >
                 {Array.from({ length: rounds }).map((_, i) => (
                   <span
                     key={i}
-                    className="animate-pop block h-4 w-4 rounded-full bg-gradient-to-br from-fuchsia-400 to-purple-500"
+                    className="animate-pop block h-4 w-4 rounded-full bg-sky-500"
                     style={{ animationDelay: `${g * 50}ms` }}
                   />
                 ))}

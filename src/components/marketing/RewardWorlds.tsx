@@ -11,17 +11,17 @@ const worlds = [
 export function RewardWorlds() {
   const [selected, setSelected] = useState(0);
   const world = worlds[selected];
-  return <div className="landing-worlds" data-silent-click>
-    <div className="landing-world-tabs" role="group" aria-label="Explore reward worlds">{worlds.map((item, index) => <button key={item.id} aria-pressed={selected === index} onClick={() => setSelected(index)}>{item.name}</button>)}</div>
-    <div className="landing-world-stage" data-world={world.id}>
-      <div className="landing-world-picture" role="img" aria-label={world.alt}>
+  return <div data-world={world.id} data-silent-click>
+    <div className="world-tabs" role="group" aria-label="Explore reward worlds">{worlds.map((item, index) => <button key={item.id} aria-pressed={selected === index} onClick={() => setSelected(index)}>{item.name}</button>)}</div>
+    <div className="world-stage">
+      <div className="world-picture" role="img" aria-label={world.alt}>
         <Image src={world.scene} alt="" fill sizes="(max-width: 700px) 100vw, 680px" className="object-cover" />
-        {world.id === 'train' ? <div className="landing-world-train"><div><TrainArt kind="engine" /></div><div><TrainArt kind="passenger" /></div></div> : <>
-          <div className="landing-world-object landing-world-object-main"><Image src={world.art} alt="" fill sizes="360px" className="object-contain" /></div>
-          <div className="landing-world-object landing-world-object-extra"><Image src={world.extra} alt="" fill sizes="260px" className="object-contain" /></div>
+        {world.id === 'train' ? <div className="world-train"><div><TrainArt kind="engine" /></div><div><TrainArt kind="passenger" /></div></div> : <>
+          <div className="world-object world-object-main"><Image src={world.art} alt="" fill sizes="360px" className="object-contain" /></div>
+          <div className="world-object world-object-extra"><Image src={world.extra} alt="" fill sizes="260px" className="object-contain" /></div>
         </>}
       </div>
-      <div className="landing-world-copy" aria-live="polite"><span className="landing-small-label">Their {world.name.toLowerCase()}</span><h3>{world.title}</h3><p>{world.copy}</p><span className="landing-world-note">Switch worlds anytime. Their collections stay saved.</span></div>
+      <div className="world-copy" aria-live="polite"><h3>{world.title}</h3><p>{world.copy}</p><p>Switch worlds anytime. Their collections stay saved.</p></div>
     </div>
   </div>;
 }

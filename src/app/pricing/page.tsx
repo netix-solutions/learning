@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import { Sun } from "@/components/ui/Art";
 import { PriceCalculator } from "@/components/marketing/PriceCalculator";
 import { isBillingOn } from "@/lib/settings";
-import { TRIAL_DAYS, BASE_PRICE_CENTS, formatCents } from "@/lib/billing";
+import { TRIAL_DAYS, BASE_PRICE_CENTS, EXTRA_PRICE_CENTS, formatCents } from "@/lib/billing";
 
 export const metadata: Metadata = {
   title: "Pricing — SunSharp",
@@ -12,14 +14,14 @@ export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
 };
 
-const INCLUDED = [
-  { emoji: "➕", title: "Math, Reading & Science", desc: "Thousands of K–5 questions tagged to Florida B.E.S.T." },
-  { emoji: "🎯", title: "Adaptive practice", desc: "Questions adjust to each kid and re-teach what they miss." },
-  { emoji: "🔊", title: "Read-aloud voice", desc: "A friendly voice reads questions to early readers." },
-  { emoji: "⭐", title: "A learning garden", desc: "Lessons and practice grow flowers. Effort counts, even when answers need another try." },
-  { emoji: "👪", title: "Parent dashboard", desc: "See progress per subject and skill, alongside grade-level goals." },
-  { emoji: "⏱️", title: "Time goals & alerts", desc: "Set days/week + minutes/day; we email you when goals are met or about to slip." },
-  { emoji: "📱", title: "Installable app", desc: "Works on any phone or tablet, even offline." },
+const INCLUDED: { icon: IconName; title: string; desc: string }[] = [
+  { icon: "plus", title: "Math, Reading & Science", desc: "Thousands of K–5 questions tagged to Florida B.E.S.T." },
+  { icon: "target", title: "Adaptive practice", desc: "Questions adjust to each kid and re-teach what they miss." },
+  { icon: "sound", title: "Read-aloud voice", desc: "A friendly voice reads questions to early readers." },
+  { icon: "star", title: "A learning garden", desc: "Lessons and practice grow flowers. Effort counts, even when answers need another try." },
+  { icon: "chart", title: "Parent dashboard", desc: "See progress per subject and skill, alongside grade-level goals." },
+  { icon: "clock", title: "Time goals & alerts", desc: "Set days/week + minutes/day; we email you when goals are met or about to slip." },
+  { icon: "phone", title: "Installable app", desc: "Works on any phone or tablet, even offline." },
 ];
 
 const FAQ_PAID = [
@@ -61,146 +63,110 @@ export default async function PricingPage() {
       />
       <MarketingNav />
 
-      <main className="relative z-10 mx-auto w-full min-w-0 max-w-4xl px-4 py-12 sm:py-16">
-        {/* Hero */}
-        <div className="text-center">
-          {billingOn ? (
-            <>
-              <span className="animate-rise inline-block rounded-full bg-white/70 px-4 py-1.5 text-sm font-bold text-slate-500 ring-1 ring-white">
-                ☀️ One plan · everything included
-              </span>
-              <h1 className="animate-rise delay-1 mt-4 font-display text-4xl font-extrabold tracking-tight text-slate-800 sm:text-6xl">
-                Simple, <span className="shimmer-orange">sunny</span> pricing
-              </h1>
-              <p className="animate-rise delay-2 mx-auto mt-3 max-w-xl text-lg text-slate-600">
-                <span className="font-bold text-slate-700">$4/mo</span> for your
-                first kid, <span className="font-bold text-slate-700">$2/mo</span>{" "}
-                for each extra. No tiers, no add-ons, no surprises.
-              </p>
-            </>
-          ) : (
-            <>
-              <span className="animate-rise inline-flex items-center gap-2 rounded-full bg-emerald-100 px-4 py-1.5 text-sm font-extrabold text-emerald-700">
-                🎉 Free for a limited time
-              </span>
-              <h1 className="animate-rise delay-1 mt-4 font-display text-4xl font-extrabold tracking-tight text-slate-800 sm:text-6xl">
-                It&apos;s <span className="shimmer-orange">free</span> right now
-              </h1>
-              <p className="animate-rise delay-2 mx-auto mt-3 max-w-xl text-lg text-slate-600">
-                Every family gets <span className="font-bold text-slate-700">full access</span>{" "}
-                — all subjects, all kids, the parent dashboard — completely free.
-                No credit card, no catch.
-              </p>
-            </>
-          )}
-        </div>
-
-        {/* Plan: calculator (paid) or a big free card */}
-        <div className="animate-rise delay-3 mx-auto mt-10 max-w-md">
-          {billingOn ? (
-            <PriceCalculator />
-          ) : (
-            <div className="card-fun overflow-hidden p-8 text-center">
-              <div className="text-6xl">☀️</div>
-              <div className="mt-3 font-display text-5xl font-extrabold text-slate-800">
-                Free
-              </div>
-              <p className="mt-1 font-semibold text-emerald-600">
-                for a limited time
-              </p>
-              <p className="mx-auto mt-3 max-w-xs text-slate-500">
-                Everything included, for every kid on your account. No card needed.
-              </p>
-              <Link
-                href="/signup"
-                className="btn-pop mt-6 flex w-full items-center justify-center px-6 py-4 text-lg font-extrabold text-white"
-                style={{ background: "linear-gradient(90deg, var(--brand-blue), var(--brand-wave))" }}
-              >
-                Get started free →
-              </Link>
+      <main>
+        <section className="page-hero">
+          <div className="wrap price-split">
+            <div>
+              {billingOn ? (
+                <>
+                  <h1 className="headline">Simple, sunny pricing</h1>
+                  <p>
+                    <strong>{formatCents(BASE_PRICE_CENTS)}/mo</strong> for your first kid,{" "}
+                    <strong>{formatCents(EXTRA_PRICE_CENTS)}/mo</strong> for each extra. No tiers, no add-ons, no
+                    surprises.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h1 className="headline">It&apos;s free right now</h1>
+                  <p>
+                    Every family gets <strong>full access</strong>: all subjects, all kids, the parent
+                    dashboard, completely free. No credit card, no catch.
+                  </p>
+                </>
+              )}
             </div>
-          )}
-        </div>
-
-        {/* What's included */}
-        <section className="mt-16">
-          <h2 className="text-center font-display text-2xl font-bold text-slate-800 sm:text-3xl">
-            {billingOn ? "Every plan includes everything" : "Everything's included"}
-          </h2>
-          <p className="mt-1 text-center text-slate-500">
-            {billingOn
-              ? "No premium tiers. One price unlocks it all."
-              : "No premium tiers. Free unlocks it all."}
-          </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {INCLUDED.map((f) => (
-              <div key={f.title} className="card-fun p-5">
-                <div className="text-3xl">{f.emoji}</div>
-                <h3 className="mt-2 font-display text-lg font-bold text-slate-800">
-                  {f.title}
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">{f.desc}</p>
+            {billingOn ? (
+              <PriceCalculator />
+            ) : (
+              <div className="price-card">
+                <p className="price-figure">Free</p>
+                <p className="price-term">for a limited time</p>
+                <p className="price-note">
+                  Everything included, for every kid on your account. No card needed.
+                </p>
+                <Link href="/signup" className="cta">
+                  Get started free
+                  <Icon name="right" size={24} />
+                </Link>
               </div>
-            ))}
+            )}
           </div>
         </section>
 
-        {/* Trust row */}
-        <section className="mt-12 flex flex-wrap items-center justify-center gap-3 text-sm font-semibold text-slate-600">
-          {(billingOn
-            ? ["🔒 No ads, ever", "🛡️ COPPA-aware & private", "🚫 Cancel anytime", "💛 Made in Florida"]
-            : ["🔒 No ads, ever", "🛡️ COPPA-aware & private", "💳 No credit card", "💛 Made in Florida"]
-          ).map((t) => (
-            <span
-              key={t}
-              className="rounded-full border border-white bg-white/70 px-4 py-2 backdrop-blur-sm"
-            >
-              {t}
-            </span>
-          ))}
-        </section>
-
-        {/* FAQ */}
-        <section className="mt-16">
-          <h2 className="text-center font-display text-2xl font-bold text-slate-800 sm:text-3xl">
-            Questions, answered
-          </h2>
-          <div className="mx-auto mt-6 max-w-2xl space-y-3">
-            {faq.map((item) => (
-              <details key={item.q} className="card-fun group p-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between font-display text-lg font-bold text-slate-800 [&::-webkit-details-marker]:hidden">
-                  {item.q}
-                  <span className="text-2xl text-slate-300 transition-transform group-open:rotate-45">
-                    +
+        <section className="band band-white">
+          <div className="wrap">
+            <h2>{billingOn ? "Every plan includes everything" : "Everything's included"}</h2>
+            <p className="band-lede">
+              {billingOn
+                ? "No premium tiers. One price unlocks it all."
+                : "No premium tiers. Free unlocks it all."}
+            </p>
+            <div className="feature-grid">
+              {INCLUDED.map((f) => (
+                <div key={f.title} className="feature">
+                  <span className="feature-icon">
+                    <Icon name={f.icon} size={28} />
                   </span>
-                </summary>
-                <p className="mt-2 text-slate-600">{item.a}</p>
-              </details>
-            ))}
+                  <h3>{f.title}</h3>
+                  <p>{f.desc}</p>
+                </div>
+              ))}
+            </div>
+            <div className="trust-row">
+              {["No ads, ever", "COPPA-aware & private", billingOn ? "Cancel anytime" : "No credit card", "Made in Florida"].map(
+                (t) => (
+                  <span key={t}>
+                    <Icon name="check" size={22} />
+                    {t}
+                  </span>
+                ),
+              )}
+            </div>
           </div>
         </section>
 
-        {/* Final CTA */}
-        <section className="mt-16 text-center">
-          <div
-            className="card-fun mx-auto max-w-2xl p-8 text-white"
-            style={{ background: "linear-gradient(120deg, var(--brand-blue), var(--brand-wave))" }}
-          >
-            <h2 className="font-display text-3xl font-extrabold">
-              Keep their brain sharp all summer ☀️
-            </h2>
-            <p className="mt-2 text-white/90">
+        <section className="band">
+          <div className="wrap faq">
+            <h2>Questions, answered</h2>
+            <div className="faq-list faq-list-white">
+              {faq.map((item) => (
+                <details key={item.q}>
+                  <summary>
+                    {item.q}
+                    <Icon name="plus" size={26} />
+                  </summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="sunrise band">
+          <div className="wrap">
+            <h2>Keep their brain sharp all summer</h2>
+            <p className="band-lede">
               {billingOn
                 ? `${TRIAL_DAYS} days free. Then ${formatCents(BASE_PRICE_CENTS)}/mo for one kid. Cancel anytime.`
                 : "Free for a limited time. No credit card needed."}
             </p>
-            <Link
-              href="/signup"
-              className="btn-pop mt-5 inline-flex bg-white px-7 py-3 text-lg font-extrabold text-[var(--brand-blue)]"
-            >
-              {billingOn ? "Start free trial →" : "Get started free →"}
+            <Link href="/signup" className="cta">
+              {billingOn ? "Start free trial" : "Get started free"}
+              <Icon name="right" size={24} />
             </Link>
           </div>
+          <Sun className="sunrise-sun" rayColor="#ff7a2e" spin />
         </section>
       </main>
     </>

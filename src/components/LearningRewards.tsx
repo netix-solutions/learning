@@ -2,6 +2,7 @@
 import { RewardDiscoveryDialog } from '@/components/RewardDiscoveryDialog';
 import { rewardDiscovery, type RewardDiscovery } from '@/lib/reward-discovery';
 import { setRewardMusicTheme } from '@/lib/audio-settings';
+import Image from 'next/image';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { chooseRewardTheme, getMyTrain } from '@/app/actions/train';
 import { LearningBakery } from '@/components/LearningBakery';
@@ -11,6 +12,12 @@ import { LearningTrain } from '@/components/LearningTrain';
 import type { GardenProgress } from '@/lib/garden';
 import type { TrainState, RewardTheme } from '@/lib/train';
 import type { Grade } from '@/lib/types';
+const WORLDS: { theme: RewardTheme; label: string; art: string }[] = [
+ { theme:'garden', label:'Garden', art:'/images/garden/sunflower.webp' },
+ { theme:'train', label:'Train', art:'/images/train/engine.webp' },
+ { theme:'dinosaurs', label:'Dinosaurs', art:'/images/dinosaurs/triceratops.webp' },
+ { theme:'bakery', label:'Bakery', art:'/images/bakery/cupcake.webp' },
+];
 const subscribe = () => () => {};
 export function LearningRewards({grade,initialGarden=null,initialTrain,full=false,preview=false}:{grade:Grade|null;initialGarden?:GardenProgress|null;initialTrain?:TrainState;full?:boolean;preview?:boolean}) {
  const root = useRef<HTMLDivElement>(null);
@@ -42,7 +49,7 @@ export function LearningRewards({grade,initialGarden=null,initialTrain,full=fals
   });
  }
  async function choose(theme:RewardTheme){if(busy||!train)return;setBusy(true);setError('');try{setTrain(preview?{...train,theme}:await chooseRewardTheme(theme));}catch{setError('Your choice did not save. Please try again.');}finally{setBusy(false);}}
- return <div ref={root} data-silent-click className="min-w-0" data-rewards-ready={ready}><div className="mt-6 grid grid-cols-2 items-stretch gap-2 sm:grid-cols-4" role="group" aria-label="Choose your reward theme"><span className="col-span-full mb-1 font-bold text-slate-700">My rewards</span>{(['garden','train','dinosaurs','bakery'] as const).map(theme=><button key={theme} disabled={!ready||busy||!train} aria-pressed={train?.theme===theme} onClick={()=>choose(theme)} className={`min-h-12 rounded-xl border-2 px-4 py-3 font-bold ${train?.theme===theme?'border-sky-700 bg-sky-50 text-sky-900':'border-slate-200 bg-white text-slate-600'}`}>{theme==='garden'?'🌱 Garden':theme==='train'?'🚂 Train':theme==='dinosaurs'?'🦕 Dinosaurs':'🧁 Bakery'}</button>)}</div>
+ return <div ref={root} data-silent-click className="min-w-0" data-rewards-ready={ready}>{!full&&<h2 className="reward-heading">My rewards</h2>}<div className="reward-tabs" role="group" aria-label="Choose your reward theme">{WORLDS.map(world=><button key={world.theme} data-world={world.theme} disabled={!ready||busy||!train} aria-pressed={train?.theme===world.theme} onClick={()=>choose(world.theme)}><Image src={world.art} alt="" width={64} height={64} unoptimized/><span>{world.label}</span></button>)}</div>
  {error&&<p role="alert" className="mt-3 rounded-xl bg-amber-50 p-3 text-slate-700">{error}{!train&&<button onClick={()=>setRetry(n=>n+1)} className="ml-2 min-h-12 font-bold underline">Retry</button>}</p>}
  {!train&&!error&&<p role="status" className="mt-4 text-slate-600">Opening your rewards…</p>}
  {train?.theme==='train'&&<LearningTrain key={train.theme} initial={train} grade={grade} full={full} preview={preview} onChange={update}/>}

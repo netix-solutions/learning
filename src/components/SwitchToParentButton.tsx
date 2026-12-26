@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { switchToParent, type FormState } from "@/app/actions/auth";
 
 const initial: FormState = { error: null };
@@ -24,9 +25,10 @@ export function SwitchToParentButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-pop bg-white px-4 py-2 text-sm text-slate-600 ring-2 ring-slate-200 hover:text-slate-900"
+        className="btn-pop bg-white px-4 py-2 text-[15px] text-slate-700"
       >
-        👋 Grown-up
+        <Icon name="user" size={20} />
+        <span className="whitespace-nowrap">Grown-up</span>
       </button>
     );
   }
@@ -35,16 +37,16 @@ export function SwitchToParentButton() {
     <>
       {/* Dim the screen behind the prompt so kids see it's a "grown-up" gate. */}
       <div
-        className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm"
+        className="fixed inset-0 z-40 bg-slate-900/70"
         onClick={() => setOpen(false)}
       />
       <div className="fixed inset-0 z-50 grid place-items-center px-4">
-        <div className="card-fun w-full max-w-sm p-6 text-center animate-pop">
-          <div className="text-4xl">🔒</div>
-          <h2 className="mt-2 font-display text-2xl font-bold text-slate-800">
+        <div className="card-fun w-full max-w-sm p-7 text-center animate-pop">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-amber-400 text-slate-800"><Icon name="lock" size={30} /></div>
+          <h2 className="headline mt-4 text-3xl text-slate-800">
             Grown-ups only
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-2 text-base text-slate-600">
             Enter your parent password to switch to your account.
           </p>
 
@@ -69,7 +71,7 @@ export function SwitchToParentButton() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="btn-pop flex-1 bg-white px-4 py-3 text-slate-600 ring-2 ring-slate-200"
+                className="btn-pop flex-1 bg-slate-100 px-4 py-3 text-slate-700"
               >
                 Cancel
               </button>
@@ -79,7 +81,7 @@ export function SwitchToParentButton() {
                 className="btn-pop flex-1 px-4 py-3 font-bold text-white"
                 style={{ background: "var(--brand-blue)" }}
               >
-                {pending ? "Checking…" : "Switch →"}
+                {pending ? "Checking…" : "Switch"}
               </button>
             </div>
           </form>

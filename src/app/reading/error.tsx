@@ -1,3 +1,4 @@
 'use client';
 import Link from 'next/link';
-export default function ReadingError({reset}:{reset:()=>void}){return <section className="mx-auto max-w-lg p-8 text-center"><h1 className="text-2xl font-extrabold">Your books need a moment.</h1><p className="my-5">We couldn’t load your saved reading progress. Please try again.</p><button className="rounded-xl bg-sky-800 px-6 py-3 font-bold text-white" onClick={reset}>Try again</button><Link href="/home" className="block p-5 underline">Back home</Link></section>;}
+import {Icon} from '@/components/ui/Icon';
+export default function ReadingError({reset}:{reset:()=>void}){return <section className="card-fun mx-auto my-10 max-w-lg p-10 text-center"><h1 className="headline text-4xl">Your books need a moment.</h1><p className="my-5 text-lg">We couldn’t load your saved reading progress. Please try again.</p><button className="btn-pop min-h-14 bg-[var(--ink)] px-7 text-lg text-white" onClick={reset}><Icon name="retry"/>Try again</button><Link href="/home" className="mt-3 block p-3 font-semibold underline underline-offset-4">Back home</Link></section>;}

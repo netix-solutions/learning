@@ -47,7 +47,7 @@ function RideDialog({state,onClose}:{state:TrainState;onClose:()=>void}) {
   setPhase('riding');
  }
  const message=phase==='arrived'?`Hello, ${station.arrival}!`:phase==='riding'?`On our way to ${station.name}!`:phase==='paused'?'Taking a little break.':`Next stop: ${station.arrival}`;
- return <dialog ref={dialog} onCancel={onClose} aria-labelledby="train-ride-title" data-silent-click className="train-ride-dialog m-auto w-[calc(100%_-_1rem)] max-w-3xl overflow-y-auto rounded-3xl border-0 bg-[#fffdf6] p-0 text-slate-800 shadow-2xl">
+ return <dialog ref={dialog} onCancel={onClose} aria-labelledby="train-ride-title" data-silent-click className="train-ride-dialog m-auto w-[calc(100%_-_1rem)] max-w-3xl overflow-y-auto rounded-3xl border-0 bg-white p-0 text-slate-800 shadow-2xl">
   <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6"><h2 id="train-ride-title" className="font-display text-2xl font-bold">Take a ride</h2><button onClick={onClose} aria-label="Close train ride" className="min-h-12 min-w-12 rounded-full bg-slate-100 px-4 font-bold text-slate-700">Close</button></header>
   <div className="train-ride-scene relative isolate overflow-hidden" data-phase={phase} data-still={reduced} style={{backgroundColor:station.sky}}>
    <Image src="/images/dinosaurs/railway.webp" alt="" fill sizes="768px" className="train-ride-landscape object-cover" style={{animationPlayState:phase==='riding'&&!reduced?'running':'paused'}}/>

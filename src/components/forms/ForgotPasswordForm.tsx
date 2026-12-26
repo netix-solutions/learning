@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { Icon } from "@/components/ui/Icon";
 import { requestPasswordReset, type ResetRequestState } from "@/app/actions/auth";
 
 const initial: ResetRequestState = { error: null, sent: false };
@@ -13,8 +14,8 @@ export function ForgotPasswordForm({ linkExpired }: { linkExpired?: boolean }) {
 
   if (state.sent) {
     return (
-      <div className="text-center">
-        <div className="text-5xl">📬</div>
+      <div>
+        <div className="grid h-16 w-16 place-items-center rounded-3xl bg-amber-400"><Icon name="mail" size={32} /></div>
         <p className="mt-3 font-semibold text-slate-700">
           If that email has an account, a reset link is on its way. Check your
           inbox (and spam) and follow the link to choose a new password.
@@ -42,7 +43,7 @@ export function ForgotPasswordForm({ linkExpired }: { linkExpired?: boolean }) {
       )}
 
       <div>
-        <label className="mb-1 block font-bold text-slate-600">Email</label>
+        <label className="mb-1.5 block">Email</label>
         <input
           name="email"
           type="email"
@@ -62,7 +63,7 @@ export function ForgotPasswordForm({ linkExpired }: { linkExpired?: boolean }) {
       <button
         type="submit"
         disabled={pending}
-        className="btn-pop w-full px-6 py-3 text-lg text-white"
+        className="btn-pop min-h-14 w-full px-6 text-lg text-white"
         style={{ background: "var(--brand-blue)" }}
       >
         {pending ? "Sending…" : "Send reset link"}

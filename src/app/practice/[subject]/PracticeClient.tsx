@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { experienceFor, mixedRoundCounts } from "@/lib/grade-experience";
 import Link from "next/link";
+import { AudioControls } from "@/components/AudioControls";
+import { Icon } from "@/components/ui/Icon";
+import { SubjectArt, Sun } from "@/components/ui/Art";
 import { createClient } from "@/lib/supabase/client";
 import { LearningRewards } from "@/components/LearningRewards";
 import { Confetti } from "@/components/Confetti";
@@ -23,7 +26,6 @@ import { StackedProblem } from "@/components/StackedProblem";
 import { canAnimate, buildNarration } from "@/components/AnimatedMath";
 import { MathTeachMe } from "@/components/MathTeachMe";
 import {
-  subjectTheme,
   gradeLabel,
   type AttemptResult,
   type Grade,
@@ -36,9 +38,12 @@ const subscribeVoicePreference = (notify: () => void) => {
   window.addEventListener("storage", notify);
   return () => window.removeEventListener("storage", notify);
 };
-const CHEERS = ["Nice! 🎉", "Boom! 💥", "You got it! 🌟", "Sharp! 🧠", "Yes! 🙌"];
+const CHEERS = ["Nice!", "Boom!", "You got it!", "Sharp!", "Yes!"];
 export type PracticePreview = {question: PracticeQuestion; result: AttemptResult}[];
 
+
+/** Two answers fit side by side on a phone only when no word would have to break. */
+const fitsHalfRow = (choice: string) => choice.length <= 24 && choice.split(/\s+/).every(word => word.length <= 6);
 
 export function PracticeClient({
   subject,
@@ -54,7 +59,6 @@ export function PracticeClient({
   skill?: string;
 }) {
   const samples=process.env.NODE_ENV==='development'?preview:undefined;
-  const theme = subjectTheme(subject.color);
   const experience = experienceFor(grade);
   const voiceKey = `sunsharp:autoread:${studentId}:${grade}`;
   const [phase, setPhase] = useState<"loading" | "playing" | "done" | "empty" | "error">(
@@ -318,16 +322,17 @@ export function PracticeClient({
 
   if (phase === "loading") {
     return (
-      <Centered>
-        <div className="animate-float text-6xl">{subject.emoji}</div>
-        <p className="mt-4 font-display text-xl text-slate-500">Getting questions ready…</p>
+      <Centered subject={subject.id}>
+        <SubjectArt subject={subject.id} className="animate-float h-40 w-40" />
+        <p className="mt-6 text-xl font-semibold">Getting questions ready…</p>
       </Centered>
     );
   }
 
   if (phase === "error") {
-    return <Centered>
-      <h1 className="font-display text-2xl font-bold text-slate-800">Let’s get your questions ready</h1>
+    return <Centered subject={subject.id}>
+      <Sun className="mb-6 h-36 w-36" />
+      <h1 className="headline text-4xl">Let’s get your questions ready</h1>
       <p className="mt-3 max-w-sm text-lg text-slate-600">We couldn’t connect. Check your internet, then try again.</p>
       <button onClick={loadQuestions} className="btn-pop mt-6 min-h-12 rounded-2xl bg-sky-700 px-6 py-3 font-bold text-white">Try again</button>
       <Link href="/home" className="mt-3 inline-flex min-h-12 items-center px-4 font-bold text-slate-600">Back home</Link>
@@ -336,35 +341,37 @@ export function PracticeClient({
 
   if (phase === "empty") {
     return (
-      <Centered>
-        <div className="text-6xl">🦗</div>
-        <p className="mt-4 font-display text-xl text-slate-600">
+      <Centered subject={subject.id}>
+        <SubjectArt subject={subject.id} className="h-36 w-36" />
+        <p className="mt-6 text-xl font-semibold">
           No questions here yet for {gradeLabel(grade)}.
         </p>
-        <Link href="/home" className="btn-pop mt-6 bg-white px-6 py-3 ring-2 ring-slate-200">
-          ← Back home
+        <Link href="/home" className="btn-pop mt-6 bg-slate-800 px-6 text-white">
+          <Icon name="left" size={20} /> Back home
         </Link>
       </Centered>
     );
   }
 
   if (phase === "playing" && current?.payload?.observation && !observation) {
-    return <Centered><p className="text-xl font-bold text-slate-800">These observation notes could not load.</p><p className="mt-2 text-slate-600">Let’s try another set of questions.</p><button onClick={loadQuestions} className="mt-5 min-h-12 rounded-xl bg-sky-700 px-5 py-3 font-bold text-white">Try another set</button><Link href="/home" className="mt-4 block p-3 font-bold text-slate-700">Back home</Link></Centered>;
+    return <Centered subject={subject.id}><p className="text-xl font-bold text-slate-800">These observation notes could not load.</p><p className="mt-2 text-slate-600">Let’s try another set of questions.</p><button onClick={loadQuestions} className="mt-5 min-h-12 rounded-xl bg-sky-700 px-5 py-3 font-bold text-white">Try another set</button><Link href="/home" className="mt-4 block p-3 font-bold text-slate-700">Back home</Link></Centered>;
   }
 
   if (phase === "done") {
-    return <><Confetti fire={confettiKey} /><main data-grade={grade} className="grade-quiz mx-auto w-full min-w-0 max-w-3xl px-4 py-6">
-      <div className="rounded-3xl bg-white p-6 text-center">
-        <p aria-hidden="true" className="text-5xl">🌱</p>
-        <h1 className="mt-3 font-display text-3xl font-bold text-slate-800">You kept learning!</h1>
-        <p className="mt-2 text-lg text-slate-600">You tried {questions.length} questions and got {correctCount} right.</p>
-        <p className="mt-2 text-base text-slate-600">Every question you tried adds to your rewards.</p>
+    return <><Confetti fire={confettiKey} /><main data-grade={grade} className="grade-quiz kid-page">
+      <div className="practice-hero practice-complete">
+        <div className="practice-complete-copy">
+          <h1 className="headline text-5xl sm:text-7xl">You kept learning!</h1>
+          <p>You tried {questions.length} questions and got {correctCount} right.</p>
+          <p>Every question you tried adds to your rewards.</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/home" className="btn-pop min-h-14 bg-slate-800 px-7 text-lg text-white">Done for now</Link>
+            <button onClick={loadQuestions} className="btn-pop min-h-14 bg-white px-7 text-lg">Practice again</button>
+          </div>
+        </div>
+        <Sun className="practice-hero-art" body="#ffe27d" spin />
       </div>
-      {samples?<p className="mt-4 text-center">Preview complete · no answers or rewards saved.</p>:<LearningRewards grade={grade} />}
-      <div className="mt-7 flex flex-wrap gap-3">
-        <Link href="/home" className="inline-flex min-h-12 items-center rounded-2xl bg-emerald-700 px-6 py-3 font-bold text-white">Done for now ✓</Link>
-        <button onClick={loadQuestions} className="min-h-12 rounded-2xl bg-white px-6 py-3 font-bold text-slate-700">Practice again</button>
-      </div>
+      {samples?<p className="mt-4 text-center">Preview complete · no answers or rewards saved.</p>:<div className="home-rewards"><LearningRewards grade={grade} /></div>}
     </main></>;
   }
 
@@ -374,51 +381,39 @@ export function PracticeClient({
       <Confetti fire={confettiKey} count={60} />
       <CorrectCelebration fire={correctKey} cheer={cheer} />
       {!samples&&<ActivityTracker />}
-      <main ref={playingMain} tabIndex={-1} data-grade={grade} className={`grade-quiz practice-screen mx-auto w-full min-w-0 max-w-3xl px-4 py-6 ${result?'has-feedback':''}`}>
-        <header className="mb-4 flex items-center justify-between">
-          <p className="text-sm font-bold" style={{color:experience.accent}}>{gradeLabel(grade)} · {experience.name}</p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleAutoRead}
-              aria-pressed={autoRead}
-              aria-label={autoRead ? "Turn off read-aloud" : "Turn on read-aloud"}
-              title={autoRead ? "Read-aloud is on" : "Read-aloud is off"}
-              className={`grid h-12 w-12 shrink-0 place-items-center rounded-full text-base transition ${
-                autoRead
-                  ? "bg-sky-100 text-sky-700 hover:bg-sky-200"
-                  : "bg-slate-100 text-slate-400 hover:bg-slate-200"
-              }`}
-            >
-              {autoRead ? "🔊" : "🔇"}
-            </button>
-
-          </div>
+      <main ref={playingMain} tabIndex={-1} data-grade={grade} data-subject={current.subject_id} className={`grade-quiz practice-screen ${result?'has-feedback':''}`}>
+        <header className="practice-top">
+          <Link href="/home" onClick={stop} aria-label="Leave practice" title="Leave practice" className="practice-tool"><Icon name="close" size={26} /></Link>
+          <div className="practice-progress" aria-hidden="true"><div style={{ width: `${((index + (result ? 1 : 0)) / questions.length) * 100}%` }} /></div>
+          <button
+            type="button"
+            onClick={toggleAutoRead}
+            aria-pressed={autoRead}
+            aria-label={autoRead ? "Turn off read-aloud" : "Turn on read-aloud"}
+            title={autoRead ? "Read-aloud is on" : "Read-aloud is off"}
+            className={`practice-tool practice-autoread ${autoRead ? 'is-on' : ''}`}
+          >
+            Read to me
+          </button>
+          <AudioControls />
         </header>
 
-        {/* progress */}
-        <div className="mb-6 h-3 w-full overflow-hidden rounded-full bg-white/70 ring-2 ring-white">
-          <div
-            className={`h-full rounded-full bg-gradient-to-r ${theme.gradient} transition-[width] duration-300`}
-            style={{ width: `${(index / questions.length) * 100}%` }}
-          />
-        </div>
-
-        <div className={`card-fun quiz-card p-6 sm:p-8 ${readingParts||observation?'quiz-with-evidence':''}`}>
+        <div className="practice-stage">
+        <div className={`quiz-card ${readingParts||observation?'quiz-with-evidence':''}`}>
           <div className="quiz-question" key={current.id}>
-          <div className="mb-1 flex items-center gap-2">
-            <p className="text-sm font-bold uppercase tracking-wide text-slate-400">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <p className="quiz-count">
               Question {index + 1} of {questions.length}
             </p>
-            {current.focus === "stretch" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">A little stretch</span>}
+            {current.focus === "stretch" && <span className="quiz-tag">A little stretch</span>}
             {current.focus === "new" && (
-              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-700">
-                ✨ New skill
+              <span className="quiz-tag">
+                New skill
               </span>
             )}
             {current.focus === "review" && (
-              <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700">
-                🔁 Review
+              <span className="quiz-tag">
+                Review
               </span>
             )}
           </div>
@@ -506,9 +501,9 @@ export function PracticeClient({
                     supportUsed.current=true;
                     setMathHelp(p);
                   }}
-                  className="btn-pop mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-violet-200 bg-violet-50 px-4 py-3 text-base font-extrabold text-violet-700"
+                  className="btn-pop quiz-help"
                 >
-                  🤔 Not sure? Teach me how 🔊
+                  <Icon name="bulb" /> Not sure? Teach me how
                 </button>
               );
             })()}
@@ -517,20 +512,19 @@ export function PracticeClient({
           <QuestionInteraction key={current.id} question={current} result={result} submitting={submitting||unsavedAnswer!==null} onSubmit={submit} onSupport={() => { supportUsed.current = true; }} />
 
           {(!current.kind || current.kind === "mcq") && (
-          <div className={`quiz-choices mt-6 grid gap-3 ${isPreK||current.choices.every(c=>c.length<=24) ? "grid-cols-2" : "sm:grid-cols-2"}`}>
+          <div className={`quiz-choices mt-6 grid gap-3 ${isPreK||current.choices.every(fitsHalfRow) ? "grid-cols-2" : "sm:grid-cols-2"}`}>
             {current.choices.map((choice, i) => {
               // Once graded, keep the learner's choice and the correct answer.
               // Distractors have served their purpose; repeating them crowds
               // out the explanation and the next-question control on phones.
               if (result && i !== selected && i !== result.correct_index) return null;
               let cls =
-                "border-slate-200 bg-white hover:border-[var(--brand-blue)] hover:bg-blue-50";
+                "";
               if (result) {
                 if (i === result.correct_index)
-                  cls = "border-emerald-400 bg-emerald-50 text-emerald-800";
+                  cls = "is-right";
                 else if (i === selected)
-                  cls = "border-red-400 bg-red-50 text-red-700";
-                else cls = "border-slate-200 bg-white opacity-60";
+                  cls = "is-wrong";
               }
               // Make the right answer pop + glow when the kid nails it.
               if (result?.is_correct && i === result.correct_index) {
@@ -543,14 +537,14 @@ export function PracticeClient({
                     key={i}
                     disabled={!!result || submitting || unsavedAnswer!==null}
                     onClick={() => submit(i)}
-                    className={`relative grid min-h-28 place-items-center rounded-3xl border-4 px-3 py-6 text-center text-6xl font-bold transition ${cls}`}
+                    className={`answer-tile answer-tile-picture ${cls}`}
                   >
                     <span className="min-w-0 break-words">{choice}</span>
                     {result && i === result.correct_index && (
-                      <span className="absolute right-3 top-3 text-3xl">✅</span>
+                      <Icon name="check" size={30} className="absolute right-3 top-3" />
                     )}
                     {result && i === selected && !result.is_correct && (
-                      <span className="absolute right-3 top-3 text-3xl">❌</span>
+                      <Icon name="close" size={30} className="absolute right-3 top-3" />
                     )}
                   </button>
                 );
@@ -560,15 +554,15 @@ export function PracticeClient({
                   key={i}
                   disabled={!!result || submitting || unsavedAnswer!==null}
                   onClick={() => submit(i)}
-                  className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-4 text-left text-lg font-bold transition ${cls}`}
+                  className={`answer-tile ${cls}`}
                 >
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-slate-100 text-sm text-slate-500">
+                  <span className="answer-letter">
                     {String.fromCharCode(65 + i)}
                   </span>
                   <span className="min-w-0 break-words">{choice}</span>
-                  {result && i === result.correct_index && <span className="ml-auto">✅</span>}
+                  {result && i === result.correct_index && <Icon name="check" size={26} className="ml-auto" />}
                   {result && i === selected && !result.is_correct && (
-                    <span className="ml-auto">❌</span>
+                    <Icon name="close" size={26} className="ml-auto" />
                   )}
                 </button>
               );
@@ -577,7 +571,7 @@ export function PracticeClient({
           )}
 
           {submitting&&<p role="status" className="mt-4 font-bold text-slate-600">Saving your answer…</p>}
-          {unsavedAnswer !== null && !result && <div role="alert" className="mt-5 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-amber-950">
+          {unsavedAnswer !== null && !result && <div role="alert" className="mt-5 rounded-3xl bg-amber-100 p-5">
             <p className="text-lg font-bold">Let’s make sure your answer saved. Please try again.</p>
             <div className="mt-3 flex items-center gap-3">
               <button onClick={() => submit(unsavedAnswer)} disabled={submitting} className="min-h-12 rounded-xl bg-sky-700 px-4 py-3 font-bold text-white">Try saving again</button>
@@ -585,19 +579,23 @@ export function PracticeClient({
             </div>
           </div>}
 
+          </div>
+        </div>
+
+        </div>
+
+        {(result||transitionError)&&<div className={`quiz-dock ${result?.is_correct?'is-right':'is-miss'}`}><div className="quiz-dock-inner">
           {/* feedback — a quick cheer when right, a real re-teach when wrong */}
           {result && (
             <div
-              className={`quiz-feedback mt-6 rounded-2xl p-4 animate-pop ${
-                result.is_correct ? "bg-emerald-50" : "bg-orange-50"
-              }`}
+              className="quiz-feedback"
             >
-              <p className="font-display text-xl font-bold">
-                {result.is_correct ? cheer : "Let's learn it 💡"}
+              <p className="quiz-cheer">
+                {result.is_correct ? cheer : "Let's learn it"}
               </p>
               {result.explanation && (
                 <div className="mt-1 flex items-start gap-2">
-                  <p className={`flex-1 ${result.is_correct ? 'text-emerald-900' : 'text-orange-900'}`}>{result.explanation}</p>
+                  <p className="flex-1">{result.explanation}</p>
                   <SpeakButton
                     id={`e-${current.id}`}
                     label="Read the explanation"
@@ -605,12 +603,9 @@ export function PracticeClient({
                   />
                 </div>
               )}
-              {current.subject_id === "science" && !observation && hasScienceDiagram(current.skill) && <details className="mt-4 rounded-xl bg-white p-3"><summary className="min-h-12 cursor-pointer p-2 font-bold text-sky-800">Explore this science topic</summary><ScienceDiagram skill={current.skill} /></details>}
+              {current.subject_id === "science" && !observation && hasScienceDiagram(current.skill) && <details className="quiz-more"><summary>Explore this science topic</summary><ScienceDiagram skill={current.skill} /></details>}
             </div>
           )}
-          </div>
-        </div>
-
         <div className="quiz-actions">
         {transitionError&&<p role="alert" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">{transitionError}</p>}
         {result &&
@@ -618,17 +613,15 @@ export function PracticeClient({
             <button
               onClick={next}
               disabled={adapting||tryingMore}
-              className="btn-pop mt-5 w-full px-6 py-4 text-xl text-white"
-              style={{ background: "var(--brand-orange)" }}
+              className="btn-pop quiz-next"
             >
-              {adapting?"Finding your next challenge…":index + 1 >= questions.length ? "See my results 🎉" : "Next question →"}
+              {adapting?"Finding your next challenge…":index + 1 >= questions.length ? "See my results" : "Next question"}{!adapting&&<Icon name="right" size={24} />}
             </button>
           ) : (
-            <div className="quiz-recovery-actions mt-5 flex flex-col gap-3">
+            <div className="quiz-recovery-actions">
               <button
                 onClick={() => setShowTeach(true)}
-                className="btn-pop w-full px-6 py-4 text-xl text-white"
-                style={{ background: "linear-gradient(90deg, #8b5cf6, #d946ef)" }}
+                className="btn-pop bg-slate-800 text-white"
               >
                 Teach me
               </button>
@@ -636,8 +629,7 @@ export function PracticeClient({
                 <button
                   onClick={tryOneMore}
                   disabled={tryingMore||adapting}
-                  className="btn-pop w-full px-6 py-3 text-lg text-white"
-                  style={{ background: "var(--brand-blue)" }}
+                  className="btn-pop bg-sky-700 text-white"
                 >
                   {tryingMore ? "Getting one…" : "Try similar"}
                 </button>
@@ -645,13 +637,14 @@ export function PracticeClient({
               <button
                 onClick={next}
               disabled={adapting||tryingMore}
-                className="btn-pop w-full bg-white px-6 py-3 text-base text-slate-500 ring-2 ring-slate-200"
+                className="btn-pop bg-white"
               >
-                {adapting?"Getting your next question…":index + 1 >= questions.length ? "Finish 🎉" : "Continue →"}
+                {adapting?"Getting your next question…":index + 1 >= questions.length ? "Finish" : "Continue"}
               </button>
             </div>
           ))}
         </div>
+        </div></div>}
       </main>
 
       {showTeach && current && (
@@ -675,9 +668,9 @@ export function PracticeClient({
   );
 }
 
-function Centered({ children }: { children: React.ReactNode }) {
+function Centered({ children, subject }: { children: React.ReactNode; subject: string }) {
   return (
-    <main className="practice-state mx-auto flex max-w-2xl flex-col items-center justify-center px-4 py-6 text-center">
+    <main data-subject={subject} className="practice-state flex flex-col items-center justify-center px-6 py-10 text-center">
       {children}
     </main>
   );

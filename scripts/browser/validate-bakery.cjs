@@ -4,9 +4,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');const
 for(const grade of ['K','1','2','3','4','5'])for(const width of [320,390,768,1024]){
 await p.setViewportSize({width,height:844});await p.goto(`http://localhost:3001/train-preview?theme=bakery&grade=${grade}`,{waitUntil:'domcontentloaded'});
 await p.locator('[data-rewards-ready="true"]').waitFor();await p.getByRole('button',{name:'Buy Sprinkle donut for 5 tokens'}).click();await p.locator('[aria-label="25 tokens"]').waitFor();assert.equal(await p.locator('[data-collected-treat]').count(),1);
-await p.getByRole('button',{name:'🚂 Train',exact:true}).click();await p.getByRole('button',{name:'Buy Sunny passenger car for 5 tokens'}).click();await p.locator('[aria-label="20 tokens"]').waitFor();
-await p.getByRole('button',{name:'🦕 Dinosaurs',exact:true}).click();await p.getByRole('button',{name:'Buy Triceratops for 5 tokens'}).click();await p.locator('[aria-label="15 tokens"]').waitFor();
-await p.getByRole('button',{name:'🧁 Bakery',exact:true}).click();assert.equal(await p.locator('[data-collected-treat]').count(),1);await p.locator('[aria-label="15 tokens"]').waitFor();await p.getByRole('button',{name:'Buy Chocolate cake pop for 10 tokens'}).click();await p.locator('[aria-label="5 tokens"]').waitFor();assert(await p.getByRole('button',{name:'Buy Swirl cupcake for 8 tokens'}).isDisabled());
+await p.getByRole('button',{name:'Train',exact:true}).click();await p.getByRole('button',{name:'Buy Sunny passenger car for 5 tokens'}).click();await p.locator('[aria-label="20 tokens"]').waitFor();
+await p.getByRole('button',{name:'Dinosaurs',exact:true}).click();await p.getByRole('button',{name:'Buy Triceratops for 5 tokens'}).click();await p.locator('[aria-label="15 tokens"]').waitFor();
+await p.getByRole('button',{name:'Bakery',exact:true}).click();assert.equal(await p.locator('[data-collected-treat]').count(),1);await p.locator('[aria-label="15 tokens"]').waitFor();await p.getByRole('button',{name:'Buy Chocolate cake pop for 10 tokens'}).click();await p.locator('[aria-label="5 tokens"]').waitFor();assert(await p.getByRole('button',{name:'Buy Swirl cupcake for 8 tokens'}).isDisabled());
 await p.waitForFunction(()=>document.querySelector('img[src="/images/bakery/bakery-shelf.webp"]')?.naturalWidth>0);
 assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${grade}/${width} overflow`);
 console.log(`${grade}/${width}: shelf, shared wallet, affordability and theme persistence passed`);
