@@ -1,10 +1,9 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SignOutButton } from "@/components/SignOutButton";
 
 /** The bar across every parent page. Leave `current` out during onboarding, when there is nowhere else to go. */
-export function ParentHeader({ current, tools }: { current?: "family" | "billing"; tools?: ReactNode }) {
+export function ParentHeader({ current }: { current?: "family" | "billing" }) {
   return (
     <header className="parent-header">
       <div className="wrap parent-header-inner">
@@ -20,7 +19,6 @@ export function ParentHeader({ current, tools }: { current?: "family" | "billing
           </nav>
         )}
         <div className="parent-header-tools">
-          {tools}
           <SignOutButton />
         </div>
       </div>

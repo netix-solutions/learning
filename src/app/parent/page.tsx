@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { SunBook } from "@/components/ui/Art";
 import { RemoveChildButton } from "@/components/RemoveChildButton";
 import { OpenChildButton } from "@/components/OpenChildButton";
-import { KidPhoneHandoff } from "@/components/KidPhoneHandoff";
+import { KidQrButton } from "@/components/KidQrButton";
 import { AddChildForm } from "@/components/forms/AddChildForm";
 import { TrialOnboarding } from "@/components/billing/TrialOnboarding";
 import { getParentEntitlement } from "@/lib/entitlement";
@@ -56,18 +56,7 @@ export default async function ParentDashboard() {
 
   return (
     <>
-      <ParentHeader
-        current="family"
-        tools={
-          <KidPhoneHandoff
-            kids={children.map((c) => ({
-              id: c.id,
-              display_name: c.display_name,
-              avatar: c.avatar,
-            }))}
-          />
-        }
-      />
+      <ParentHeader current="family" />
       <main className="wrap parent-page">
         <h1>Hi, {profile.display_name}!</h1>
         <p className="parent-lede">
@@ -125,6 +114,7 @@ export default async function ParentDashboard() {
                           <Icon name="right" />
                         </Link>
                         <OpenChildButton childId={c.id} name={c.display_name} />
+                        <KidQrButton childId={c.id} name={c.display_name} />
                       </div>
                     </div>
                   </article>

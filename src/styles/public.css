@@ -198,6 +198,9 @@
 .auth-form-panel > h2 { font-size: 36px; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; }
 .auth-form-panel > p { margin: 8px 0 28px; font-size: 17px; line-height: 1.5; color: var(--ink-soft); }
 .auth-switch { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; margin-top: 28px; padding: 8px 20px; border-radius: 18px; background: var(--wash); text-align: center; font-size: 16px; font-weight: 600; }
+.kid-scan-button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 64px; margin-top: 14px; padding: 8px 20px; border: 2px solid var(--line); border-radius: 18px; font-size: 19px; font-weight: 700; }
+.kid-scan-button:hover { background: var(--wash); }
+.kid-scan-video { display: block; width: 100%; aspect-ratio: 1; margin-top: 18px; border-radius: 26px; background: var(--ink); object-fit: cover; }
 .auth-switch:hover { background: #e9ecfa; }
 .auth-form-panel label { font-size: 16px; font-weight: 600; color: var(--ink); }
 .auth-form-panel input { min-height: 58px; border: 2px solid var(--line); border-radius: 18px; }
