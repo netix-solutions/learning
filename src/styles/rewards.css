@@ -3,9 +3,10 @@
 [data-world=train] { --world: var(--brand); }
 [data-world=dinosaurs] { --world: var(--subject-history); }
 [data-world=bakery] { --world: var(--subject-reading); }
+[data-world=characters] { --world: var(--subject-math); }
 
 .rewards-board { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; min-height: 0; }
-.reward-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; flex: none; }
+.reward-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; flex: none; }
 .reward-tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 60px; padding: 4px 10px; border-radius: 22px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 700; transition: background-color .15s ease, transform .16s cubic-bezier(.3, 1.4, .5, 1); }
 .reward-tabs button img { width: 44px; height: 44px; object-fit: contain; }
 .reward-tabs button:active { transform: scale(.95); }
@@ -68,7 +69,18 @@
 .shop-buy:active { transform: scale(.95); }
 .shop-buy:disabled { background: #dfe3f6; color: var(--ink-soft); transform: none; }
 
+/* Characters are square portraits, and the face is what a child is choosing. */
+.reward-tabs button[data-world=characters] img { border-radius: 14px; }
+.shop-art .character-art { position: absolute; inset: 0; width: auto; max-width: 100%; height: auto; max-height: 100%; margin: auto; border-radius: 14px; }
+[data-world=characters] .shop-art .reward-reveal { background: none; }
+[data-world=characters] .shop-art .reward-reveal-art { inset: 0; }
+[data-world=characters] .reward-unowned .reward-reveal-art { opacity: .8; filter: saturate(.75); }
+[data-world=characters] .reward-reveal-label { display: none; }
+
 @media (max-width: 860px), (max-aspect-ratio: 1/1) {
+  .reward-tabs { grid-template-columns: repeat(5, auto); }
+  .reward-tabs button { gap: 6px; padding-inline: 6px; }
+  .reward-tabs button img { width: 38px; height: 38px; }
   .reward-world-heading { flex-wrap: wrap; }
   .reward-world-heading .view-tabs { flex: 1 0 100%; }
   .world-view { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
@@ -76,9 +88,14 @@
   .world-panel-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
   .world-panel-inner > :only-child, .world-panel .page-controls { grid-column: 1 / -1; }
 }
+@media (max-width: 700px) {
+  .reward-tabs { gap: 6px; }
+  .reward-tabs button { gap: 4px; font-size: 15px; }
+  .reward-tabs button img { width: 30px; height: 30px; }
+}
 @media (max-width: 560px) {
   .rewards-board { gap: 8px; }
-  .reward-tabs { gap: 6px; }
+  .reward-tabs { gap: 5px; }
   .reward-tabs button { flex-direction: column; gap: 0; min-height: 64px; padding: 4px 2px; border-radius: 18px; font-size: 13px; }
   .reward-tabs button img { width: 36px; height: 36px; }
   .reward-world { border-radius: 26px; }
@@ -97,6 +114,9 @@
   .garden-steps { justify-content: space-between; gap: 4px; width: 100%; }
   .garden-steps span { width: 28px; height: 28px; font-size: 14px; }
   .reward-shop { padding: 10px 12px; }
+}
+@media (max-width: 370px) {
+  .reward-tabs button { font-size: 12px; letter-spacing: -.02em; }
 }
 @media (max-height: 600px) and (max-width: 420px) {
   .reward-tabs button { min-height: 44px; }
@@ -128,6 +148,12 @@
   .world-panel { padding: 8px 14px; }
   .world-panel-inner { grid-template-columns: minmax(0, 1fr); }
   .reward-shop { padding: 8px 12px; }
+}
+@media (max-height: 600px) {
+  [data-world=characters] .world-view .shop-price { display: none; }
+}
+@media (max-height: 520px) and (min-width: 560px) and (max-width: 700px) {
+  [data-world=characters] .view-tabs button { flex: 1 1 auto; padding-inline: 4px; font-size: 12px; letter-spacing: -.02em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reward-tabs button, .shop-buy { transition: none; }

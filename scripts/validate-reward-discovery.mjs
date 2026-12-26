@@ -24,4 +24,9 @@ for(const [theme,key,value] of [['train','cars',{id:'c',carId:'coal'}],['train',
  assert.equal(discover(next,{...next,activeEngine:'engine'}),null,'Selecting an engine is not a purchase');
 }
 assert.equal(discover(state,{...state,treats:[{id:'bad',treatId:'unknown'}]}),null);
+const shop={...state,theme:'characters',characters:[],characterCatalog:[{id:'one',name:'Astro Cat',image:'/shop/astro-cat.png',price:5},{id:'two',name:'Shelly',image:'/shop/shelly-turtle.png',price:5}]};
+const joined={...shop,characters:['one'],wearing:'one'};
+assert.equal(discover(shop,joined).name,'Astro Cat');assert(fs.existsSync('public'+discover(shop,joined).image));
+assert.equal(discover(shop,joined).unique,1);assert.equal(discover(shop,joined).total,2);
+assert.equal(discover(joined,{...joined,wearing:null}),null,'Switching characters is not a purchase');
 console.log('Reward discovery: confirmed ownership, repeats, sale/reorder suppression, all shop types, unique counts and art paths passed.');

@@ -11,7 +11,7 @@ export function AdminShopStudio() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
-  const [price, setPrice] = useState(200);
+  const [price, setPrice] = useState(10);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ name: string; image_url: string } | null>(null);
@@ -73,13 +73,13 @@ export function AdminShopStudio() {
           />
         </label>
         <label className="grid w-40 gap-1 text-sm font-semibold text-slate-600">
-          Price (points)
+          Price (tokens)
           <input
             type="number"
             value={price}
             onChange={(e) => setPrice(Number(e.target.value))}
-            min={0}
-            step={50}
+            min={1}
+            step={1}
             required
             className="rounded-xl border border-slate-200 px-3 py-2 text-slate-800"
           />

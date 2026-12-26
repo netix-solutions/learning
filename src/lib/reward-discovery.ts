@@ -2,7 +2,7 @@ import type { TrainState } from './train';
 export type RewardDiscovery = {
   purchaseId: string; name: string; image: string; firstOfKind: boolean;
   unique: number; total: number; balance: number;
-  theme: 'train' | 'dinosaurs' | 'bakery'; collectionLabel: string; destination: string;
+  theme: 'train' | 'dinosaurs' | 'bakery' | 'characters'; collectionLabel: string; destination: string;
 };
 
 /** Derive a reveal only from newly confirmed ownership, never from spending alone. */
@@ -16,6 +16,8 @@ export function rewardDiscovery(before: TrainState, after: TrainState): RewardDi
       previous: (before.dinosaurs??[]).map(x=>({id:x.id,kind:x.dinosaurId})), current: (after.dinosaurs??[]).map(x=>({id:x.id,kind:x.dinosaurId})), catalog: after.dinosaurCatalog??[] },
     { theme: 'bakery' as const, label: 'treat kinds', destination: 'See my bakery', folder: 'bakery',
       previous: (before.treats??[]).map(x=>({id:x.id,kind:x.treatId})), current: (after.treats??[]).map(x=>({id:x.id,kind:x.treatId})), catalog: after.bakeryCatalog??[] },
+    { theme: 'characters' as const, label: 'characters', destination: 'See my characters', folder: '',
+      previous: (before.characters??[]).map(id=>({id,kind:id})), current: (after.characters??[]).map(id=>({id,kind:id})), catalog: after.characterCatalog??[] },
   ];
   for (const group of groups) {
     if (after.theme !== group.theme) continue;
@@ -24,7 +26,7 @@ export function rewardDiscovery(before: TrainState, after: TrainState): RewardDi
     const item = added && group.catalog.find(x=>x.id===added.kind);
     if (!added || !item) continue;
     const catalogIds = new Set<string>(group.catalog.map(x=>x.id));
-    return { purchaseId: added.id, name: item.name, image: `/images/${group.folder}/${item.id}.webp`,
+    return { purchaseId: added.id, name: item.name, image: 'image' in item ? item.image : `/images/${group.folder}/${item.id}.webp`,
       firstOfKind: !group.previous.some(x=>x.kind===added.kind),
       unique: new Set(group.current.filter(x=>catalogIds.has(x.kind)).map(x=>x.kind)).size,
       total: catalogIds.size, balance: after.balance, theme: group.theme,

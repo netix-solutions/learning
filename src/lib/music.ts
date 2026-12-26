@@ -13,5 +13,5 @@ export function musicFor(path: string | null, theme: RewardTheme): string[] {
   const tab = studentTab(path);
   if (tab === 'practice' || tab === 'learn') return ['bassa-island'];
   if (tab === 'home') return ['life-of-riley', 'carefree'];
-  return { garden: ['bassa-island'], train: ['friendly-day'], dinosaurs: ['monkeys'], bakery: ['carefree', 'fluffing-a-duck'] }[theme];
+  return { garden: ['bassa-island'], train: ['friendly-day'], dinosaurs: ['monkeys'], bakery: ['carefree', 'fluffing-a-duck'], characters: ['life-of-riley'] }[theme];
 }
