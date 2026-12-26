@@ -82,7 +82,8 @@
 .subject-card > a { display: flex; flex-direction: column; justify-content: center; height: 100%; padding: min(18px, 8cqmin) min(20px, 10cqw); border-radius: inherit; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
 .subject-card > a:active { transform: scale(.95); }
 .subject-card > a:focus-visible { outline-offset: -5px; }
-.subject-art { display: block; width: min(66cqw, 54cqh); height: min(66cqw, 54cqh); margin-bottom: min(12px, 4cqh); }
+/* The pictures carry a clear border for their shadow, so they sit a little outside the padding. */
+.subject-art { display: block; width: min(74cqw, 60cqh); height: min(74cqw, 60cqh); margin: 0 0 min(4px, 1cqh) max(-7cqw, -6cqh); }
 .subject-card h3 { font-size: clamp(14px, min(14.5cqw, 13cqh), 28px); font-weight: 700; letter-spacing: -.03em; line-height: 1.12; }
 .subject-card p { margin-top: 4px; font-size: clamp(13px, min(8.4cqw, 7cqh), 17px); line-height: 1.3; color: #17164ad9; }
 .subject-listen { position: absolute; right: 10px; top: 10px; }
@@ -91,9 +92,14 @@
 /* Narrow tiles keep the picture and the name; wide ones put them side by side. */
 @container (max-width: 135px) or (max-height: 165px) { .subject-card p, .subject-listen { display: none; } }
 @container (min-aspect-ratio: 8/5) {
-  .subject-card > a { flex-direction: row; align-items: center; justify-content: flex-start; gap: 5cqw; }
-  .subject-art { flex: none; width: min(34cqw, 74cqh); height: min(34cqw, 74cqh); margin: 0; }
+  .subject-card > a { flex-direction: row; align-items: center; justify-content: flex-start; gap: 4cqw; }
+  .subject-art { flex: none; width: min(36cqw, 84cqh); height: min(36cqw, 84cqh); margin: 0 0 6% -5cqw; }
   .subject-card h3 { font-size: clamp(16px, min(9.4cqw, 22cqh), 30px); }
+}
+@container (min-aspect-ratio: 8/5) and (max-width: 170px) {
+  .subject-card > a { gap: 2cqw; padding-inline: 8cqw 0; }
+  .subject-art { width: 31cqw; height: 31cqw; }
+  .subject-card h3 { font-size: 15px; }
 }
 [data-subject=math], .subject-math { --subject: var(--subject-math); }
 [data-subject=reading], .subject-reading { --subject: var(--subject-reading); }
@@ -165,7 +171,7 @@
 .lesson-list strong { display: block; font-size: 16px; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
 .lesson-list strong + span { display: block; margin-top: 2px; font-size: 14px; color: var(--ink-soft); }
 .lesson-list button[aria-current=step] strong + span { color: var(--ink); }
-.lesson-list-art { width: 46px; height: 46px; flex-shrink: 0; }
+.lesson-list-art { width: 56px; height: 56px; margin: -10px -4px -4px -6px; flex-shrink: 0; }
 .lesson-done { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 99px; background: var(--color-emerald-600); color: #fff; }
 .lesson-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 34px; background: #fff; }
 .lesson-panel-heading { flex: none; padding: 18px 28px 16px; background: var(--subject); }

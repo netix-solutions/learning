@@ -79,7 +79,7 @@
 .subject-panel-topics { margin-top: auto; padding-top: 20px; font-size: 15px; font-weight: 600; }
 .subject-more { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
 .subject-more > div { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 28px; background: var(--subject); font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
-.subject-more svg { width: 58px; height: 58px; flex-shrink: 0; }
+.subject-more img { width: 58px; height: 58px; flex-shrink: 0; }
 
 /* Reward worlds */
 .world-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 40px; }

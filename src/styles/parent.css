@@ -160,7 +160,7 @@
 .standard:first-of-type { margin-top: 22px; }
 .standard-row { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 18px 0; list-style: none; border-radius: 16px; }
 .standard > summary::-webkit-details-marker { display: none; }
-.standard-row > svg:first-child { width: 60px; height: 60px; padding: 7px; border-radius: 19px; background: var(--subject); }
+.standard-row > img:first-child { width: 60px; height: 60px; padding: 2px; border-radius: 19px; background: var(--subject); }
 .standard > summary > svg:last-child { transition: transform .2s ease; }
 .standard[open] > summary > svg:last-child { transform: rotate(180deg); }
 .standard-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; margin-bottom: 8px; font-size: 19px; font-weight: 700; letter-spacing: -.025em; }
@@ -182,7 +182,7 @@
 .side-list > li { padding: 14px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
 .side-list h3, .side-list strong { font-size: 16px; font-weight: 700; color: var(--ink); }
 .side-list .recent-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
-.recent-row > svg:first-child { width: 44px; height: 44px; padding: 5px; border-radius: 14px; background: var(--subject); flex-shrink: 0; }
+.recent-row > img:first-child { width: 44px; height: 44px; padding: 1px; border-radius: 14px; background: var(--subject); flex-shrink: 0; }
 .recent-row .recent-mark { margin-left: auto; color: var(--color-emerald-700); }
 .reading-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 18px 0; }
 .reading-figures dt { font-size: 15px; color: var(--ink-soft); }
@@ -314,7 +314,7 @@
   .trend-figure { margin-top: 4px; font-size: 28px; }
   .p-rows { gap: 3px; margin-top: 6px; font-size: 14px; }
   .standard-row { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 8px 0; }
-  .standard-row > svg:first-child { width: 40px; height: 40px; border-radius: 13px; }
+  .standard-row > img:first-child { width: 40px; height: 40px; border-radius: 13px; }
   .add-child-form { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 0 24px; }
   .add-child-form > div { gap: 10px; }
   .add-child-body { padding: 14px 20px; }
@@ -377,7 +377,7 @@
   .skill-row dl > div { display: flex; justify-content: space-between; gap: 12px; }
   .skill-row dd { text-align: right; }
   .standard-row { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 4px 12px; }
-  .standard-row > svg:first-child { width: 48px; height: 48px; }
+  .standard-row > img:first-child { width: 48px; height: 48px; }
   .standard-body { padding-left: 0; }
   .plan-card { padding: 22px 20px; border-radius: 28px; }
   .trial-card { padding: 22px 20px; border-radius: 28px; }
