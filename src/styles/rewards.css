@@ -1,8 +1,8 @@
 /* ---- Reward worlds ------------------------------------------------------- */
-[data-world=garden] { --world: #7fe0a7; }
-[data-world=train] { --world: #8ec5ff; }
-[data-world=dinosaurs] { --world: #ffb26b; }
-[data-world=bakery] { --world: #ff9fb8; }
+[data-world=garden] { --world: var(--subject-science); }
+[data-world=train] { --world: var(--brand); }
+[data-world=dinosaurs] { --world: var(--subject-history); }
+[data-world=bakery] { --world: var(--subject-reading); }
 
 .reward-heading { margin-bottom: 14px; font-size: 24px; font-weight: 700; letter-spacing: -.025em; }
 .reward-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
@@ -17,7 +17,7 @@
 .reward-world-heading h2 { font-size: clamp(30px, 4vw, 44px); }
 .reward-world-heading p { margin-top: 6px; font-size: 16px; font-weight: 500; color: #17164ae0; }
 .reward-world-heading > button { background: #ffffffb3; color: var(--ink); }
-.token-balance { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding: 10px 18px 10px 12px; border-radius: 22px; background: var(--ink); color: #fff; }
+.token-balance { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding: 10px 18px 10px 12px; border-radius: 22px; background: var(--action); color: #fff; }
 .token-balance > span { display: grid; line-height: 1.1; font-size: 13px; }
 .token-balance strong { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
 

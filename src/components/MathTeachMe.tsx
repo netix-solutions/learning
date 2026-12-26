@@ -70,7 +70,7 @@ export function MathTeachMe({
         <footer className="flex flex-col gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
           <button
             onClick={playAgain}
-            className="btn-pop w-full bg-slate-800 px-6 py-3 text-lg text-white"
+            className="btn-pop w-full bg-sky-700 px-6 py-3 text-lg text-white"
           >
             <Icon name="retry" /> Play again
           </button>

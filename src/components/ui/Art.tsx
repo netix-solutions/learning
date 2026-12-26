@@ -3,7 +3,7 @@
  * always matches the palette. Shapes are filled, never outlined.
  */
 const INK = '#17164a';
-const SUN = '#ffc91f';
+const SUN = '#ffcf33';
 const CORAL = '#ff5a3c';
 const BLUE = '#2f55f0';
 const LEAF = '#12a865';

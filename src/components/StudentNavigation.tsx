@@ -20,7 +20,7 @@ export function StudentNavigation() {
   const current = studentTab(path);
   return <header className="student-navigation">
     <div className="student-navigation-inner">
-      <BrandLogo href="/home" onDark />
+      <BrandLogo href="/home" />
       <nav aria-label="Student navigation">
         {TABS.map(tab => <Link key={tab.id} href={tab.href} aria-current={current === tab.id ? 'page' : undefined}><Icon name={tab.icon} size={26} /><span>{tab.label}</span></Link>)}
       </nav>

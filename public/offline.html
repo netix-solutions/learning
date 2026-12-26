@@ -8,10 +8,10 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body{min-height:100dvh;display:grid;place-items:center;padding:20px;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom));background:#ffc91f;color:#17164a;font-family:Lexend,ui-rounded,system-ui,-apple-system,sans-serif}
+body{min-height:100dvh;display:grid;place-items:center;padding:20px;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom));background:#5cd3ff;color:#17164a;font-family:Lexend,ui-rounded,system-ui,-apple-system,sans-serif}
 main{width:100%;max-width:560px}
 img{width:88px;height:88px}
-h1{font-size:clamp(34px,8vw,52px);line-height:1;letter-spacing:-.04em;margin:14px 0 10px}
+h1{font-size:clamp(34px,8vw,52px);line-height:1.06;letter-spacing:-.04em;margin:14px 0 10px}
 p{font-size:18px;line-height:1.5;margin:8px 0}
 .game{margin-top:24px;background:#fff;padding:26px;border-radius:34px}
 .game h2{font-size:26px;letter-spacing:-.03em;margin:0 0 14px}
@@ -20,13 +20,13 @@ p{font-size:18px;line-height:1.5;margin:8px 0}
 .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
 button,a{touch-action:manipulation;min-height:54px;border:0;border-radius:18px;font:inherit;font-weight:700;color:#17164a;cursor:pointer}
 button{padding:10px 18px;background:#e9ecfa}
-button:hover{background:#8ec5ff}
+button:hover{background:#dcf5ff}
 button:focus-visible,a:focus-visible{outline:3px solid #2448e8;outline-offset:3px}
 .choices button{font-size:28px;min-height:68px}
-.reconnect{display:inline-flex;align-items:center;justify-content:center;margin-top:16px;background:#17164a;color:#fff;text-decoration:none;padding:0 26px}
+.reconnect{display:inline-flex;align-items:center;justify-content:center;margin-top:16px;background:#2448e8;color:#fff;text-decoration:none;padding:0 26px}
 .note{font-size:15px}
 #feedback{min-height:52px;margin-top:14px;font-weight:600}
-#next{background:#17164a;color:#fff;width:100%;margin-top:4px}
+#next{background:#2448e8;color:#fff;width:100%;margin-top:4px}
 [hidden]{display:none!important}
 @media(max-height:600px) and (min-width:600px){main{max-width:900px;display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}.game{margin-top:0}}
 @media(prefers-reduced-motion:no-preference){.star{animation:arrive .25s ease-out both}@keyframes arrive{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}}

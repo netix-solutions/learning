@@ -9,8 +9,8 @@
 /*
  * SunSharp design system
  *
- * Flat, saturated colour with ink text. One sun, one ink, one accent, and a
- * colour that belongs to each subject. No gradients, no soft shadows, no
+ * Flat, bright colour with ink text. Sky for the brand, blue for actions, the
+ * sun only as a character, and a colour that belongs to each subject. No gradients, no soft shadows, no
  * scenery behind content: colour fields do that work.
  *
  * The Tailwind neutrals and hues below are retuned to the palette, so utility
@@ -87,7 +87,11 @@
 }
 
 :root {
-  --sun: #ffc91f;
+  --brand: #5cd3ff;
+  --brand-pale: #dcf5ff;
+  --action: #2448e8;
+  --action-deep: #1b36b4;
+  --sun: #ffcf33;
   --sun-deep: #ff9d1c;
   --ink: #17164a;
   --ink-soft: #454a77;
@@ -98,17 +102,17 @@
   --line: #d8dcf1;
 
   /* Every subject owns one colour, used on its tile, its practice screen and its reports. */
-  --subject-math: #8ec5ff;
-  --subject-reading: #ff9fb8;
-  --subject-science: #7fe0a7;
+  --subject-math: #b3a6ff;
+  --subject-reading: #ff9cc2;
+  --subject-science: #66e3a4;
   --subject-geography: #6fe0db;
-  --subject-history: #ffb26b;
-  --subject-civics: #cdb0ff;
-  --subject-economics: #ffd84d;
-  --subject-daily: var(--sun);
+  --subject-history: #ffab85;
+  --subject-civics: #f0b0ff;
+  --subject-economics: #c5ec66;
+  --subject-daily: var(--brand);
 
   --font-body: var(--font-lexend);
-  --font-headline: var(--font-bagel), var(--font-lexend), ui-rounded, sans-serif;
+  --font-headline: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
 
   --background: var(--wash);
   --foreground: var(--ink);
@@ -143,17 +147,17 @@ h1, h2, h3 { text-wrap: balance; }
   outline: 3px solid #2448e8;
   outline-offset: 3px;
 }
-::selection { background: var(--sun); color: var(--ink); }
+::selection { background: var(--brand-pale); color: var(--ink); }
 
 .site-content { flex: 1; width: 100%; min-width: 0; }
-.skip-link { position: fixed; top: -100px; left: 16px; z-index: 100; padding: 14px 20px; background: var(--ink); color: #fff; font-weight: 700; border-radius: 16px; }
+.skip-link { position: fixed; top: -100px; left: 16px; z-index: 100; padding: 14px 20px; background: var(--action); color: #fff; font-weight: 700; border-radius: 16px; }
 .skip-link:focus { top: 12px; }
 
 /* ---- Type ------------------------------------------------------------- */
-/* The sun-shaped display face is for page titles and big moments only. */
-.headline { font-family: var(--font-headline); font-weight: 400; letter-spacing: -.012em; line-height: 1.02; }
+/* One family throughout: Lexend, heavier and tighter for titles. */
+.headline { font-family: var(--font-headline); font-weight: 700; letter-spacing: -.035em; line-height: 1.08; }
 .font-display { font-family: var(--font-lexend), ui-sans-serif, system-ui, sans-serif; letter-spacing: -.025em; }
-.brand-wordmark { font-family: var(--font-headline); font-weight: 400; letter-spacing: -.01em; }
+.brand-wordmark { font-family: var(--font-headline); font-weight: 700; letter-spacing: -.035em; }
 
 /* ---- Building blocks --------------------------------------------------- */
 .card-fun { background: var(--surface); border-radius: 28px; }
@@ -174,7 +178,7 @@ input:not([type=checkbox]):not([type=radio]), select, textarea { border-radius: 
 input:focus, select:focus, textarea:focus { border-color: var(--brand-blue); }
 
 .page-heading { margin: 8px 0 24px; }
-.page-heading h1 { font-family: var(--font-headline); font-weight: 400; font-size: clamp(36px, 5vw, 60px); line-height: 1; letter-spacing: -.012em; }
+.page-heading h1 { font-family: var(--font-headline); font-weight: 700; font-size: clamp(30px, 4.2vw, 50px); line-height: 1.08; letter-spacing: -.035em; }
 .page-heading > p:last-child { margin-top: 10px; max-width: 560px; color: var(--ink-soft); font-size: 17px; line-height: 1.55; }
 
 .sun-rays { transform-origin: 100px 100px; animation: sun-turn 60s linear infinite; }
@@ -188,7 +192,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand-blue); }
 }
 
 /* ---- Notices ------------------------------------------------------------ */
-.connection-notice { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 740px; margin: 12px auto 0; padding: 14px 18px; border-radius: 20px; background: var(--sun); color: var(--ink); }
+.connection-notice { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 740px; margin: 12px auto 0; padding: 14px 18px; border-radius: 20px; background: var(--brand); color: var(--ink); }
 .connection-notice svg { flex-shrink: 0; }
 .connection-notice strong { font-size: 16px; }
 .connection-notice p { font-size: 14px; margin-top: 2px; }

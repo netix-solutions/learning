@@ -6,7 +6,7 @@ import { Sun } from "@/components/ui/Art";
 export function PracticeLocked() {
   return (
     <main className="practice-state flex flex-col items-center justify-center px-6 py-10 text-center">
-      <Sun className="h-36 w-36" body="#ffe27d" />
+      <Sun className="h-36 w-36" />
       <h1 className="headline mt-6 max-w-lg text-4xl">
         Ask a grown-up to unlock SunSharp
       </h1>
@@ -16,7 +16,7 @@ export function PracticeLocked() {
       </p>
       <Link
         href="/home"
-        className="btn-pop mt-6 bg-slate-800 px-6 text-white"
+        className="btn-pop mt-6 bg-sky-700 px-6 text-white"
       >
         <Icon name="left" size={20} /> Back home
       </Link>

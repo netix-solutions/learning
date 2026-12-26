@@ -3,7 +3,7 @@
  * cross-origin and pass straight through), so auth and answer-grading always
  * hit the network. It caches the static app shell so the app launches offline
  * and shows a friendly offline page when a navigation can't reach the network. */
-const CACHE = "sunsharp-v8";
+const CACHE = "sunsharp-v9";
 const APP_SHELL = [
   "/offline.html",
   ...["ui-click","answer-correct","answer-retry","round-start","reward-purchase","round-win","reward-move","reward-sell"].map(name => `/sounds/${name}.wav`),
