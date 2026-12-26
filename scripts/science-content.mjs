@@ -154,16 +154,16 @@ export const SCIENCE_QUESTIONS = [
   { grade: "2", skill: "2.lifecycle", prompt: "A butterfly starts its life as an ___.", choices: ["egg", "adult butterfly", "bird", "bee"], answer: "egg", explanation: "A butterfly's life begins as a tiny egg." },
   { grade: "2", skill: "2.lifecycle", prompt: "What does a caterpillar turn into?", choices: ["A butterfly", "A frog", "A bee", "A bird"], answer: "A butterfly", explanation: "A caterpillar changes into a butterfly." },
   { grade: "2", skill: "2.lifecycle", prompt: "The butterfly life cycle is: egg, caterpillar, chrysalis, then ___.", choices: ["butterfly", "egg again first", "tadpole", "seed"], answer: "butterfly", explanation: "After the chrysalis, an adult butterfly comes out." },
-  { grade: "2", skill: "2.lifecycle", prompt: "A frog begins its life as a ___.", choices: ["tadpole", "puppy", "chick", "seed"], answer: "tadpole", explanation: "Frogs hatch as tadpoles that swim in water." },
+  { grade: "2", skill: "2.lifecycle", prompt: "A frog egg hatches into a ___.", choices: ["tadpole", "puppy", "chick", "seed"], answer: "tadpole", explanation: "A frog egg hatches into a tadpole that swims in water." },
   { grade: "2", skill: "2.lifecycle", prompt: "A new plant's life can start from a ___.", choices: ["seed", "brick", "cloud", "rock"], answer: "seed", explanation: "Many plants start their life cycle as a seed." },
   { grade: "2", skill: "2.lifecycle", prompt: "Inside a chrysalis, a caterpillar ___ into a butterfly.", choices: ["changes", "disappears", "shrinks to nothing", "turns into a rock"], answer: "changes", explanation: "The caterpillar's body changes into a butterfly inside the chrysalis." },
   // 2.magnets
   { grade: "2", skill: "2.magnets", prompt: "A magnet can pull on objects made of ___.", choices: ["iron or steel", "wood", "paper", "plastic"], answer: "iron or steel", explanation: "Magnets attract metals like iron and steel." },
   { grade: "2", skill: "2.magnets", prompt: "Will a magnet stick to a metal paper clip?", choices: ["Yes", "No, never", "Only if it is wet", "Only plastic"], answer: "Yes", explanation: "Metal paper clips are attracted to magnets." },
   { grade: "2", skill: "2.magnets", prompt: "Two magnets can ___ each other.", choices: ["push or pull", "only talk to", "eat", "paint"], answer: "push or pull", explanation: "Magnets can attract (pull) or repel (push) each other." },
-  { grade: "2", skill: "2.magnets", prompt: "A magnet will NOT pick up a ___.", choices: ["plastic toy", "steel nail", "iron paper clip", "metal key"], answer: "plastic toy", explanation: "Magnets do not stick to plastic." },
+  { grade: "2", skill: "2.magnets", prompt: "A magnet will NOT pick up a ___.", choices: ["plastic toy", "steel nail", "iron paper clip", "steel bolt"], answer: "plastic toy", explanation: "Magnets do not stick to plastic." },
   { grade: "2", skill: "2.magnets", prompt: "The two ends of a magnet are called its ___.", choices: ["poles", "wheels", "wings", "tails"], answer: "poles", explanation: "A magnet has a north pole and a south pole." },
-  { grade: "2", skill: "2.magnets", prompt: "A magnet can attract a paper clip through ___.", choices: ["a thin sheet of paper", "a thick steel door", "solid rock", "nothing at all"], answer: "a thin sheet of paper", explanation: "Magnet force can work through thin things like paper." },
+  { grade: "2", skill: "2.magnets", prompt: "A magnet can attract a paper clip through ___.", choices: ["a thin sheet of paper", "a brick wall", "a big book", "a wooden door"], answer: "a thin sheet of paper", explanation: "Magnet force can work through thin things like paper." },
   // 2.weather
   { grade: "2", skill: "2.weather", prompt: "We measure how hot or cold it is with a ___.", choices: ["thermometer", "ruler", "clock", "scale"], answer: "thermometer", explanation: "A thermometer measures temperature." },
   { grade: "2", skill: "2.weather", prompt: "Strong moving air is called ___.", choices: ["wind", "rain", "snow", "sunshine"], answer: "wind", explanation: "Wind is air that is moving." },
@@ -225,7 +225,7 @@ export const SCIENCE_QUESTIONS = [
   { grade: "4", skill: "4.circuits", prompt: "Which is a good conductor of electricity?", choices: ["Metal wire", "Rubber", "Dry wood", "Plastic"], answer: "Metal wire", explanation: "Metals are good conductors of electricity." },
   { grade: "4", skill: "4.circuits", prompt: "If a wire in the circuit is broken, the bulb will ___.", choices: ["not light", "shine brighter", "change color", "make sound"], answer: "not light", explanation: "A broken path stops the electricity, so the bulb goes out." },
   // 4.energytransfer
-  { grade: "4", skill: "4.energytransfer", prompt: "Heat naturally moves from a ___ object to a ___ object.", choices: ["hotter object to a cooler one", "cooler object to a hotter one", "to no object", "in a circle forever"], answer: "hotter object to a cooler one", explanation: "Heat flows from hot to cold." },
+  { grade: "4", skill: "4.energytransfer", prompt: "Which way does heat naturally move?", choices: ["from hotter things to cooler things", "from cooler things to hotter things", "only upward", "it does not move"], answer: "from hotter things to cooler things", explanation: "Heat flows from hot to cold." },
   { grade: "4", skill: "4.energytransfer", prompt: "The sun's energy travels to Earth as ___.", choices: ["light and heat", "sound", "electricity in wires", "wind"], answer: "light and heat", explanation: "The sun sends energy to Earth as light and heat." },
   { grade: "4", skill: "4.energytransfer", prompt: "A moving object has ___ energy.", choices: ["motion (kinetic)", "no", "frozen", "sound only"], answer: "motion (kinetic)", explanation: "Anything moving has energy of motion." },
   { grade: "4", skill: "4.energytransfer", prompt: "Plants change the sun's light energy into ___.", choices: ["stored food energy", "sound energy", "electricity", "wind"], answer: "stored food energy", explanation: "Plants store the sun's energy as food (sugar)." },
@@ -251,7 +251,7 @@ export const SCIENCE_QUESTIONS = [
   { grade: "4", skill: "4.adaptations", prompt: "The shape of a bird's beak helps it ___.", choices: ["eat its kind of food", "fly only", "sing songs only", "see at night"], answer: "eat its kind of food", explanation: "Beak shapes are adapted to the foods birds eat." },
   { grade: "4", skill: "4.adaptations", prompt: "An adaptation is a feature that helps a living thing ___.", choices: ["survive", "do homework", "get taller forever", "stop eating"], answer: "survive", explanation: "Adaptations help living things survive in their habitat." },
   { grade: "4", skill: "4.adaptations", prompt: "A fish has gills that let it ___.", choices: ["breathe in water", "walk on land", "fly", "sleep standing"], answer: "breathe in water", explanation: "Gills let fish take oxygen from water." },
-  { grade: "4", skill: "4.adaptations", prompt: "A chameleon can change color to ___.", choices: ["hide from danger", "get taller", "make light", "freeze water"], answer: "hide from danger", explanation: "Changing color helps a chameleon blend in (camouflage)." },
+  { grade: "4", skill: "4.adaptations", prompt: "An octopus can change color to ___.", choices: ["hide from danger", "get taller", "make light", "freeze water"], answer: "hide from danger", explanation: "Changing color helps an octopus blend in. This is called camouflage." },
 
   // ===== GRADE 5 =====
   // 5.solar

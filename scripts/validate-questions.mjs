@@ -30,6 +30,8 @@ function evalPrec(a, o1, b, o2, c) {
   if (o1 === "×" && o2 === "×") return a * b * c;
   const ab = o1 === "+" ? a + b : a - b; return o2 === "+" ? ab + c : ab - c;
 }
+// The keyed choice must pass the test and every other choice must fail it.
+const onlyKeyed = (choices, ai, test) => choices.every((c, i) => test(c) === (i === ai));
 const SHAPE_SIDES = { triangle: 3, square: 4, rectangle: 4, pentagon: 5, hexagon: 6, octagon: 8 };
 
 let rows = 0, structuralBad = 0, mathChecked = 0, mathBad = 0;
@@ -73,7 +75,7 @@ function recompute(prompt, choices, ai) {
   }
   // "Which number is a multiple of N?" -> keyed divisible by N
   if ((m = prompt.match(/Which number is a multiple of (\d+)\?/))) {
-    return ["multiple", num(keyed) % num(m[1]) === 0, `divisible by ${m[1]}`];
+    return ["multiple", onlyKeyed(choices, ai, (c) => num(c) % num(m[1]) === 0), `only choice divisible by ${m[1]}`];
   }
   // "How many sides does a SHAPE have?"
   if ((m = prompt.match(/How many sides does a (\w+) have\?/))) {
@@ -116,8 +118,8 @@ function recompute(prompt, choices, ai) {
   }
   // even / odd
   if ((m = prompt.match(/Which number is (even|odd)\?/))) {
-    const parity = num(keyed) % 2;
-    return ["even-odd", m[1] === "even" ? parity === 0 : parity === 1, m[1]];
+    const parity = m[1] === "even" ? 0 : 1;
+    return ["even-odd", onlyKeyed(choices, ai, (c) => num(c) % 2 === parity), `only ${m[1]} choice`];
   }
   // equivalent to 1/2: keyed "a/b" with 2a === b
   if (/equal to 1\/2\?/.test(prompt)) {
@@ -137,15 +139,18 @@ function recompute(prompt, choices, ai) {
     const ok = !!km && num(km[2]) === d && num(km[1]) === d / 2 + 1;
     return ["frac-add", ok, `${d / 2 + 1}/${d}`];
   }
-  // place value: "value of the D in N"  (only when D occurs once in N)
+  // place value by name: "value of the tens digit in N"
+  if ((m = prompt.match(/^What is the value of the (ones|tens|hundreds|thousands) digit in ([\d,]+)\?/))) {
+    const place = { ones: 1, tens: 10, hundreds: 100, thousands: 1000 }[m[1]];
+    const exp = (Math.floor(num(m[2]) / place) % 10) * place;
+    return ["place-value", close(num(keyed), exp), exp];
+  }
+  // place value by digit: "value of the D in N". D may appear only once, unless it is 0.
   if ((m = prompt.match(/value of the (\d) in ([\d,]+)\?/))) {
     const d = m[1], n = m[2].replace(/,/g, "");
-    const positions = [...n].map((ch, i) => (ch === d ? i : -1)).filter((i) => i >= 0);
-    if (positions.length === 1) {
-      const place = Math.pow(10, n.length - 1 - positions[0]);
-      return ["place-value", close(num(keyed), num(d) * place), num(d) * place];
-    }
-    return null; // ambiguous repeated digit — skip
+    const at = n.indexOf(d);
+    const exp = num(d) * Math.pow(10, n.length - 1 - at);
+    return ["place-value", close(num(keyed), exp) && (d === "0" || n.lastIndexOf(d) === at), `${exp}, and ${d} appears once`];
   }
   return null; // not independently computable (fractions, decimals-as-fractions, etc.)
 }
@@ -160,6 +165,10 @@ for (const line of lines) {
   if (choices.length !== 4) { structuralBad++; fail(`not 4 choices: ${JSON.stringify(choices)}`); }
   if (new Set(choices).size !== 4) { structuralBad++; fail(`dup choices: ${JSON.stringify(choices)}`); }
   if (ai < 0 || ai > 3) { structuralBad++; fail(`bad index ${ai}`); }
+
+  // Spelling: a "plural of" answer must follow the consonant + y rule.
+  const plural = line.match(/What is the plural of "(\w+)"\?/);
+  if (plural && /[^aeiou]y$/.test(plural[1]) && choices[ai] !== plural[1].replace(/y$/, "ies")) { structuralBad++; fail(`wrong plural: ${plural[1]} -> ${choices[ai]}`); }
 
   const isMath = /^\s*\('math'/.test(line);
   if (isMath) {

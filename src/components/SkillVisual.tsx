@@ -50,7 +50,8 @@ export function SkillVisual({
       const c = +arr[2];
       if (r >= 1 && r <= 12 && c >= 1 && c <= 12) return <Groups rows={r} per={c} />;
     }
-    const mult = prompt.match(/(\d+)\s*×\s*(\d+)/);
+    // whole-number facts only: not part of a decimal, a fraction, or a longer sum
+    const mult = prompt.match(/^\D*(\d+)\s*×\s*(\d+)(?![\d./]|\s*[+\-×÷])/);
     if (mult) {
       const a = +mult[1];
       const b = +mult[2];

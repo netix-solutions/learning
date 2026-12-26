@@ -17,7 +17,8 @@ export function forSpeech(text: string): string {
     .replace(/>/g, " greater than ")
     .replace(/(\d)\s*\/\s*(\d)/g, "$1 over $2")
     .replace(/(\d)\s*%/g, "$1 percent")
-    .replace(/\$\s*(\d)/g, "$1 dollars")
+    .replace(/\$\s*(\d[\d,]*)\.(\d\d)\b/g, (_, d, c) => `${d} ${d === "1" ? "dollar" : "dollars"}${c === "00" ? "" : ` and ${Number(c)} cents`}`)
+    .replace(/\$\s*(\d[\d,]*\d|\d)/g, (_, d) => `${d} ${d === "1" ? "dollar" : "dollars"}`)
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, " ")
     // No awkward pause before punctuation (e.g. "blank ." -> "blank.").
     .replace(/\s+([.,!?;:])/g, "$1")

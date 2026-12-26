@@ -2,13 +2,14 @@ import { notFound } from 'next/navigation';
 import { PracticeClient, type PracticePreview } from '@/app/practice/[subject]/PracticeClient';
 import type { Grade, PracticeQuestion, SubmittedAnswer } from '@/lib/types';
 import {mathProgressionQuestions} from '../../../scripts/math-progression-content.mjs';
+import {questionUpgradeRows} from '../../../scripts/generate-question-upgrade.mjs';
 import {numberLineQuestions} from '../../../scripts/number-line-content.mjs';
 import {READING_STORIES} from '@/lib/content/reading-stories';
 import {SCIENCE_OBSERVATIONS} from '@/lib/content/science-observations';
-export default async function Page({searchParams}: {searchParams: Promise<{grade?: string; scenario?:string}>}) {
+export default async function Page({searchParams}: {searchParams: Promise<{grade?: string; scenario?:string; show?:string}>}) {
   if(process.env.NODE_ENV === 'production') notFound();
-  const {grade = 'K',scenario='math'} = await searchParams;
-  if(!['K','1','2','3','4','5'].includes(grade)) notFound();
+  const {grade = 'K',scenario='math',show='reading'} = await searchParams;
+  if(!['PK','K','1','2','3','4','5'].includes(grade)) notFound();
   const previews:PracticePreview=[];
   function add(question:PracticeQuestion,correct:SubmittedAnswer,explanation:string){previews.push({question,result:{is_correct:true,correct,correct_index:typeof correct==='number'?correct:0,explanation,xp_earned:0,new_xp:0,new_streak:0,new_badges:[]}});}
   if(scenario==='numberline'){
@@ -27,6 +28,10 @@ export default async function Page({searchParams}: {searchParams: Promise<{grade
   } else if(scenario==='science'){
     const activity=SCIENCE_OBSERVATIONS.find(a=>a.grade===grade);
     if(activity)for(const [i,q] of activity.questions.entries())add({id:`science-${i}`,grade:grade as Grade,subject_id:'science',prompt:q.prompt,choices:q.choices,kind:'mcq',payload:{observation:activity.observation,observationQuestion:q.prompt},standard:null,skill:`${grade}.observation`,xp:0},q.answer,q.explanation);
+  } else if(scenario==='upgrade'){
+    // The longest prompts of the December 2026 upgrade, one kind or subject at a time.
+    const bank=questionUpgradeRows().filter(q=>q.grade===grade&&(show==='tap'?q.kind!=='mcq':q.kind==='mcq'&&q.subject_id===show)).sort((a,b)=>b.prompt.length+(b.choices??[]).join('').length-a.prompt.length-(a.choices??[]).join('').length);
+    for(const [i,q] of bank.slice(0,6).entries())add({...q,id:`upgrade-${i}`,choices:q.choices??[]} as PracticeQuestion,(q.kind==='mcq'?q.answer_index:q.answer) as SubmittedAnswer,q.explanation);
   } else {
     const bank=mathProgressionQuestions().filter(q=>q.grade===grade&&(scenario==='math'?q.kind==='mcq'&&q.difficulty===3:q.kind===scenario));
     for(const [i,q] of bank.slice(0,4).entries())add({...q,id:`math-${i}`,choices:q.choices??[]} as PracticeQuestion,q.kind==='mcq'?q.answer_index:q.answer,q.explanation);

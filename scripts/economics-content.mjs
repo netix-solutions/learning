@@ -54,7 +54,7 @@ export const ECONOMICS = [
   { grade: "3", skill: "econ.3.producerconsumer", prompt: "A person who MAKES or sells goods is a ___.", choices: ["producer", "consumer", "tourist", "citizen"], answer: "producer", explanation: "A producer makes or provides goods and services." },
   { grade: "3", skill: "econ.3.producerconsumer", prompt: "A person who BUYS and uses goods is a ___.", choices: ["consumer", "producer", "governor", "explorer"], answer: "consumer", explanation: "A consumer buys and uses goods and services." },
   // econ.3.choices
-  { grade: "3", skill: "econ.3.choices", prompt: "When you choose one thing, the thing you give up is called the ___.", choices: ["trade-off", "bonus", "prize", "refund"], answer: "trade-off", explanation: "A trade-off is what you give up when you make a choice." },
+  { grade: "3", skill: "econ.3.choices", prompt: "When you choose one thing, the thing you give up is called the ___.", choices: ["opportunity cost", "bonus", "prize", "refund"], answer: "opportunity cost", explanation: "The opportunity cost is the next best thing you give up when you choose." },
   // econ.3.income
   { grade: "3", skill: "econ.3.income", prompt: "The money a person earns from working is called ___.", choices: ["income", "weather", "scarcity", "a service"], answer: "income", explanation: "Income is the money you earn from a job." },
 

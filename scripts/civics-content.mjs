@@ -105,6 +105,6 @@ export const CIVICS = [
   { grade: "4", skill: "civ.4.stategov", prompt: "Laws for the whole state of Florida are made by the state ___.", choices: ["legislature", "school board only", "mayor alone", "police"], answer: "legislature", explanation: "A state legislature makes laws for the whole state." },
   // 5
   { grade: "5", skill: "civ.5.constitution", prompt: "The introduction to the Constitution is called the ___.", choices: ["Preamble", "Index", "Glossary", "Appendix"], answer: "Preamble", explanation: "The Preamble is the opening of the Constitution ('We the People…')." },
-  { grade: "5", skill: "civ.5.checksbalances", prompt: "The President can reject a law passed by Congress using a ___.", choices: ["veto", "vote", "song", "map"], answer: "veto", explanation: "A veto is the President's power to reject a law — a check on Congress." },
+  { grade: "5", skill: "civ.5.checksbalances", prompt: "The President can reject a bill passed by Congress using a ___.", choices: ["veto", "vote", "song", "map"], answer: "veto", explanation: "A veto is the President's power to reject a bill — a check on Congress." },
   { grade: "5", skill: "civ.5.levels", prompt: "Government that serves just one city or town is ___ government.", choices: ["local", "federal", "national", "world"], answer: "local", explanation: "Local government serves a single city or town." },
 ];

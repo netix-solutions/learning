@@ -525,6 +525,9 @@ export function PracticeClient({
               }
               // Pre-K: big, picture-first buttons with no A/B/C/D labels.
               if (isPreK) {
+                // "🎂 cake" shows a big picture with a smaller word under it.
+                const [picture, ...words] = choice.split(" ");
+                const captioned = words.length > 0 && /[a-z]/i.test(choice) && !/[a-z]/i.test(picture);
                 return (
                   <button
                     key={i}
@@ -532,7 +535,9 @@ export function PracticeClient({
                     onClick={() => submit(i)}
                     className={`answer-tile answer-tile-picture ${cls}`}
                   >
-                    <span className="min-w-0 break-words">{choice}</span>
+                    <span className="min-w-0 break-words">
+                      {captioned ? <>{picture}<span className="answer-tile-caption">{words.join(" ")}</span></> : choice}
+                    </span>
                     {result && i === result.correct_index && (
                       <Icon name="check" size={30} className="absolute right-3 top-3" />
                     )}
