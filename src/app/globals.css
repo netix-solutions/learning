@@ -182,14 +182,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand-blue); }
 .page-heading h1 { font-family: var(--font-headline); font-weight: 700; font-size: clamp(30px, 4.2vw, 50px); line-height: 1.08; letter-spacing: -.035em; }
 .page-heading > p:last-child { margin-top: 10px; max-width: 560px; color: var(--ink-soft); font-size: 17px; line-height: 1.55; }
 
-.sun-rays { transform-origin: 100px 100px; animation: sun-turn 60s linear infinite; }
-@keyframes sun-turn { to { transform: rotate(360deg); } }
-.sun-eyes { transform-origin: 100px 93px; animation: sun-blink 6s ease-in-out infinite; }
-@keyframes sun-blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.08); } }
+.object-art { max-width: none; object-fit: contain; }
+/* A small rock rather than a full turn: the shadow is part of the picture. */
+.sun-sway { animation: sun-sway 9s ease-in-out infinite; }
+@keyframes sun-sway { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }
 @media (prefers-reduced-motion: reduce) {
   .btn-pop { transition: none; }
   .btn-pop:active { transform: none; }
-  .sun-rays, .sun-eyes { animation: none; }
+  .sun-sway { animation: none; }
 }
 
 /* ---- Notices ------------------------------------------------------------ */

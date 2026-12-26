@@ -55,7 +55,7 @@ export function HomeBoard({ name, avatar, grade, subjects, tokens }: { name: str
             <p>{experience.quizHint} {experience.roundSize} questions, at your own pace.</p>
             <span className="practice-hero-cta">Let’s practice <Icon name="right" size={24} /></span>
           </Link>
-          <Sun className="practice-hero-art" spin />
+          <Sun className="practice-hero-art" sway />
           <div className="practice-hero-voice"><Voice name="practice" /></div>
         </div>
 

@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { SunBook } from "@/components/ui/Art";
 
 // Social share card used for SMS, iMessage, link unfurls, and social previews.
 // 1200×630 is the standard Open Graph / Twitter "summary_large_image" size.
@@ -18,9 +17,10 @@ const SUBJECTS = [
 
 export default async function Image() {
   const fonts = join(process.cwd(), "src/app/_og-assets");
-  const [bold, semibold] = await Promise.all([
+  const [bold, semibold, emblem] = await Promise.all([
     readFile(join(fonts, "lexend-700.ttf")),
     readFile(join(fonts, "lexend-600.ttf")),
+    readFile(join(fonts, "emblem.png"), "base64"),
   ]);
 
   return new ImageResponse(
@@ -58,7 +58,7 @@ export default async function Image() {
           </div>
         </div>
         <div style={{ display: "flex", width: 400, height: 400 }}>
-          <SunBook width={400} height={400} />
+          <img src={`data:image/png;base64,${emblem}`} alt="" width={400} height={400} />
         </div>
       </div>
     ),

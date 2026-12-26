@@ -110,7 +110,7 @@ body:has(.round-complete) .student-navigation { display: none; }
 body:has(.round-complete) { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--brand); }
 .round-complete-fit { padding: 16px 20px; }
 .round-complete-inner { display: grid; justify-items: center; gap: 22px; max-width: 900px; margin: auto; text-align: center; }
-.round-complete-sun { width: 210px; height: 210px; animation: sun-arrive .8s cubic-bezier(.2, 1.3, .4, 1) both; }
+.round-complete-sun { width: 210px; height: 210px; animation: sun-arrive .8s cubic-bezier(.2, 1.3, .4, 1) both, sun-sway 9s ease-in-out .8s infinite; }
 .round-complete h1 { font-size: clamp(38px, 6vw, 62px); }
 .round-complete-score { margin-top: 12px; font-size: 24px; font-weight: 700; }
 .round-complete-stars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
@@ -141,7 +141,7 @@ body:has(.round-complete) { padding: env(safe-area-inset-top) env(safe-area-inse
 @media (max-height: 520px) and (min-width: 560px) {
   .teach-card { max-width: 900px; }
   .teach-card > header { padding-top: 8px; }
-  .teach-card > header > svg { width: 40px; height: 40px; }
+  .teach-card > header > img { width: 40px; height: 40px; }
   .teach-body { padding-block: 8px; }
   .teach-body-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
   .teach-actions { padding-bottom: 10px; }

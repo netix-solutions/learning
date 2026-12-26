@@ -23,7 +23,7 @@ export function RoundComplete({ grade, total, correct, preview, onAgain }: { gra
   return (
     <main data-grade={grade} className="app-screen grade-quiz round-complete">
       <FitBox className="round-complete-fit" innerClassName="round-complete-inner" min={0.5} max={1.35}>
-        <Sun className="round-complete-sun" spin />
+        <Sun className="round-complete-sun" sway />
         <div>
           <h1 className="headline">You kept learning!</h1>
           <p className="round-complete-score"><CountUp value={correct} /> of {total} right</p>
