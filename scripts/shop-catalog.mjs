@@ -38,11 +38,11 @@ export const CATALOG = [
 ];
 
 // Shared style so the whole catalog looks like one matched set — and matches
-// the app's existing flat, friendly SVG avatars.
+// the wooden toy avatars in public/images/avatars.
 export const AVATAR_STYLE = [
-  "Cute flat vector-style illustration for a children's learning app avatar.",
+  "Studio photograph of a handmade painted wooden toy figure for a children's learning app avatar.",
   "A single friendly character's head and shoulders, centered, facing forward,",
-  "big expressive eyes, soft rounded shapes, bold clean outlines,",
-  "on a solid pastel circular background that fills the square frame.",
-  "Bright cheerful colors. No text, no watermark, no photorealism.",
+  "round turned-wood head, glossy black bead eyes, small smile, satin paint with faint wood grain,",
+  "soft studio light and a gentle shadow on a plain, bright, solid color background that fills the square frame.",
+  "Bright cheerful colors. No outlines, no text, no watermark.",
 ].join(" ");
