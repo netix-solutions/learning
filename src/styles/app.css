@@ -91,3 +91,11 @@ body:has(.app-screen) > :is(.connection-notice, .speech-notice) { position: fixe
 @media (prefers-reduced-motion: reduce) { .app-dialog[open], .app-dialog[open]::backdrop { animation: none; } }
 .dialog-fit { max-height: calc(100dvh - 16px); background: #fff; }
 .app-dialog[open]:has(> .dialog-fit) { display: flex; flex-direction: column; }
+
+/* ---- While a screen is on its way ---- */
+.screen-loading { gap: 14px; }
+.skeleton { flex: 0 0 84px; border-radius: 28px; background: #e3e8fb; animation: skeleton-breathe 1.2s ease-in-out infinite alternate; }
+.skeleton.is-tall { flex: 1; }
+.skeleton-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 18%; gap: 14px; }
+@keyframes skeleton-breathe { to { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

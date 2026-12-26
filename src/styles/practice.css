@@ -13,8 +13,8 @@ body:has(.practice-screen) .student-navigation, body:has(.practice-state) .stude
 .practice-tool { display: grid; place-items: center; min-width: 48px; min-height: 48px; border-radius: 16px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 700; }
 .practice-autoread { padding: 0 16px; white-space: nowrap; background: #ffffff80; }
 .practice-autoread.is-on { background: var(--action); color: #fff; }
-.practice-progress { flex: 1; min-width: 0; height: 18px; border-radius: 99px; background: #ffffff8c; overflow: hidden; }
-.practice-progress > div { height: 100%; min-width: 18px; border-radius: inherit; background: var(--action); transition: width .4s cubic-bezier(.2, .8, .2, 1); }
+.practice-progress { flex: 1; min-width: 0; height: 18px; border-radius: 99px; background: #ffffff8c; }
+.practice-progress > div { height: 100%; min-width: 18px; border-radius: inherit; background: var(--action); }
 
 .practice-stage { max-width: 1180px; margin: 0 auto; padding: 2px 24px 20px; }
 .practice-views { display: none; width: 100%; padding: 0 14px 8px; }
@@ -32,7 +32,7 @@ body:has(.practice-screen) .student-navigation, body:has(.practice-state) .stude
 .answer-tile:hover:not(:disabled) { background: var(--subject, #dde7ff); }
 .answer-tile:active:not(:disabled) { transform: scale(.98); }
 .answer-tile.is-right { background: var(--color-emerald-600); color: #fff; }
-.answer-tile.is-wrong { background: #ffd4c9; color: #70210c; }
+.answer-tile.is-wrong { background: #ffd4c9; color: #70210c; animation: not-quite .42s ease both; }
 .answer-tile.is-right .answer-letter { color: var(--color-emerald-800); }
 .answer-tile-picture { position: relative; display: grid; place-items: center; min-height: 128px; font-size: 60px; text-align: center; }
 .answer-tile-choice { display: grid; place-items: center; align-content: center; gap: 8px; min-height: 176px; border-radius: 30px; font-size: 26px; font-weight: 700; text-align: center; }
@@ -46,11 +46,25 @@ body:has(.practice-screen) .student-navigation, body:has(.practice-state) .stude
 .quiz-answer-area button { min-height: 48px; }
 .grade-quiz[data-grade="PK"] .quiz-answer-area button, .grade-quiz[data-grade="K"] .quiz-answer-area button, .grade-quiz[data-grade="1"] .quiz-answer-area button { min-height: 56px; }
 
+/* Each question slides in from the right and its answers land one after another. */
+.quiz-question { animation: question-in .38s cubic-bezier(.22, 1, .36, 1) backwards; }
+.quiz-choices > button { animation: choice-in .42s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.quiz-choices > button:nth-child(1) { animation-delay: .08s; }
+.quiz-choices > button:nth-child(2) { animation-delay: .14s; }
+.quiz-choices > button:nth-child(3) { animation-delay: .2s; }
+.quiz-choices > button:nth-child(4) { animation-delay: .26s; }
+.quiz-choices > button.answer-correct { animation: answer-correct .6s cubic-bezier(.3, 1.4, .5, 1) both; }
+.quiz-choices > button.is-wrong { animation: not-quite .42s ease both; animation-delay: 0s; }
+@keyframes question-in { from { opacity: 0; transform: translateX(44px); } }
+@keyframes choice-in { from { opacity: 0; transform: translateY(22px) scale(.94); } }
+@keyframes not-quite { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+.practice-progress > div { transition: width .5s cubic-bezier(.3, 1.3, .5, 1); }
+
 /* The dock: what happened, and the one thing to do next. */
-.quiz-dock { position: relative; z-index: 20; flex: none; width: 100%; border-radius: 36px 36px 0 0; background: #ffdfd4; animation: dock-in .28s cubic-bezier(.2, .9, .3, 1) both; }
-.quiz-dock.is-right { background: #9de8bb; }
+.quiz-dock { position: relative; z-index: 20; flex: none; width: 100%; border-radius: 36px 36px 0 0; background: #ffdfd4; animation: dock-in .42s cubic-bezier(.2, 1.35, .4, 1) both; box-shadow: 0 40px 0 0 var(--dock, #ffdfd4); }
+.quiz-dock.is-right { --dock: #9de8bb; background: #9de8bb; }
 .quiz-dock-inner { display: flex; align-items: center; gap: 28px; width: 100%; max-width: 1180px; margin: auto; padding: 20px 24px calc(20px + env(safe-area-inset-bottom)); }
-@keyframes dock-in { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dock-in { from { transform: translateY(70%); opacity: 0; } 45% { opacity: 1; } }
 .quiz-feedback { flex: 1; min-width: 0; max-height: 38dvh; }
 .quiz-feedback .mt-1 { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 .quiz-feedback .mt-1 > p { font-size: 17px; line-height: 1.5; }
@@ -100,7 +114,7 @@ body:has(.round-complete) { padding: env(safe-area-inset-top) env(safe-area-inse
 .round-complete-score { margin-top: 12px; font-size: 24px; font-weight: 700; }
 .round-complete-stars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
 .round-complete-stars > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 15px; background: #ffffff8c; color: #17164a59; }
-.round-complete-stars > span[data-on=true] { background: #fff; color: #f2ab00; animation: star-land .5s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: calc(.35s + var(--i) * .11s); }
+.round-complete-stars > span[data-on=true] { background: #fff; color: #f2ab00; animation: star-land .5s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: calc(1s + var(--i) * .13s); }
 .round-complete-stars > span[data-on=true] path { fill: var(--sun); }
 .round-complete-note { margin-top: 14px; font-size: 17px; }
 .round-complete-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
@@ -200,4 +214,9 @@ body:has(.round-complete) { padding: env(safe-area-inset-top) env(safe-area-inse
   .quiz-card { padding: 14px; border-radius: 24px; }
   .quiz-dock-inner { gap: 8px; padding-block: 12px; }
   .quiz-cheer { font-size: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-question, .quiz-choices > button, .quiz-choices > button.answer-correct, .quiz-choices > button.is-wrong, .answer-tile.is-wrong, .quiz-dock, .round-complete-sun, .round-complete-stars > span[data-on=true] { animation: none; }
+  .practice-progress > div { transition: none; }
 }

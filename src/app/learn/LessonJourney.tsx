@@ -1,6 +1,7 @@
 "use client";
 
-import { playSound } from '@/lib/sound';
+import { playCorrect, playSound, playWrong } from '@/lib/sound';
+import { burst, cannons, tap } from '@/lib/particles';
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { Lesson } from "@/lib/lessons";
@@ -45,6 +46,7 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
   const [loadNonce, setLoadNonce] = useState(0);
   const [supportUsed, setSupportUsed] = useState(false);
   const [storageWarning, setStorageWarning] = useState(false);
+  const justAnswered = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const currentTab = useRef<HTMLButtonElement>(null);
   const lesson = lessons[lessonIndex];
@@ -119,11 +121,14 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
   async function submit() {
     if (choice === null) return;
     stop();
+    justAnswered.current = true;
     if (await persist("answer", stage, step, choice)) setChecked(true);
+    else justAnswered.current = false;
   }
   async function finish() {
     if (!(await persist("complete", "reflect"))) return;
     playSound('win');
+    cannons(90);
     const next = [...new Set([...completed, lesson.id])];
     setSessionCompleted(next);
     if (!trackActivity) {
@@ -131,10 +136,20 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
       catch { setStorageWarning(true); }
     }
   }
-  if (!lesson) return <main className="app-screen kid-page items-center justify-center gap-4 text-center"><h1 className="headline text-3xl">No lessons available yet.</h1><Link href="/home" className="btn-pop bg-sky-700 px-6 text-white">Back home</Link></main>;
-  const question = stage === "guided" ? lesson.check : lesson.transfer;
+  const question = stage === "guided" ? lesson?.check : lesson?.transfer;
   const savedCheck = trackActivity ? run?.checks.find(c => c.stage === stage) : undefined;
-  const isCorrect = checked && (trackActivity ? savedCheck?.is_correct === true : choice === question.answer);
+  const isCorrect = checked && (trackActivity ? savedCheck?.is_correct === true : choice === question?.answer);
+  // Celebrate an answer the child just gave, not one loaded from an earlier visit.
+  useEffect(() => {
+    if (!checked || !justAnswered.current) return;
+    justAnswered.current = false;
+    if (!isCorrect) { playWrong(); return; }
+    playCorrect(stage === "transfer" ? 2 : 0);
+    tap();
+    const box = document.querySelector(".lesson-page .bg-emerald-100[role=status]")?.getBoundingClientRect();
+    burst({ x: box ? box.left + box.width / 2 : innerWidth / 2, y: box ? box.top + box.height / 2 : innerHeight / 2, count: 34 });
+  }, [checked, isCorrect, stage]);
+  if (!lesson) return <main className="app-screen kid-page items-center justify-center gap-4 text-center"><h1 className="headline text-3xl">No lessons available yet.</h1><Link href="/home" className="btn-pop bg-sky-700 px-6 text-white">Back home</Link></main>;
   const loading = trackActivity && run?.lesson_id !== lesson.id;
   const currentDone = trackActivity ? !!run?.completed_at : completed.includes(lesson.id);
   const suggestedNext = suggestedLessonIndex(lessons, completed, lesson.subject);

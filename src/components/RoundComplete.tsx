@@ -1,12 +1,25 @@
+"use client";
+
+import { useEffect } from "react";
 import Link from "next/link";
 import { CountUp } from "@/components/app/CountUp";
 import { FitBox } from "@/components/app/FitBox";
 import { Icon } from "@/components/ui/Icon";
 import { Sun } from "@/components/ui/Art";
+import { prefersStill } from "@/lib/particles";
+import { playSound } from "@/lib/sound";
 import type { Grade } from "@/lib/types";
 
 /** The end of a round: what they did, counted up star by star, and where to go next. */
 export function RoundComplete({ grade, total, correct, preview, onAgain }: { grade: Grade; total: number; correct: number; preview: boolean; onAgain: () => void }) {
+  // Each star rings as it lands (the delay matches .round-complete-stars), a little higher every time.
+  useEffect(() => {
+    if (prefersStill()) return;
+    const timers = Array.from({ length: Math.min(correct, 12) }, (_, i) =>
+      setTimeout(() => playSound("star", 1 + Math.min(i, 7) * 0.04), 1150 + i * 130));
+    return () => timers.forEach(clearTimeout);
+  }, [correct]);
+
   return (
     <main data-grade={grade} className="app-screen grade-quiz round-complete">
       <FitBox className="round-complete-fit" innerClassName="round-complete-inner" min={0.5} max={1.35}>

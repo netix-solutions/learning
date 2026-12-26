@@ -1,43 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { cannons } from "@/lib/particles";
 
-const COLORS = ["#ff5a3c", "#ffc91f", "#2dc26e", "#5c82ff", "#cdb0ff", "#ff9fb8"];
-
-/** A short burst of confetti. Bump `fire` to re-trigger. */
-export function Confetti({ fire, count = 80 }: { fire: number; count?: number }) {
-  const [pieces, setPieces] = useState<
-    { id: string; left: number; delay: number; color: string; rot: number }[]
-  >([]);
-
+/** Confetti from both bottom corners. Bump `fire` to throw it again. */
+export function Confetti({ fire, count = 90 }: { fire: number; count?: number }) {
   useEffect(() => {
-    if (!fire) return;
-    const next = Array.from({ length: count }).map((_, i) => ({
-      id: `${fire}-${i}`,
-      left: Math.random() * 100,
-      delay: Math.random() * 0.35,
-      color: COLORS[i % COLORS.length],
-      rot: Math.random() * 360,
-    }));
-    setPieces(next);
-    const t = setTimeout(() => setPieces([]), 2600);
-    return () => clearTimeout(t);
+    if (fire) cannons(count);
   }, [fire, count]);
-
-  return (
-    <div aria-hidden className="pointer-events-none">
-      {pieces.map((p) => (
-        <span
-          key={p.id}
-          className="confetti-piece"
-          style={{
-            left: `${p.left}%`,
-            background: p.color,
-            animationDelay: `${p.delay}s`,
-            transform: `rotate(${p.rot}deg)`,
-          }}
-        />
-      ))}
-    </div>
-  );
+  return null;
 }

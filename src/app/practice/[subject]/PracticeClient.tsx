@@ -257,7 +257,6 @@ export function PracticeClient({
     if (res.is_correct) {
       playCorrect(combo);
       setCorrectCount((c) => c + 1);
-      setConfettiKey((k) => k + 1);
       setCorrectKey((k) => k + 1);
       const newCombo = combo + 1;
       setCombo(newCombo);
@@ -372,8 +371,7 @@ export function PracticeClient({
   const evidence = readingParts ? "Story" : observation ? "Notes" : null;
   return (
     <>
-      <Confetti fire={confettiKey} count={60} />
-      <CorrectCelebration fire={correctKey} cheer={cheer} />
+      <CorrectCelebration fire={correctKey} streak={combo} />
       {!samples&&<ActivityTracker />}
       <main ref={playingMain} tabIndex={-1} data-grade={grade} data-subject={current.subject_id} className={`app-screen grade-quiz practice-screen ${result?'has-feedback':''}`}>
         <header className="practice-top">

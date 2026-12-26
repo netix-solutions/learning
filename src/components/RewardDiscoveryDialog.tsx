@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { FitBox } from '@/components/app/FitBox';
 import Image from 'next/image';
+import { cannons } from '@/lib/particles';
 import { playSound } from '@/lib/sound';
 import type { RewardDiscovery } from '@/lib/reward-discovery';
 
@@ -17,6 +18,7 @@ export function RewardDiscoveryDialog({ discovery, onClose, onVisit }: { discove
     const element = dialog.current;
     element?.showModal();
     playSound('purchase');
+    cannons(70);
     return () => { element?.close(); };
   }, []);
   return <dialog ref={dialog} onCancel={onClose} aria-labelledby="reward-discovery-title" aria-describedby="reward-discovery-description" className="app-dialog reward-discovery-dialog"><FitBox hug min={0.5} className="dialog-fit" innerClassName="reward-discovery-inner">

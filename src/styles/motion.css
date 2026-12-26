@@ -24,10 +24,6 @@
   60% { transform: translateX(-5px); }
   80% { transform: translateX(5px); }
 }
-@keyframes confetti-fall {
-  0% { transform: translateY(-12vh) rotate(0); opacity: 1; }
-  100% { transform: translateY(110vh) rotate(720deg); opacity: 0.9; }
-}
 
 @keyframes drift-x {
   0%, 100% { transform: translateX(0); }
@@ -152,33 +148,8 @@
 .sci-rise { animation: sci-rise 2.2s ease-in infinite; }
 
 /* ---- Correct-answer celebration --------------------------------------- */
-/* A radial particle burst, an expanding success ring, a soft green flash,
-   and a bouncing cheer badge — all fired together from screen center. */
-@keyframes burst-fly {
-  0% { transform: translate(-50%, -50%) scale(0.2) rotate(0deg); opacity: 0; }
-  18% { opacity: 1; }
-  100% {
-    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty)))
-      scale(1) rotate(var(--spin));
-    opacity: 0;
-  }
-}
-@keyframes ripple-ring {
-  0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.6; }
-  100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
-}
-@keyframes cheer-pop {
-  0% { transform: translate(-50%, -50%) scale(0.3) rotate(-10deg); opacity: 0; }
-  30% { transform: translate(-50%, -50%) scale(1.18) rotate(5deg); opacity: 1; }
-  50% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
-  78% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
-  100% { transform: translate(-50%, -92%) scale(1.05); opacity: 0; }
-}
-@keyframes success-flash {
-  0% { opacity: 0; }
-  25% { opacity: 1; }
-  100% { opacity: 0; }
-}
+/* Paper bursts from the right answer (lib/particles.ts), a star flies to the
+   progress bar, and a badge counts answers in a row. */
 @keyframes answer-correct {
   0% { transform: scale(1); }
   30% { transform: scale(1.05); }
@@ -188,40 +159,20 @@
 }
 @keyframes glow-ring {
   0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-  45% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.28), 0 0 28px rgba(16, 185, 129, 0.45); }
+  45% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0.35); }
 }
 
-.burst-particle {
-  position: fixed;
-  left: 50%;
-  top: 44%;
-  will-change: transform, opacity;
-  animation: burst-fly 1.05s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.12));
-}
-.ripple-ring {
-  position: fixed;
-  left: 50%;
-  top: 44%;
-  border-radius: 9999px;
-  border-style: solid;
-  animation: ripple-ring 0.85s ease-out forwards;
-}
-.cheer-badge {
-  position: fixed;
-  left: 50%;
-  top: 44%;
-  animation: cheer-pop 1.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) forwards;
-}
-.success-flash {
-  position: fixed;
-  inset: 0;
-  background: radial-gradient(
-    60% 50% at 50% 44%,
-    rgba(16, 185, 129, 0.26) 0%,
-    transparent 70%
-  );
-  animation: success-flash 0.7s ease-out forwards;
+.particle-canvas { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; pointer-events: none; }
+.celebration { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.celebration-star { position: absolute; top: 0; left: 0; color: #e59f00; opacity: 0; }
+.celebration-star path { fill: var(--sun); }
+.streak-badge { position: absolute; display: flex; align-items: center; gap: 8px; padding: 10px 20px 10px 14px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 22px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; animation: streak-pop 1.5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.streak-badge > svg { color: var(--sun); }
+@keyframes streak-pop {
+  0% { transform: translate(-50%, 0) scale(.3) rotate(-8deg); opacity: 0; }
+  22% { transform: translate(-50%, -100%) scale(1.12) rotate(3deg); opacity: 1; }
+  34%, 78% { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -190%) scale(.92); opacity: 0; }
 }
 .answer-correct {
   animation: answer-correct 0.55s ease both, glow-ring 1s ease both;
@@ -248,28 +199,17 @@
   .animate-drift, .animate-bob, .animate-sway, .animate-twinkle, .animate-spin-slow,
   .animate-rise, .shimmer-orange, .shimmer-blue,
   .sci-orbit, .sci-spin, .sci-rain, .sci-grow, .sci-jiggle, .sci-flow, .sci-pulse, .sci-rise,
-  .answer-correct, .cheer-badge, .points-pop, .bar-pulse {
+  .answer-correct, .points-pop, .bar-pulse {
     animation: none;
   }
   /* Hide motion-only celebration layers entirely when motion is reduced. */
-  .burst-particle, .ripple-ring, .success-flash { animation: none; opacity: 0; }
   /* Keep the shimmer words legible without the gradient animation. */
   .shimmer-orange { color: var(--brand-orange); -webkit-text-fill-color: var(--brand-orange); }
   .shimmer-blue { color: var(--brand-blue); -webkit-text-fill-color: var(--brand-blue); }
 }
 
-.confetti-piece {
-  position: fixed;
-  top: 0;
-  width: 10px;
-  height: 14px;
-  border-radius: 3px;
-  animation: confetti-fall 2.4s linear forwards;
-  z-index: 50;
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .confetti-piece { display: none; animation: none; }
 }
 
 /* Gift-box rumble for the shop unboxing moment. */

@@ -5,6 +5,11 @@
 .student-navigation nav { display: grid; gap: 6px; }
 .student-navigation nav a { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 10px 16px; border-radius: 18px; color: var(--ink-soft); font-size: 17px; font-weight: 600; white-space: nowrap; transition: background-color .15s ease, color .15s ease; }
 .student-navigation nav a:hover { background: var(--wash); color: var(--ink); }
+.student-navigation nav a { transition: background-color .2s ease, transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+.student-navigation nav a:active { transform: scale(.93); }
+.student-navigation nav a[aria-current=page] svg { animation: tab-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes tab-pop { 45% { transform: translateY(-4px) scale(1.22) rotate(-7deg); } }
+@media (prefers-reduced-motion: reduce) { .student-navigation nav a, .student-navigation nav a[aria-current=page] svg { animation: none; transition: none; } }
 .student-navigation nav a[aria-current=page] { background: var(--brand); color: var(--ink); font-weight: 700; }
 .student-navigation :is(a, button, summary):focus-visible { outline-color: var(--brand-blue); }
 .student-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
