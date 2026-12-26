@@ -1,0 +1,101 @@
+/*
+ * The app frame. Every kid and parent screen is a fixed board that fills the
+ * display: the page itself never scrolls. Long content is split into pages you
+ * swipe (see components/app), and the rest is sized to fit.
+ *
+ * Mark a screen's <main> with .app-screen to opt in. Marketing, legal and admin
+ * pages do not, and stay ordinary scrolling web pages.
+ */
+html:has(.app-screen) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body:has(.app-screen) { position: fixed; inset: 0; height: 100dvh; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+body:has(.app-screen) .site-content { display: flex; flex-direction: column; min-height: 0; }
+.app-screen { display: flex; flex-direction: column; flex: 1; width: 100%; min-width: 0; min-height: 0; }
+.app-screen:focus, .site-content:focus { outline: none; }
+/* Long presses should not select labels or drag pictures, as in any installed app. */
+body:has(.app-screen) :is(button, nav, summary, h1, h2, h3, img, svg) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.app-screen :is(img, a) { -webkit-user-drag: none; }
+
+/* Notices float over the screen so they never push it out of shape. */
+body:has(.app-screen) > :is(.connection-notice, .speech-notice) { position: fixed; z-index: 60; top: calc(12px + env(safe-area-inset-top)); left: 50%; margin: 0; transform: translateX(-50%); box-shadow: 0 10px 36px #17164a40; }
+
+/* ---- Fit ------------------------------------------------------------------- */
+.fit-box { display: flex; flex-direction: column; flex: 1; width: 100%; min-width: 0; min-height: 0; overflow: hidden; }
+.fit-box-hug { flex: 0 1 auto; }
+.fit-box-meter { display: flow-root; flex: none; width: 100%; min-width: 0; margin-block: auto; }
+
+/* ---- Pages you swipe --------------------------------------------------------- */
+.pager { display: flex; flex-direction: column; flex: 1; width: 100%; min-width: 0; min-height: 0; }
+.pager-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.pager-strip { position: relative; display: flex; flex: 1; min-height: 0; overflow: auto hidden; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.pager-strip::-webkit-scrollbar { display: none; }
+.pager-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; min-height: 48px; margin-bottom: 8px; }
+.grid-pager-page { display: grid; flex: 0 0 100%; min-width: 0; min-height: 0; scroll-snap-align: start; scroll-snap-stop: always; align-content: center; }
+.grid-pager-cell { display: flex; min-width: 0; min-height: 0; }
+.grid-pager-cell > * { flex: 1; min-width: 0; min-height: 0; }
+.grid-pager:not([data-ready]) .pager-strip { visibility: hidden; }
+
+.page-controls { display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; min-height: 48px; }
+.pager-title .page-controls { margin-left: auto; }
+.page-controls button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 16px; background: #fff; color: var(--ink); transition: transform .14s ease, opacity .14s ease; }
+.page-controls button:active:not(:disabled) { transform: scale(.9); }
+.page-controls button:disabled { opacity: .35; }
+.page-dots { display: flex; gap: 7px; }
+.page-dots > span { width: 9px; height: 9px; border-radius: 99px; background: var(--color-slate-300); transition: width .22s cubic-bezier(.2, .8, .2, 1), background-color .22s ease; }
+.page-dots > span[data-on=true] { width: 24px; background: var(--action); }
+.page-count { min-width: 74px; font-size: 15px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+
+.paged-flow .pager-strip { display: block; }
+.paged-flow-content { height: 100%; column-count: 1; column-fill: auto; }
+.paged-flow-content > * { break-inside: avoid; }
+.paged-flow-stop { position: absolute; top: 0; width: 100%; height: 1px; pointer-events: none; scroll-snap-align: start; scroll-snap-stop: always; }
+.paged-flow-controls { flex: none; }
+@media (min-width: 1000px) { .paged-flow-content[data-columns="2"] { column-count: 2; } }
+
+@media (max-width: 560px) {
+  .pager-title { gap: 6px; }
+  .page-controls { gap: 4px; }
+}
+@media (max-width: 380px) { .pager-title .page-dots { display: none; } }
+
+/* ---- Segments ------------------------------------------------------------------ */
+.view-tabs { display: flex; flex: none; gap: 4px; max-width: 100%; padding: 4px; border-radius: 18px; background: #17164a14; }
+.view-tabs button { flex: 1; min-width: 0; min-height: 44px; padding: 4px 14px; border-radius: 14px; font-size: 15px; font-weight: 700; line-height: 1.15; white-space: nowrap; transition: background-color .16s ease; }
+.view-tabs button[aria-pressed=true] { background: #fff; }
+@media (max-width: 420px) { .view-tabs button { padding-inline: 6px; font-size: 14px; } }
+
+/* ---- Short, wide displays: a phone held sideways --------------------------------- */
+@media (max-height: 520px) and (min-width: 560px) {
+  body:has(.student-navigation):not(:has(.practice-screen, .practice-state, .round-complete, .book-reader)) { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) calc(76px + env(safe-area-inset-left)); }
+  .student-navigation { position: fixed; inset: 0 auto 0 0; width: calc(76px + env(safe-area-inset-left)); padding-left: env(safe-area-inset-left); }
+  .student-navigation-inner { flex-direction: column; align-items: stretch; gap: 4px; height: 100%; min-height: 0; padding: 8px 6px; overflow: visible; }
+  .student-navigation .brand-link { display: none; }
+  .student-navigation nav { position: static; display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 0; border: 0; }
+  .student-navigation nav a { flex: 1; min-height: 44px; gap: 2px; padding: 2px; border-radius: 14px; font-size: 11px; }
+  .student-tools { flex-direction: column; margin: 0; }
+  .student-tools > form, .student-tools > .student-grown-up { display: none; }
+  .student-navigation .audio-panel { inset: auto auto 0 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-controls button, .page-dots > span, .view-tabs button { transition: none; }
+}
+
+/* ---- Dialogs ---------------------------------------------------------------------- */
+.app-dialog { width: min(400px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 16px); margin: auto; padding: 0; overflow: hidden; border: 0; border-radius: 32px; background: transparent; color: var(--ink); }
+.app-dialog::backdrop { background: rgb(23 22 74 / .7); }
+.app-dialog[open] { animation: dialog-in .32s cubic-bezier(.2, 1.25, .4, 1) both; }
+.app-dialog[open]::backdrop { animation: fade-in .2s ease both; }
+.app-dialog-card { padding: 26px; background: #fff; }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (max-height: 420px) { .app-dialog-card { padding: 14px 20px; } .app-dialog-card > :is(div:first-child, p) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .app-dialog[open], .app-dialog[open]::backdrop { animation: none; } }
+.dialog-fit { max-height: calc(100dvh - 16px); background: #fff; }
+.app-dialog[open]:has(> .dialog-fit) { display: flex; flex-direction: column; }
+
+/* ---- While a screen is on its way ---- */
+.screen-loading { gap: 14px; }
+.skeleton { flex: 0 0 84px; border-radius: 28px; background: #e3e8fb; animation: skeleton-breathe 1.2s ease-in-out infinite alternate; }
+.skeleton.is-tall { flex: 1; }
+.skeleton-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 18%; gap: 14px; }
+@keyframes skeleton-breathe { to { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

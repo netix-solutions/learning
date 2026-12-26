@@ -1,2 +1,2 @@
 import {SubjectArt} from '@/components/ui/Art';
-export default function ReadingLoading(){return <div className="mx-auto max-w-xl p-12 text-center" role="status"><SubjectArt subject="reading" className="mx-auto w-32"/><p className="headline mt-6 text-4xl">Opening your bookshelf…</p><p className="mt-3 text-lg">A new adventure is waiting.</p></div>;}
+export default function ReadingLoading(){return <main className="app-screen items-center justify-center p-6 text-center" role="status"><SubjectArt subject="reading" className="animate-float w-32"/><p className="headline mt-6 text-3xl">Opening your bookshelf…</p></main>;}

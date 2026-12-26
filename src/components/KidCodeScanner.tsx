@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { KID_CODE_PATH, readKidCode } from "@/lib/kid-code";
+import { Dialog } from "@/components/app/Dialog";
 import { Icon } from "@/components/ui/Icon";
 
 /**
@@ -85,8 +86,7 @@ function ScannerDialog({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <div className="p-scrim" role="dialog" aria-modal="true" aria-labelledby="kid-scan-title">
-      <div className="p-dialog animate-pop">
+    <Dialog titleId="kid-scan-title">
         <button type="button" onClick={onClose} aria-label="Close" className="p-dialog-close">
           <Icon name="close" />
         </button>
@@ -109,7 +109,6 @@ function ScannerDialog({ onClose }: { onClose: () => void }) {
             <video ref={videoRef} className="kid-scan-video" playsInline muted />
           </>
         )}
-      </div>
-    </div>
+      </Dialog>
   );
 }

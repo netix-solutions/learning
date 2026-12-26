@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Dialog } from "@/components/app/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { saveParentPhone, type PhoneState } from "@/app/actions/auth";
 
@@ -28,8 +29,7 @@ export function CollectPhoneDialog() {
   if (!open) return null;
 
   return (
-    <div className="p-scrim" role="dialog" aria-modal="true" aria-labelledby="phone-title">
-      <div className="p-dialog animate-pop">
+    <Dialog titleId="phone-title">
         <h2 id="phone-title">Add your cell number</h2>
         <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="p-dialog-close">
           <Icon name="close" />
@@ -58,7 +58,6 @@ export function CollectPhoneDialog() {
             Not now
           </button>
         </form>
-      </div>
-    </div>
+      </Dialog>
   );
 }

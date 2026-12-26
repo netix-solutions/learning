@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import {FitBox} from '@/components/app/FitBox';
 import Image from 'next/image';
 import { RecordedNarration } from '@/components/LessonNarration';
 import { HOME_NARRATION } from '@/lib/home-narration';
@@ -12,8 +13,8 @@ export function BakeryPlay({ state }: { state: TrainState }) {
   const launch = useRef<HTMLButtonElement>(null);
   const stock = bakeryStock(state);
   function close() { setOpen(false); requestAnimationFrame(() => launch.current?.focus({ preventScroll: true })); }
-  return <div data-silent-click className="mx-5 mt-5 rounded-2xl bg-rose-50 p-4 sm:mx-7">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-xl font-bold text-rose-950">Your bakery is open!</h3><p className="mt-1 text-sm text-slate-700">{stock.length ? 'Fill picture orders with treats from your shelf.' : 'Collect your first treat to play bakery.'}</p></div><button ref={launch} disabled={!stock.length} onClick={() => setOpen(true)} className="min-h-12 rounded-2xl bg-rose-800 px-5 py-3 font-bold text-white disabled:bg-rose-100 disabled:text-rose-800">Play bakery</button></div>
+  return <div data-silent-click className="world-play">
+    <div><h3>Your bakery is open!</h3><p>{stock.length ? 'Fill picture orders with treats from your shelf.' : 'Collect your first treat to play bakery.'}</p></div><button ref={launch} disabled={!stock.length} onClick={() => setOpen(true)} className="btn-pop bg-sky-700 px-5 text-white">Play bakery</button>
     {open && <BakeryDialog stock={stock} onClose={close} />}
   </div>;
 }
@@ -50,10 +51,10 @@ function BakeryDialog({ stock, onClose }: { stock: BakeryStock[]; onClose: () =>
     setServed(true); setMessage(index === orders.length - 1 ? 'Three happy orders! Thank you, baker!' : 'Just right! Your order is ready.');
     requestAnimationFrame(() => primary.current?.focus({ preventScroll: true }));
   }
-  return <dialog ref={dialog} onCancel={onClose} aria-labelledby="bakery-play-title" data-silent-click className="bakery-play-dialog m-auto w-[calc(100%_-_1rem)] max-w-xl overflow-y-auto rounded-3xl border-0 bg-white p-0 text-slate-800 shadow-2xl">
+  return <dialog ref={dialog} onCancel={onClose} aria-labelledby="bakery-play-title" data-silent-click className="app-dialog bakery-play-dialog"><FitBox hug min={0.5} className="dialog-fit">
     <div aria-hidden="true" className="bakery-play-awning h-4" />
     <header className="flex items-center justify-between gap-2 px-4 py-2"><div><h2 id="bakery-play-title" className="font-display text-2xl font-bold text-rose-950">Little bakery</h2><p className="text-sm text-slate-600">Order {index + 1} of 3</p></div><div className="flex items-center gap-2"><RecordedNarration id="bakery:play" text={HOME_NARRATION['bakery:play']} label="Hear how to play bakery" /><button onClick={onClose} aria-label="Close bakery play" className="min-h-12 rounded-full bg-white px-3 font-bold text-slate-700">Close</button></div></header>
-    <div className="px-4 pb-4">
+    <div className="bakery-play-board px-4 pb-4">
       <section aria-label="Picture order" className="rounded-lg border-2 border-dashed border-rose-200 bg-white p-2 text-center"><h3 className="text-sm font-bold text-rose-900">Please pack these treats</h3><div className="flex min-h-14 items-center justify-center gap-2">{order.map((id, slot) => <TreatPicture key={`${index}-${slot}`} id={id} label={name(id)} />)}</div></section>
       <section aria-label="Your tray" className={`mt-2 rounded-2xl border-4 p-2 ${served ? 'border-emerald-600 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}><h3 className="text-center text-sm font-bold text-amber-950">{served ? 'Packed with care!' : 'Your tray · tap a treat to put it back'}</h3><div className="mt-1 flex min-h-14 items-center justify-center gap-2">{tray.length ? tray.map((id, slot) => <button key={slot} disabled={served} onClick={() => { setTray(current => current.filter((_, i) => i !== slot)); setMessage('Treat put back. Keep matching the order.'); }} aria-label={`Put back ${name(id)} from tray position ${slot + 1}`} className="bakery-tray-treat rounded-xl bg-white shadow-sm disabled:bg-transparent"><TreatPicture id={id} /></button>) : <p className="text-sm text-amber-900">Your treats go here</p>}</div></section>
       <fieldset disabled={served} className="mt-2"><legend className="text-sm font-bold text-slate-700">Your shelf</legend><div className="mt-1 grid grid-cols-3 gap-2">{stock.map((item, stockIndex) => {
@@ -64,7 +65,7 @@ function BakeryDialog({ stock, onClose }: { stock: BakeryStock[]; onClose: () =>
       <button ref={primary} onClick={action} disabled={!tray.length && !served} className="min-h-12 w-full rounded-2xl bg-rose-800 px-4 py-3 text-lg font-bold text-white disabled:bg-rose-100 disabled:text-rose-800">{finished ? 'Play again' : served ? 'Next order' : 'Serve order'}</button>
       <p className="mt-2 text-center text-xs text-slate-600">Pretend play. Your treats and tokens stay yours.</p>
     </div>
-  </dialog>;
+ </FitBox></dialog>;
 }
 function TreatPicture({ id, label }: { id: BakeryTreatId; label?: string }) {
   return <span className="relative block h-12 w-12 shrink-0"><Image src={`/images/bakery/${id}.webp`} alt={label ?? ''} fill sizes="48px" className="object-contain" /></span>;

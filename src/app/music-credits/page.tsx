@@ -11,9 +11,8 @@ export default function MusicCredits() {
       <ul className="mt-4 space-y-3">{MUSIC.map(track=><li key={track.file}><a className="font-bold text-sky-800 underline" href={`https://incompetech.com/music/royalty-free/index.html?isrc=${track.isrc}`}>{track.title}</a> — Kevin MacLeod</li>)}</ul>
       <p className="mt-4 text-sm leading-relaxed">Adaptations: converted to AAC for smaller downloads. Playback volume is reduced; tracks may repeat or play in a sequence. No endorsement by the composer is implied.</p>
     </section>
-    <section className="mt-5 rounded-3xl bg-white p-6"><h2 className="text-2xl font-bold">Sound effects by Kenney</h2>
-      <p className="mt-3"><a href="https://kenney.nl/assets/interface-sounds" className="font-bold text-sky-800 underline">Interface Sounds</a> and <a href="https://kenney.nl/assets/music-jingles" className="font-bold text-sky-800 underline">Music Jingles</a> by Kenney / Kenney Vleugels, provided under <a href="https://creativecommons.org/publicdomain/zero/1.0/" className="font-bold underline">CC0 1.0</a>.</p>
-      <p className="mt-3 text-sm">Converted to mono WAV. Playback volume and the pitch of some cues are adjusted.</p>
+    <section className="mt-5 rounded-3xl bg-white p-6"><h2 className="text-2xl font-bold">Sound effects</h2>
+      <p className="mt-3">The taps, chimes and cheers are SunSharp originals.</p>
     </section>
   </main>;
 }

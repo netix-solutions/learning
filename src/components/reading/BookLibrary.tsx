@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import {GridPager} from '@/components/app/GridPager';
 import {WORLD_NAMES,readingTime,type BookCard,type ReadingProgress} from '@/lib/books/types';
 import type {Grade} from '@/lib/types';
 import {Icon} from '@/components/ui/Icon';
@@ -15,20 +16,23 @@ export function BookLibrary({books,grade,progress,preview=false}:{books:BookCard
  const featured=recent||books.find(b=>b.grade===level&&b.world==='forest')!;
  const href=(book:BookCard)=>preview?`/book-preview?grade=${book.grade}&book=${book.id}`:`/reading/${book.id}`;
  const total=progress.reduce((sum,p)=>sum+p.active_ms,0);
- return <div className="reading-library">
-  <div className="reading-library-top"><Link href="/home"><Icon name="left" size={20}/>Home</Link><Link href="/practice/reading">Quick reading quiz<Icon name="right" size={20}/></Link></div>
-  <section className="reading-invitation">
-   <div className="reading-invitation-copy"><h1>A little book.<br/>A whole new world.</h1><p>Meet curious friends, follow surprising clues, and find your next favorite story.</p><Link className="reading-primary" href={href(featured)}>{recent?'Keep reading':'Open a book'}<Icon name="right"/></Link>{recent&&<p className="reading-continue">Continue <strong>{recent.title}</strong></p>}</div>
-   <Link href={href(featured)} className="reading-featured" aria-label={`Read ${featured.title}`}><Image src={`/images/books/stories/${featured.id}.webp`} alt={`Illustration for ${featured.title}`} fill sizes="(max-width: 700px) 90vw, 800px" loading="eager"/><span>{featured.title}</span></Link>
-  </section>
-  <section aria-labelledby="bookshelf-heading">
-   <div className="reading-shelf-heading"><h2 id="bookshelf-heading">What will you discover?</h2>{total>0&&<p>{readingTime(total)} book time · {progress.filter(p=>p.completed_at).length} books finished</p>}</div>
-   <div className="reading-filters"><label>Reading level<select value={level} onChange={e=>setLevel(e.target.value as Grade)}>{levels.map(g=><option key={g} value={g}>{g==='PK'?'Pre-K':g==='K'?'Kindergarten':`Grade ${g}`}{g===grade?' · Your level':''}</option>)}</select></label><label>Find a story<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Try trains, mystery, or a title"/></label><label>Collection<select value={world} onChange={e=>setWorld(e.target.value)}><option value="all">All collections</option>{Object.entries(WORLD_NAMES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label></div>
-   <p className="reading-level-note">{level==='PK'||level==='K'?'Read together, point to the pictures, and listen when you need help.':'Choose a story that feels comfortable. You can try another level anytime.'} <span aria-live="polite">{available.length} books to explore.</span></p>
-   <div className="reading-shelf">{available.map(book=>{const saved=byBook.get(book.id);return <article key={book.id} className={`reading-book reading-world-${book.world}`}><Link href={href(book)}><div className="reading-cover"><Image src={`/images/books/stories/${book.id}.webp`} alt="" fill sizes="(max-width: 550px) 90vw, (max-width: 900px) 60vw, 500px"/>{saved?.completed_at&&<span className="reading-finished"><Icon name="check" size={18}/>Read it!</span>}</div><div className="reading-book-info"><h3>{book.title}</h3><span>{WORLD_NAMES[book.world]} · {book.genre} · {book.pageCount} pages</span><strong>{saved&&!saved.completed_at?`Continue on page ${saved.page+1}`:'Read this book'}<Icon name="right" size={20}/></strong></div></Link></article>;})}</div>
-   {!available.length&&<div className="reading-empty"><h3>No stories match just yet.</h3><button onClick={()=>{setQuery('');setWorld('all');}}>Show all books at this level</button></div>}
-  </section>
-  <p className="reading-library-foot">A story to read. A moment to think. A new favorite to find.</p>
-  {preview&&<p className="reading-preview-note">Preview library · Reading activity here stays on this device.</p>}
- </div>;
+ return <main className="app-screen kid-page reading-library">
+  <Link href={href(featured)} className="reading-featured">
+   <Image src={`/images/books/stories/${featured.id}.webp`} alt="" fill sizes="(max-width: 700px) 100vw, 1100px" loading="eager"/>
+   <span className="reading-featured-copy"><span>{recent?'Keep reading':'A book to start with'}</span><strong>{featured.title}</strong></span>
+   <span className="reading-primary">{recent?'Continue':'Open'}<Icon name="right" size={20}/></span>
+  </Link>
+  <div className="reading-bar">
+   <h1>Your bookshelf{total>0&&<span>{readingTime(total)} book time · {progress.filter(p=>p.completed_at).length} finished</span>}</h1>
+   <div className="reading-filters">
+    <select aria-label="Reading level" value={level} onChange={e=>setLevel(e.target.value as Grade)}>{levels.map(g=><option key={g} value={g}>{g==='PK'?'Pre-K':g==='K'?'Kindergarten':`Grade ${g}`}{g===grade?' · You':''}</option>)}</select>
+    <select aria-label="Collection" value={world} onChange={e=>setWorld(e.target.value)}><option value="all">All stories</option>{Object.entries(WORLD_NAMES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select>
+    <input aria-label="Find a story" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a story"/>
+    <Link href="/practice/reading">Quick quiz</Link>
+   </div>
+  </div>
+  <p className="sr-only" aria-live="polite">{available.length} books to explore.</p>
+  {available.length?<GridPager className="reading-shelf" label="Books" minWidth={148} minHeight={150} maxHeight={380} aspect={0.82} maxCols={6} gap={12} resetKey={`${level}:${world}:${query}`} items={available.map(book=>{const saved=byBook.get(book.id);return {key:book.id,node:<Link className="reading-book" href={href(book)}><div className="reading-cover"><Image src={`/images/books/stories/${book.id}.webp`} alt="" fill sizes="(max-width: 550px) 50vw, 340px"/>{saved?.completed_at?<span className="reading-finished"><Icon name="check" size={18}/>Read it!</span>:saved&&<span className="reading-finished">Page {saved.page+1}</span>}</div><h2>{book.title}</h2><p>{WORLD_NAMES[book.world]} · {book.pageCount} pages</p></Link>};})}/>
+  :<div className="reading-empty"><h2>No stories match just yet.</h2><button onClick={()=>{setQuery('');setWorld('all');}}>Show all books at this level</button></div>}
+ </main>;
 }

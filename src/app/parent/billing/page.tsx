@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { PagedFlow } from "@/components/app/PagedFlow";
+import { LegalLinks } from "@/components/LegalLinks";
 import { ParentHeader } from "@/components/ParentHeader";
 import { BillingButtons } from "@/components/billing/BillingButtons";
 import { SubscriptionActions } from "@/components/billing/SubscriptionActions";
@@ -48,10 +50,10 @@ export default async function BillingPage() {
   return (
     <>
       <ParentHeader current="billing" />
-      <main className="wrap parent-page">
-        <h1>Plan &amp; billing</h1>
+      <main className="app-screen wrap parent-page">
+        <div className="parent-top"><h1>Plan &amp; billing</h1></div>
 
-        <div className="billing-grid">
+        <PagedFlow label="Plan and billing">
           {/* Always shown so parents know what it costs. */}
           <section className="plan-card">
             <h2>SunSharp Family</h2>
@@ -114,7 +116,6 @@ export default async function BillingPage() {
             </div>
           </section>
 
-          <div>
             {/* Redeem a coupon — hidden once a comp is already in effect. */}
             {ent.billingEnabled && ent.reason !== "grandfathered" && ent.reason !== "coupon" && (
               <RedeemCoupon />
@@ -135,9 +136,9 @@ export default async function BillingPage() {
                 Billing is managed securely by Stripe. Payment lives on your parent
                 account only.
               </p>
+              <LegalLinks />
             </section>
-          </div>
-        </div>
+        </PagedFlow>
       </main>
     </>
   );

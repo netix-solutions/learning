@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
+import { ReportTabs } from "@/components/parent/ReportTabs";
 import { ParentHeader } from "@/components/ParentHeader";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/ui/Icon";
@@ -96,13 +97,11 @@ export default async function ChildDetail({
   return (
     <>
       <ParentHeader current="family" />
-      <main className="wrap parent-page">
-        <Link href="/parent" className="back-link">
-          <Icon name="left" />
-          All kids
-        </Link>
-
+      <main className="app-screen wrap parent-page">
         <section className="report-hero">
+          <Link href="/parent" className="back-link" aria-label="Back to all kids">
+            <Icon name="left" />
+          </Link>
           <div className="report-hero-face">
             <Avatar id={s.profile.avatar} className="h-full w-full" />
           </div>
@@ -111,55 +110,72 @@ export default async function ChildDetail({
             <p>{gradeLabel(s.profile.grade)}</p>
           </div>
           <dl className="p-stats">
-            <Stat label="All questions" value={s.totals.attempts} />
+            <Stat label="Questions" value={s.totals.attempts} />
             <Stat label="Correct" value={s.totals.correct} />
-            <Stat label="All-time accuracy" value={`${s.totals.accuracy}%`} />
+            <Stat label="Accuracy" value={`${s.totals.accuracy}%`} />
           </dl>
         </section>
-        <p className="report-note">Practice earns tokens for your child’s reward worlds. Rewards recognize participation; independent practice evidence shows how skills are developing.</p>
 
-        <div className="report-grid">
-          <div className="report-main">
-            <ParentPracticePlan subjects={skillsBySubject} grade={grade} />
-            <ParentPracticeTrends data={trendsError ? null : trends as PracticeTrends | null} subjects={s.subjects} />
-            <PracticeEvidence subjects={skillsBySubject} />
-            <GradeStandards
-              grade={s.profile.grade}
-              childName={s.profile.display_name}
-              subjects={subjectStandings}
-            />
-          </div>
-
-          <div className="report-side">
-            <GoalForm
-              childId={id}
-              childName={s.profile.display_name}
-              initialDays={goalRow?.days_per_week ?? DEFAULT_DAYS_PER_WEEK}
-              initialMinutes={goalRow?.minutes_per_day ?? DEFAULT_MINUTES_PER_DAY}
-            />
-            <LessonProgress studentId={id} />
-            <ReadingSummary studentId={id} />
-            <section className="panel">
-              <h2>Recent activity</h2>
-              {s.recent.length === 0 ? (
-                <p className="panel-lede">Nothing yet today.</p>
-              ) : (
-                <ul className="side-list">
-                  {s.recent.map((r, i) => (
-                    <li key={i} className="recent-row" data-subject={r.subject_id}>
-                      <SubjectArt subject={r.subject_id} />
-                      <div>
-                        <strong>{nameFor.get(r.subject_id) ?? "Practice"}</strong>
-                        <p>{r.is_correct ? "Answered correctly" : "Practiced"}</p>
-                      </div>
-                      {r.is_correct && <Icon name="check" className="recent-mark" />}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
-        </div>
+        <ReportTabs
+          parts={[
+            {
+              id: "plan",
+              label: "Plan",
+              content: (
+                <>
+                  <ParentPracticePlan subjects={skillsBySubject} grade={grade} />
+                  <GoalForm
+                    childId={id}
+                    childName={s.profile.display_name}
+                    initialDays={goalRow?.days_per_week ?? DEFAULT_DAYS_PER_WEEK}
+                    initialMinutes={goalRow?.minutes_per_day ?? DEFAULT_MINUTES_PER_DAY}
+                  />
+                  <p className="report-note">Practice earns tokens for your child’s reward worlds. Rewards recognize participation; independent practice evidence shows how skills are developing.</p>
+                </>
+              ),
+            },
+            {
+              id: "trends",
+              label: "Trends",
+              content: <ParentPracticeTrends data={trendsError ? null : trends as PracticeTrends | null} subjects={s.subjects} />,
+            },
+            { id: "skills", label: "Skills", content: <PracticeEvidence subjects={skillsBySubject} /> },
+            {
+              id: "grade",
+              label: "Grade",
+              content: <GradeStandards grade={s.profile.grade} childName={s.profile.display_name} subjects={subjectStandings} />,
+            },
+            {
+              id: "activity",
+              label: "Activity",
+              content: (
+                <>
+                  <LessonProgress studentId={id} />
+                  <ReadingSummary studentId={id} />
+                  <section className="panel">
+                    <h2>Recent activity</h2>
+                    {s.recent.length === 0 ? (
+                      <p className="panel-lede">Nothing yet today.</p>
+                    ) : (
+                      <ul className="side-list">
+                        {s.recent.map((r, i) => (
+                          <li key={i} className="recent-row" data-subject={r.subject_id}>
+                            <SubjectArt subject={r.subject_id} />
+                            <div>
+                              <strong>{nameFor.get(r.subject_id) ?? "Practice"}</strong>
+                              <p>{r.is_correct ? "Answered correctly" : "Practiced"}</p>
+                            </div>
+                            {r.is_correct && <Icon name="check" className="recent-mark" />}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                </>
+              ),
+            },
+          ]}
+        />
       </main>
     </>
   );

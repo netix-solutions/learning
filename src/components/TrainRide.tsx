@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {FitBox} from '@/components/app/FitBox';
 import Image from 'next/image';
 import {TrainArt} from '@/components/TrainArt';
 import {RecordedNarration} from '@/components/LessonNarration';
@@ -15,8 +16,8 @@ function reducedSnapshot(){return window.matchMedia(motionQuery).matches;}
 export function TrainRide({state}:{state:TrainState}) {
  const [open,setOpen]=useState(false);const launch=useRef<HTMLButtonElement>(null);
  function close(){setOpen(false);requestAnimationFrame(()=>launch.current?.focus({preventScroll:true}));}
- return <div data-silent-click className="mx-5 mt-5 rounded-2xl bg-sky-50 p-4 sm:mx-7">
-  <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-xl font-bold text-sky-950">Your train. Your adventure.</h3><p className="mt-1 text-sm text-slate-700">Pick a station and take your collection for a ride.</p></div><button ref={launch} onClick={()=>setOpen(true)} className="min-h-12 rounded-2xl bg-sky-800 px-5 py-3 font-bold text-white">Take a ride</button></div>
+ return <div data-silent-click className="world-play">
+  <div><h3>Your train. Your adventure.</h3><p>Pick a station and take your collection for a ride.</p></div><button ref={launch} onClick={()=>setOpen(true)} className="btn-pop bg-sky-700 px-5 text-white">Take a ride</button>
   {open&&<RideDialog state={state} onClose={close}/>}
  </div>;
 }
@@ -47,7 +48,7 @@ function RideDialog({state,onClose}:{state:TrainState;onClose:()=>void}) {
   setPhase('riding');
  }
  const message=phase==='arrived'?`Hello, ${station.arrival}!`:phase==='riding'?`On our way to ${station.name}!`:phase==='paused'?'Taking a little break.':`Next stop: ${station.arrival}`;
- return <dialog ref={dialog} onCancel={onClose} aria-labelledby="train-ride-title" data-silent-click className="train-ride-dialog m-auto w-[calc(100%_-_1rem)] max-w-3xl overflow-y-auto rounded-3xl border-0 bg-white p-0 text-slate-800 shadow-2xl">
+ return <dialog ref={dialog} onCancel={onClose} aria-labelledby="train-ride-title" data-silent-click className="app-dialog train-ride-dialog"><FitBox hug min={0.5} className="dialog-fit" innerClassName="train-ride-inner">
   <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6"><h2 id="train-ride-title" className="font-display text-2xl font-bold">Take a ride</h2><button onClick={onClose} aria-label="Close train ride" className="min-h-12 min-w-12 rounded-full bg-slate-100 px-4 font-bold text-slate-700">Close</button></header>
   <div className="train-ride-scene relative isolate overflow-hidden" data-phase={phase} data-still={reduced} style={{backgroundColor:station.sky}}>
    <Image src="/images/dinosaurs/railway.webp" alt="" fill sizes="768px" className="train-ride-landscape object-cover" style={{animationPlayState:phase==='riding'&&!reduced?'running':'paused'}}/>
@@ -58,7 +59,7 @@ function RideDialog({state,onClose}:{state:TrainState;onClose:()=>void}) {
     {vehicles.map(v=><div key={v.id} className="w-36 shrink-0 sm:w-48" role="img" aria-label={v.name}><TrainArt kind={v.kind}/></div>)}
    </div>
   </div>
-  <div className="px-4 pb-4 sm:px-6 sm:pb-6">
+  <div className="train-ride-controls">
    <p role="status" className="mt-3 text-center text-lg font-bold text-sky-950">{message}</p>
    <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-sky-100"><div className="h-full rounded-full bg-sky-700" style={{width:`${elapsed/RIDE_DURATION*100}%`}}/></div>
    <fieldset disabled={phase==='riding'||phase==='paused'} className="mt-3"><legend className="text-sm font-bold text-slate-700">Choose a station</legend><div className="mt-2 grid grid-cols-3 gap-2">{RIDE_STATIONS.map((s,index)=><button key={s.id} onClick={()=>reset(s.id)} aria-pressed={stationId===s.id} className={`flex min-h-14 flex-col items-center justify-center rounded-xl border-2 px-1 py-2 text-sm font-bold disabled:opacity-60 ${stationId===s.id?'border-sky-800 bg-sky-50 text-sky-950':'border-slate-200 bg-white text-slate-700'}`}><StationIcon index={index}/>{s.name}</button>)}</div></fieldset>
@@ -66,6 +67,6 @@ function RideDialog({state,onClose}:{state:TrainState;onClose:()=>void}) {
    <label className="mt-1 flex min-h-11 cursor-pointer items-center justify-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={reduced} disabled={systemReduced} onChange={e=>setStillPictures(e.target.checked)} className="h-4 w-4 accent-sky-800"/>Still pictures{systemReduced?" (device setting)":""}</label>
    <p className="text-center text-xs leading-relaxed text-slate-600">{reduced?'Still-picture mode. Tap Go, then Arrive at station.':'Free play with your own train. No tokens needed.'}</p>
   </div>
- </dialog>;
+ </FitBox></dialog>;
 }
 function StationIcon({index}:{index:number}) {return <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{index===0?<><path d="M12 21v-9M12 17c-5 0-7-3-7-5 4 0 7 1 7 5M12 14c5 0 7-3 7-5-4 0-7 1-7 5"/><circle cx="12" cy="5" r="3"/></>:index===1?<><path d="m2 20 8-15 7 15H2Zm12-5 4-7 5 12h-6M7 11l3 2 3-2"/></>:<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6Z"/>}</svg>;}

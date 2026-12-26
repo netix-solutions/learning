@@ -9,7 +9,7 @@ export function KidLoginForm() {
   const [state, action, pending] = useActionState(signInChild, initial);
 
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} className="auth-form">
       <div>
         <label htmlFor="kid-username" className="mb-1.5 block">
           Your username

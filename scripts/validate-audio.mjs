@@ -7,7 +7,10 @@ const compile = file => ts.transpileModule(fs.readFileSync(file,'utf8'), {compil
 function module(file, require, globals={}) { const exports={};vm.runInNewContext(compile(file),{exports,require,console,...globals});return exports; }
 const assets=JSON.parse(fs.readFileSync('public/audio/licenses/asset-manifest.json'));
 for(const asset of assets){const bytes=fs.readFileSync('public'+asset.file);assert.equal(createHash('sha256').update(bytes).digest('hex'),asset.sha256);assert(bytes.length>1000);if(asset.duration)assert(asset.duration<2,'Interaction cues must stay brief');}
-assert.equal(assets.length,14);
+assert.equal(assets.length,20);
+const cues=fs.readdirSync('public/sounds').map(name=>`/sounds/${name}`).sort();
+assert.deepEqual(assets.map(a=>a.file).filter(f=>f.startsWith('/sounds/')).sort(),cues,'Every cue is listed');
+for(const cue of cues)assert(fs.readFileSync('src/lib/sound.ts','utf8').includes(cue),`${cue} is used`);
 const routes=module('src/lib/student-routes.ts',()=>{});
 const music=module('src/lib/music.ts',name=>{assert.equal(name,'@/lib/student-routes');return routes;});
 for(const path of ['/','/parent','/login','/music-credits'])assert.equal(music.musicFor(path,'bakery').length,0);
@@ -53,4 +56,4 @@ doc.hidden=true;doc.emit('visibilitychange');assert(audio.paused);doc.hidden=fal
 path='/practice/daily';render();assert.equal(audio.src,'/music/bassa-island.m4a');assert.equal(gains.at(-1).gain.value,.055);
 path='/parent';render();assert(audio.paused);win.emit('keydown');await settle();assert(audio.paused,'Parent pages remain quiet');
 for(const effect of effects)effect?.cleanup?.();assert.equal(speechListeners.size,0);
-console.log('Audio: 14 licensed assets, first-play decoding, mute, retries, debounce, theme routing, rotation, narration ducking, quiet practice and lifecycle cleanup passed.');
+console.log('Audio: 20 licensed assets, first-play decoding, mute, retries, debounce, theme routing, rotation, narration ducking, quiet practice and lifecycle cleanup passed.');

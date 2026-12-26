@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
 import { signUpParent, type FormState } from "@/app/actions/auth";
 
 const initial: FormState = { error: null };
@@ -12,7 +11,7 @@ export function ParentSignupForm() {
   const [state, action, pending] = useActionState(signUpParent, initial);
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="auth-form auth-form-wide">
       <div>
         <label className="mb-1.5 block">Your name</label>
         <input
@@ -46,8 +45,8 @@ export function ParentSignupForm() {
           className={inputClass}
           required
         />
-        <p className="mt-1 text-sm text-slate-600">
-          So we can reach you about your account and help fast if you call support.
+        <p className="auth-hint mt-1 text-sm text-slate-600">
+          For your account, and faster help if you call.
         </p>
       </div>
       <div>
@@ -76,13 +75,6 @@ export function ParentSignupForm() {
       >
         {pending ? "Creating…" : "Create my family account"}
       </button>
-
-      <p className="text-center text-slate-600">
-        Already have an account?{" "}
-        <Link href="/login" className="font-bold text-[var(--brand-blue)] underline">
-          Log in
-        </Link>
-      </p>
     </form>
   );
 }

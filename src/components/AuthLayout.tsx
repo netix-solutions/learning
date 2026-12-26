@@ -1,20 +1,23 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/BrandLogo';
+import { FitBox } from '@/components/app/FitBox';
+import { LegalLinks } from '@/components/LegalLinks';
 import { Icon } from '@/components/ui/Icon';
 import { Sun } from '@/components/ui/Art';
 
 export function AuthLayout({ title, intro, formTitle, formHint, children, switchHref, switchLabel, tone = 'parent' }: { title: string; intro: string; formTitle: string; formHint?: string; children: ReactNode; switchHref?: string; switchLabel?: string; tone?: 'kid' | 'parent' }) {
-  return <main className="auth-page" data-tone={tone}>
+  return <main className="app-screen auth-page" data-tone={tone}>
     <section className="auth-intro">
       <BrandLogo />
       <h1 className="headline">{title}</h1>
       <p>{intro}</p>
       <Sun className="auth-art" />
     </section>
-    <div className="auth-side">
+    <FitBox className="auth-side" innerClassName="auth-side-inner" min={0.55} max={1.1}>
       <section className="auth-form-panel"><h2>{formTitle}</h2>{formHint && <p>{formHint}</p>}{children}</section>
       {switchHref && <Link className="auth-switch" href={switchHref}>{switchLabel}<Icon name="right" size={20} /></Link>}
-    </div>
+      <LegalLinks />
+    </FitBox>
   </main>;
 }
