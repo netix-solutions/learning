@@ -1,7 +1,7 @@
 import { SITE_URL } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Bagel_Fat_One, Lexend } from "next/font/google";
+import { Lexend } from "next/font/google";
 import "./globals.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { SpeechNotice } from "@/components/SpeechNotice";
@@ -12,10 +12,8 @@ import { ClickSound } from "@/components/ClickSound";
 import { BackgroundMusic } from "@/components/BackgroundMusic";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 
-// Lexend was drawn to make reading easier, so it carries every question and answer.
+// Lexend was drawn to make reading easier, so it carries everything, titles included.
 const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"] });
-// Big moments only: page titles and the wordmark.
-const bagel = Bagel_Fat_One({ variable: "--font-bagel", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -60,7 +58,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Let content flow under the notch/home indicator; we add safe-area padding in CSS.
   viewportFit: "cover",
-  themeColor: "#ffc91f",
+  themeColor: "#5cd3ff",
 };
 
 export default function RootLayout({
@@ -71,7 +69,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${lexend.variable} ${bagel.variable} h-full antialiased`}
+      className={`${lexend.variable} h-full antialiased`}
     >
       <body className="flex min-h-screen flex-col">
         <a href="#main-content" className="skip-link">Skip to content</a>

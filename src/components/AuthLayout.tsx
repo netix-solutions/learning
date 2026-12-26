@@ -10,7 +10,7 @@ export function AuthLayout({ title, intro, formTitle, formHint, children, switch
       <BrandLogo />
       <h1 className="headline">{title}</h1>
       <p>{intro}</p>
-      <Sun className="auth-art" body={tone === 'kid' ? '#ffe27d' : undefined} />
+      <Sun className="auth-art" />
     </section>
     <div className="auth-side">
       <section className="auth-form-panel"><h2>{formTitle}</h2>{formHint && <p>{formHint}</p>}{children}</section>

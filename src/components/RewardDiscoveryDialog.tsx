@@ -4,9 +4,9 @@ import Image from 'next/image';
 import type { RewardDiscovery } from '@/lib/reward-discovery';
 
 const THEMES = {
-  train: { color: '#8ec5ff', action: 'All aboard!' },
-  dinosaurs: { color: '#7fe0a7', action: 'A new adventure!' },
-  bakery: { color: '#ff9fb8', action: 'Fresh for your shelf!' },
+  train: { color: '#5cd3ff', action: 'All aboard!' },
+  dinosaurs: { color: '#66e3a4', action: 'A new adventure!' },
+  bakery: { color: '#ff9cc2', action: 'Fresh for your shelf!' },
 };
 export function RewardDiscoveryDialog({ discovery, onClose, onVisit }: { discovery: RewardDiscovery; onClose: () => void; onVisit: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -27,7 +27,7 @@ export function RewardDiscoveryDialog({ discovery, onClose, onVisit }: { discove
       <p id="reward-discovery-description" className="mt-2 text-slate-600">It’s in your collection. You have <strong>{discovery.balance} tokens</strong> left.</p>
       <p className="mt-4 text-sm font-bold text-slate-700">{discovery.unique} of {discovery.total} {discovery.collectionLabel} in your collection</p>
       <div aria-hidden="true" className="mt-2 h-3.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${discovery.total ? discovery.unique / discovery.total * 100 : 0}%`, backgroundColor: theme.color }} /></div>
-      <button autoFocus onClick={onVisit} className="mt-5 min-h-14 w-full rounded-2xl bg-[var(--ink)] px-4 py-3 text-lg font-bold text-white">{discovery.destination}</button>
+      <button autoFocus onClick={onVisit} className="mt-5 min-h-14 w-full rounded-2xl bg-[var(--action)] px-4 py-3 text-lg font-bold text-white">{discovery.destination}</button>
       <button onClick={onClose} className="mt-2 min-h-12 w-full rounded-2xl px-4 py-3 font-bold text-slate-600 hover:bg-slate-50">Keep shopping</button>
     </div>
   </dialog>;

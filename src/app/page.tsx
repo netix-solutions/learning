@@ -56,7 +56,7 @@ export default async function Home() {
             <p className="offer">{offer}</p>
           </div>
           <div className="hero-stage" id="try-practice">
-            <Sun className="hero-sun" body="#ffe27d" />
+            <Sun className="hero-sun" />
             <PracticeSample />
           </div>
         </div>
@@ -111,7 +111,7 @@ export default async function Home() {
         <p className="band-lede">Make space for learning, imagination, and a world they’re proud to build.</p>
         <Link href="/signup" className="cta">{cta}<Icon name="right" size={24} /></Link>
         <p className="offer">{offer}</p>
-      </div><Sun className="sunrise-sun" rayColor="#ff7a2e" spin /></section>
+      </div><Sun className="sunrise-sun" spin /></section>
     </main>
   </>;
 }

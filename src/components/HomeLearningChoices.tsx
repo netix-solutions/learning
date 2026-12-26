@@ -35,7 +35,7 @@ export function HomeLearningChoices({ grade, subjects }: { grade: Grade | null; 
         <p>{experience.quizHint} {experience.roundSize} questions, at your own pace.</p>
         <span className="practice-hero-cta">Let’s practice <Icon name="right" size={24} /></span>
       </Link>
-      <Sun className="practice-hero-art" body="#ffe27d" spin />
+      <Sun className="practice-hero-art" spin />
       <div className="practice-hero-voice"><Voice name="practice" /></div>
     </div>
     <div className="section-heading"><h2>Pick a subject</h2><RecordedNarration id="home:guide" text={HOME_NARRATION['home:guide']} label="Hear how to use this page" /></div>

@@ -11,15 +11,15 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const SUBJECTS = [
-  { name: "Math", color: "#8ec5ff" },
-  { name: "Reading", color: "#ff9fb8" },
-  { name: "Science", color: "#7fe0a7" },
+  { name: "Math", color: "#b3a6ff" },
+  { name: "Reading", color: "#ff9cc2" },
+  { name: "Science", color: "#66e3a4" },
 ];
 
 export default async function Image() {
   const fonts = join(process.cwd(), "src/app/_og-assets");
-  const [bagel, lexend] = await Promise.all([
-    readFile(join(fonts, "bagel-fat-one.ttf")),
+  const [bold, semibold] = await Promise.all([
+    readFile(join(fonts, "lexend-700.ttf")),
     readFile(join(fonts, "lexend-600.ttf")),
   ]);
 
@@ -33,13 +33,13 @@ export default async function Image() {
           alignItems: "center",
           gap: 56,
           padding: "0 72px",
-          background: "#ffc91f",
+          background: "#5cd3ff",
           color: "#17164a",
           fontFamily: "Lexend",
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-          <div style={{ display: "flex", fontFamily: "Bagel", fontSize: 142, lineHeight: 1 }}>
+          <div style={{ display: "flex", fontWeight: 700, fontSize: 128, lineHeight: 1, letterSpacing: -5 }}>
             SunSharp
           </div>
           <div style={{ display: "flex", flexDirection: "column", marginTop: 26, fontSize: 46, lineHeight: 1.2 }}>
@@ -65,8 +65,8 @@ export default async function Image() {
     {
       ...size,
       fonts: [
-        { name: "Bagel", data: bagel, style: "normal", weight: 400 },
-        { name: "Lexend", data: lexend, style: "normal", weight: 600 },
+        { name: "Lexend", data: bold, style: "normal", weight: 700 },
+        { name: "Lexend", data: semibold, style: "normal", weight: 600 },
       ],
     },
   );

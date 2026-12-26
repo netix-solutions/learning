@@ -40,7 +40,7 @@ export default function AboutPage() {
               grade, without it ever feeling like homework.
             </p>
           </div>
-          <Sun className="page-hero-sun" body="#ffe27d" />
+          <Sun className="page-hero-sun" />
         </section>
 
         <section className="band band-white">
@@ -116,7 +116,7 @@ export default function AboutPage() {
               <Icon name="right" size={24} />
             </Link>
           </div>
-          <Sun className="sunrise-sun" rayColor="#ff7a2e" spin />
+          <Sun className="sunrise-sun" spin />
         </section>
       </main>
     </>
