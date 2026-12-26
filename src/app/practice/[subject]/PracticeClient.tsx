@@ -42,6 +42,9 @@ const CHEERS = ["Nice!", "Boom!", "You got it!", "Sharp!", "Yes!"];
 export type PracticePreview = {question: PracticeQuestion; result: AttemptResult}[];
 
 
+/** Two answers fit side by side on a phone only when no word would have to break. */
+const fitsHalfRow = (choice: string) => choice.length <= 24 && choice.split(/\s+/).every(word => word.length <= 6);
+
 export function PracticeClient({
   subject,
   grade,
@@ -509,7 +512,7 @@ export function PracticeClient({
           <QuestionInteraction key={current.id} question={current} result={result} submitting={submitting||unsavedAnswer!==null} onSubmit={submit} onSupport={() => { supportUsed.current = true; }} />
 
           {(!current.kind || current.kind === "mcq") && (
-          <div className={`quiz-choices mt-6 grid gap-3 ${isPreK||current.choices.every(c=>c.length<=24) ? "grid-cols-2" : "sm:grid-cols-2"}`}>
+          <div className={`quiz-choices mt-6 grid gap-3 ${isPreK||current.choices.every(fitsHalfRow) ? "grid-cols-2" : "sm:grid-cols-2"}`}>
             {current.choices.map((choice, i) => {
               // Once graded, keep the learner's choice and the correct answer.
               // Distractors have served their purpose; repeating them crowds

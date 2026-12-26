@@ -74,8 +74,8 @@ function Rescue({ question, problem, result, submitting, onSubmit, onSupport }: 
     <div className="number-line-scene">
       <div className="number-line-mission"><strong>Number Line Rescue</strong><span>Start {problem.start} · Goal {problem.target}</span></div>
       <svg className="number-line-map" viewBox="0 0 600 230" role="img" aria-label={`Number line from ${problem.min} to ${problem.max}. Start ${problem.start}, goal ${problem.target}. Your spaceship is at ${position}.`}>
-        <path d="M0 145Q90 65 180 138T360 132T600 120V230H0Z" fill="#bccfff"/>
-        <path d="M0 175Q120 110 240 163T460 157T600 168V230H0Z" fill="#8eafff"/>
+        <path d="M-900 145H0Q90 65 180 138T360 132T600 120H1500V230H-900Z" fill="#bccfff"/>
+        <path d="M-900 175H0Q120 110 240 163T460 157T600 168H1500V230H-900Z" fill="#8eafff"/>
         <circle cx="54" cy="40" r="22" fill="#ffc91f"/><path d="m480 28 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#ffffff"/>
         <line x1="44" x2="556" y1="180" y2="180" stroke="#17164a" strokeWidth="3"/>
         {Array.from({ length: problem.max + 1 }, (_, n) => {
