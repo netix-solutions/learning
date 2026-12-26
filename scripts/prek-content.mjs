@@ -67,7 +67,7 @@ export const PREK_QUESTIONS = [
   { subject: "science", grade: "PK", skill: "PK.animals", prompt: "Which one is a cat?", choices: ["🐱", "🐶", "🐭", "🐰"], answer: "🐱", explanation: "That's the cat! 🐱" },
   // PK.weather
   { subject: "science", grade: "PK", skill: "PK.weather", prompt: "Which one is the sun?", choices: ["☀️", "🌧️", "❄️", "🌈"], answer: "☀️", explanation: "That's the bright sun! ☀️" },
-  { subject: "science", grade: "PK", skill: "PK.weather", prompt: "What do we see when it rains?", choices: ["🌧️", "☀️", "⭐", "🌈"], answer: "🌧️", explanation: "Rain falls from the clouds! 🌧️" },
+  { subject: "science", grade: "PK", skill: "PK.weather", prompt: "What do we see when it rains?", choices: ["🌧️", "☀️", "⭐", "🌙"], answer: "🌧️", explanation: "Rain falls from the clouds! 🌧️" },
   { subject: "science", grade: "PK", skill: "PK.weather", prompt: "Which one is snow?", choices: ["❄️", "☀️", "🌧️", "🌈"], answer: "❄️", explanation: "Snow is cold and white! ❄️" },
   { subject: "science", grade: "PK", skill: "PK.weather", prompt: "Which one is a rainbow?", choices: ["🌈", "☀️", "❄️", "🌧️"], answer: "🌈", explanation: "A rainbow has lots of colors! 🌈" },
   { subject: "science", grade: "PK", skill: "PK.weather", prompt: "What do we see in the sky at night?", choices: ["🌙", "☀️", "🌈", "🌧️"], answer: "🌙", explanation: "We see the moon at night! 🌙" },

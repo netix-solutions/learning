@@ -9,7 +9,7 @@ export const HISTORY = [
   // ===== KINDERGARTEN ===== (light — past vs. present, time words)
   // hist.K.time
   { grade: "K", skill: "hist.K.time", prompt: "Which word means a time that already happened?", choices: ["Yesterday", "Tomorrow", "Later", "Soon"], answer: "Yesterday", explanation: "Yesterday is in the past — it already happened." },
-  { grade: "K", skill: "hist.K.time", prompt: "When you were a baby was in the ___.", choices: ["past", "future", "tomorrow", "next year"], answer: "past", explanation: "Being a baby happened before now, in the past." },
+  { grade: "K", skill: "hist.K.time", prompt: "You were a baby in the ___.", choices: ["past", "future", "tomorrow", "next year"], answer: "past", explanation: "Being a baby happened before now, in the past." },
   { grade: "K", skill: "hist.K.time", prompt: "Which comes AFTER today?", choices: ["Tomorrow", "Yesterday", "Last week", "Long ago"], answer: "Tomorrow", explanation: "Tomorrow is the day after today." },
   // hist.K.pastpresent
   { grade: "K", skill: "hist.K.pastpresent", prompt: "Long ago, people traveled in wagons pulled by horses. Today we often travel in ___.", choices: ["cars", "wagons", "dinosaurs", "rockets to school"], answer: "cars", explanation: "Today most people travel by car instead of horse and wagon." },
@@ -79,7 +79,7 @@ export const HISTORY = [
   { grade: "5", skill: "hist.5.civilwar", prompt: "The Emancipation Proclamation, issued by Lincoln, declared freedom for ___.", choices: ["enslaved people", "all soldiers", "all farmers", "the colonies"], answer: "enslaved people", explanation: "The Emancipation Proclamation declared that enslaved people would be free." },
   // hist.5.expansion
   { grade: "5", skill: "hist.5.expansion", prompt: "Pioneers traveling west long ago often journeyed in covered ___.", choices: ["wagons", "airplanes", "subways", "submarines"], answer: "wagons", explanation: "Pioneers crossed the country in covered wagons." },
-  { grade: "5", skill: "hist.5.expansion", prompt: "The growth of railroads in the 1800s made travel across the country ___.", choices: ["faster", "slower", "impossible", "more expensive than walking"], answer: "faster", explanation: "Railroads let people and goods cross the country much faster." },
+  { grade: "5", skill: "hist.5.expansion", prompt: "The growth of railroads in the 1800s made travel across the country ___.", choices: ["faster", "slower", "impossible", "more dangerous"], answer: "faster", explanation: "Railroads let people and goods cross the country much faster." },
 
   // ===== ADDITIONAL BANK (deeper coverage) =====
   // K
@@ -100,7 +100,7 @@ export const HISTORY = [
   // 4
   { grade: "4", skill: "hist.4.colonies", prompt: "People in the 13 colonies were ruled by a king from ___.", choices: ["Great Britain", "Italy", "China", "Mexico"], answer: "Great Britain", explanation: "The colonies were ruled by the British king before independence." },
   { grade: "4", skill: "hist.4.florida", prompt: "Is Tallahassee the largest city in Florida?", choices: ["No, it is the capital but not the largest", "Yes, it is the largest", "It is not in Florida", "It has no people"], answer: "No, it is the capital but not the largest", explanation: "Tallahassee is the capital; larger cities include Jacksonville and Miami." },
-  { grade: "4", skill: "hist.4.independence", prompt: "We celebrate the signing of the Declaration of Independence every year on ___.", choices: ["July 4th", "January 1st", "December 25th", "October 31st"], answer: "July 4th", explanation: "Independence Day is July 4th." },
+  { grade: "4", skill: "hist.4.independence", prompt: "We celebrate the Declaration of Independence every year on ___.", choices: ["July 4th", "January 1st", "December 25th", "October 31st"], answer: "July 4th", explanation: "Independence Day is July 4th." },
   // 5
   { grade: "5", skill: "hist.5.founding", prompt: "The leaders who helped create the United States government are often called the ___.", choices: ["Founding Fathers", "Pioneers", "Explorers", "Governors"], answer: "Founding Fathers", explanation: "The Founding Fathers helped create the new nation and its government." },
   { grade: "5", skill: "hist.5.revolution", prompt: "The famous battle cry warning that British soldiers were coming is linked to ___.", choices: ["Paul Revere's ride", "the moon landing", "the gold rush", "the first railroad"], answer: "Paul Revere's ride", explanation: "Paul Revere rode to warn that British troops were coming." },

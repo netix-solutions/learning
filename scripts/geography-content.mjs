@@ -63,7 +63,7 @@ export const GEOGRAPHY = [
   // geo.3.florida
   { grade: "3", skill: "geo.3.florida", prompt: "Florida is a peninsula, which means it is surrounded by water on ___.", choices: ["three sides", "all four sides", "no sides", "the top only"], answer: "three sides", explanation: "A peninsula has water on three sides; Florida is a peninsula." },
   { grade: "3", skill: "geo.3.florida", prompt: "Which ocean borders the east coast of Florida?", choices: ["Atlantic Ocean", "Pacific Ocean", "Arctic Ocean", "Indian Ocean"], answer: "Atlantic Ocean", explanation: "The Atlantic Ocean is on Florida's east coast." },
-  { grade: "3", skill: "geo.3.florida", prompt: "The large body of water on Florida's west coast is the ___.", choices: ["Gulf of Mexico", "Pacific Ocean", "Great Lakes", "Red Sea"], answer: "Gulf of Mexico", explanation: "The Gulf of Mexico is on Florida's west side." },
+  { grade: "3", skill: "geo.3.florida", prompt: "The large body of water on Florida's west coast is the ___.", choices: ["Gulf of Mexico (Gulf of America)", "Pacific Ocean", "Great Lakes", "Red Sea"], answer: "Gulf of Mexico (Gulf of America)", explanation: "The Gulf of Mexico is on Florida's west side." },
   { grade: "3", skill: "geo.3.florida", prompt: "The famous wetland in southern Florida is the ___.", choices: ["Everglades", "Sahara", "Grand Canyon", "Rocky Mountains"], answer: "Everglades", explanation: "The Everglades is a large wetland in south Florida." },
   // geo.3.maptools
   { grade: "3", skill: "geo.3.maptools", prompt: "The map tool that helps you measure real distance is the ___.", choices: ["map scale", "title", "color", "border"], answer: "map scale", explanation: "A map scale shows how distance on the map matches real distance." },
@@ -113,7 +113,7 @@ export const GEOGRAPHY = [
   { grade: "K", skill: "geo.K.maps", prompt: "A map of your classroom would show where the ___ are.", choices: ["desks and door", "stars in space", "fish in the sea", "cars on the highway"], answer: "desks and door", explanation: "A classroom map shows things in the room, like desks and the door." },
   { grade: "K", skill: "geo.K.landwater", prompt: "Which one do you need a boat to cross?", choices: ["A river", "A sidewalk", "A playground", "A hallway"], answer: "A river", explanation: "A river is water, so you'd use a boat to cross it." },
   { grade: "K", skill: "geo.K.community", prompt: "Where would you go to mail a letter?", choices: ["The post office", "The swimming pool", "The forest", "The moon"], answer: "The post office", explanation: "The post office helps send letters and packages." },
-  { grade: "K", skill: "geo.K.directions", prompt: "If you turn to face the opposite of left, you face ___.", choices: ["right", "up", "down", "back"], answer: "right", explanation: "The opposite of left is right." },
+  { grade: "K", skill: "geo.K.directions", prompt: "The opposite of left is ___.", choices: ["right", "up", "down", "back"], answer: "right", explanation: "The opposite of left is right." },
   // 1
   { grade: "1", skill: "geo.1.directions", prompt: "The sun SETS in the ___.", choices: ["West", "East", "North", "South"], answer: "West", explanation: "The sun sets in the West each evening." },
   { grade: "1", skill: "geo.1.landforms", prompt: "A small hill is ___ than a mountain.", choices: ["lower", "taller", "wetter", "colder"], answer: "lower", explanation: "Hills are lower and smaller than mountains." },
