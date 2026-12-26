@@ -4,11 +4,11 @@ import { generateText } from "ai";
 // Kept in sync with scripts/shop-catalog.mjs (plain-node scripts can't import
 // TS, so the style prompt lives in both places).
 const AVATAR_STYLE = [
-  "Cute flat vector-style illustration for a children's learning app avatar.",
+  "Studio photograph of a handmade painted wooden toy figure for a children's learning app avatar.",
   "A single friendly character's head and shoulders, centered, facing forward,",
-  "big expressive eyes, soft rounded shapes, bold clean outlines,",
-  "on a solid pastel circular background that fills the square frame.",
-  "Bright cheerful colors. No text, no watermark, no photorealism.",
+  "round turned-wood head, glossy black bead eyes, small smile, satin paint with faint wood grain,",
+  "soft studio light and a gentle shadow on a plain, bright, solid color background that fills the square frame.",
+  "Bright cheerful colors. No outlines, no text, no watermark.",
 ].join(" ");
 
 const MODEL = "google/gemini-3.1-flash-image-preview";
