@@ -85,7 +85,7 @@
   .reward-world-heading { gap: 8px 10px; padding: 10px 12px; }
   .reward-world-heading p { font-size: 14px; }
   .token-balance { padding-right: 13px; }
-  .reward-world-heading h2 { overflow: hidden; font-size: 20px; text-overflow: ellipsis; white-space: nowrap; }
+  .reward-world-heading h2 { overflow: hidden; font-size: min(20px, 4.4vw); text-overflow: ellipsis; white-space: nowrap; }
   .world-panel { padding: 10px 12px 12px; }
   .world-panel-inner { gap: 10px; }
   .world-panel .btn-pop { width: 100%; padding-inline: 8px; }
@@ -93,6 +93,7 @@
   .world-play { padding: 0; background: none; }
   .world-play > div, .world-play:has(> button:disabled), .world-tip, .world-earn p { display: none; }
   .world-earn:only-child, .world-play:has(> button:disabled) ~ .world-earn:last-child:nth-child(2) { grid-column: 1 / -1; }
+  .world-panel-inner, .world-earn { justify-items: stretch; }
   .garden-steps { justify-content: space-between; gap: 4px; width: 100%; }
   .garden-steps span { width: 28px; height: 28px; font-size: 14px; }
   .reward-shop { padding: 10px 12px; }

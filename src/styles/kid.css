@@ -68,11 +68,11 @@
 .practice-hero-link { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; height: 100%; padding: clamp(14px, 6cqmin, 44px) clamp(18px, 7cqmin, 48px); transition: transform .16s ease; }
 .practice-hero-link:focus-visible { outline-offset: -6px; }
 .practice-hero h2 { max-width: 72%; font-weight: 700; font-size: clamp(26px, min(10.5cqw, 17cqh), 72px); line-height: 1.04; letter-spacing: -.04em; }
-.practice-hero p { max-width: 62%; margin-top: min(14px, 3cqh); font-size: clamp(14px, min(3.6cqw, 5.4cqh), 21px); line-height: 1.4; font-weight: 500; }
+.practice-hero p { max-width: min(62%, calc(100cqw - min(55cqw, 100cqh) * .8 - clamp(18px, 7cqmin, 48px))); margin-top: min(14px, 3cqh); font-size: clamp(14px, min(3.6cqw, 5.4cqh), 21px); line-height: 1.4; font-weight: 500; }
 .practice-hero-cta { display: inline-flex; align-items: center; gap: 10px; min-height: clamp(44px, 17cqh, 64px); margin-top: clamp(8px, 6cqh, 28px); padding: 0 clamp(18px, 5cqw, 30px); border-radius: 20px; background: var(--action); color: #fff; font-size: clamp(16px, 6cqh, 20px); font-weight: 700; transition: transform .15s ease; }
 .practice-hero-link:hover .practice-hero-cta { transform: translateX(4px); }
 .practice-hero-link:active .practice-hero-cta { transform: scale(.96); }
-.practice-hero-art { --size: min(66cqw, 104cqh); position: absolute; z-index: -1; right: calc(var(--size) * -.16); bottom: calc(var(--size) * -.24); width: var(--size); height: var(--size); pointer-events: none; }
+.practice-hero-art { --size: min(55cqw, 100cqh); position: absolute; z-index: -1; right: calc(var(--size) * -.16); bottom: calc(var(--size) * -.24); width: var(--size); height: var(--size); pointer-events: none; }
 .practice-hero-voice { position: absolute; top: 14px; right: 14px; }
 @container (max-height: 175px) { .practice-hero p { display: none; } }
 
