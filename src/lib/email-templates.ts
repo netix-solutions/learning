@@ -165,8 +165,8 @@ export function welcomeGuideEmail(opts: { name?: string }): EmailContent {
     </ul>
     <p style="margin:8px 0 0;">That's it — tap the new icon and it opens like an app, no browser bars.</p>
 
-    <h2 style="${h2}">💻 On your computer? Instant handoff</h2>
-    <p style="margin:0;">From your dashboard, tap <strong>📱 Play on a phone</strong> to show a QR that logs your kid straight into their account on a phone — no typing a username or PIN.</p>
+    <h2 style="${h2}">🔑 Log your kid in without typing</h2>
+    <p style="margin:0;">From your dashboard, on your phone or computer, tap <strong>Play on another device</strong> next to your child's name. Scan the QR code with their iPad, tablet or phone and they're in, no username or PIN needed.</p>
 
     <h2 style="${h2}">We're here to help</h2>
     <p style="margin:0;">Questions any time, 24/7: <a href="tel:${SUPPORT_PHONE_TEL}" style="color:${BRAND.blue};text-decoration:underline;">${SUPPORT_PHONE}</a> &middot; <a href="mailto:${SUPPORT_EMAIL}" style="color:${BRAND.blue};text-decoration:underline;">${SUPPORT_EMAIL}</a> &middot; <a href="${SUPPORT_URL}" style="color:${BRAND.blue};text-decoration:underline;">help center</a>.</p>`;
@@ -192,8 +192,8 @@ export function welcomeGuideEmail(opts: { name?: string }): EmailContent {
       `- iPhone/iPad (Safari): Share icon -> Add to Home Screen\n` +
       `- Android (Chrome): menu (three dots) -> Install app\n` +
       `Then tap the new home-screen icon and it opens full-screen like a real app.\n\n` +
-      `ON YOUR COMPUTER\n` +
-      `Tap "Play on a phone" on your dashboard to show a QR that logs your kid in on a phone instantly.\n\n` +
+      `LOG YOUR KID IN WITHOUT TYPING\n` +
+      `On your dashboard, tap "Play on another device" next to your child's name, then scan the QR code with their iPad, tablet or phone.\n\n` +
       `NEED HELP? We're here 24/7: ${SUPPORT_PHONE} · ${SUPPORT_EMAIL} · ${SUPPORT_URL}\n\n` +
       `Open your dashboard: ${SITE}/parent\n\n` +
       `© 2026 Netix Solutions, LLC`,

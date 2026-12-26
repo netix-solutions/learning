@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { childEmail, childPassword } from "@/lib/auth";
+import { kidCodeUrl } from "@/lib/kid-code";
 import { sendEmail } from "@/lib/email";
 import { welcomeEmail } from "@/lib/email-templates";
 
@@ -106,14 +107,14 @@ export type KidQrResult = { error: string } | { dataUrl: string; name: string };
 
 /**
  * Parent → kid, CROSS-DEVICE: mint a one-time login link for one of the
- * parent's own children and return it rendered as a QR code. The parent scans
- * it with the kid's phone to open the child's account there — no username/PIN.
+ * parent's own children and return it rendered as a QR code. The kid's
+ * device scans it to open the child's account there — no username/PIN.
  *
  * Security: only a parent may call this and only for a child they own. We just
  * GENERATE the magic-link token here (single-use, ~1h, child-scoped) and hand
  * back a QR — we deliberately DON'T verify it, so the parent's own session on
- * this computer is untouched. The phone consumes the token at /auth/confirm
- * (the same cross-device verifyOtp path used by password recovery).
+ * this device is untouched. The kid's device uses the token up at /kids/open
+ * (see openKidWithCode).
  */
 export async function createKidLoginToken(childId: string): Promise<KidQrResult> {
   const supabase = await createClient();
@@ -160,16 +161,27 @@ export async function createKidLoginToken(childId: string): Promise<KidQrResult>
   const tokenHash = linkData?.properties?.hashed_token;
   if (genErr || !tokenHash) return { error: "Could not make a code. Please try again." };
 
-  const loginUrl = `${appUrl()}/auth/confirm?token_hash=${encodeURIComponent(
-    tokenHash,
-  )}&type=magiclink&next=/home`;
-  const dataUrl = await QRCode.toDataURL(loginUrl, {
-    width: 320,
+  const dataUrl = await QRCode.toDataURL(kidCodeUrl(appUrl(), tokenHash), {
+    width: 640,
     margin: 2,
     errorCorrectionLevel: "M",
   });
 
   return { dataUrl, name };
+}
+
+/**
+ * Kid's device: use up a scanned code and sign this device in as that child.
+ * Runs as a POST from /kids/open, so merely loading the link never spends it.
+ */
+export async function openKidWithCode(token: string): Promise<{ error: string }> {
+  const supabase = await createClient();
+  const { error } = token
+    ? await supabase.auth.verifyOtp({ token_hash: token, type: "magiclink" })
+    : { error: true };
+  if (error)
+    return { error: "Each code works once and runs out after a while. Ask your grown-up for a new one." };
+  redirect("/home");
 }
 
 /** Parent signs in. */
