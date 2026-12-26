@@ -2,14 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { SiteFooter } from "@/components/SiteFooter";
-import { KidFooter } from "@/components/KidFooter";
+import { isAppRoute } from "@/lib/student-routes";
 
-import { isStudentRoute } from '@/lib/student-routes';
-
+/** App screens fill the display, so only ordinary web pages carry a footer. */
 export function AppFooter() {
-  const pathname = usePathname();
-  const isKid =
-    isStudentRoute(pathname) || pathname === "/kids" || pathname === "/kids/open" || pathname === "/shop" || pathname === "/collection";
-
-  return isKid ? <KidFooter /> : <SiteFooter />;
+  return isAppRoute(usePathname()) ? null : <SiteFooter />;
 }

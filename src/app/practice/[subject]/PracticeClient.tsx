@@ -7,7 +7,9 @@ import { AudioControls } from "@/components/AudioControls";
 import { Icon } from "@/components/ui/Icon";
 import { SubjectArt, Sun } from "@/components/ui/Art";
 import { createClient } from "@/lib/supabase/client";
-import { LearningRewards } from "@/components/LearningRewards";
+import { FitBox } from "@/components/app/FitBox";
+import { ViewTabs } from "@/components/app/ViewTabs";
+import { RoundComplete } from "@/components/RoundComplete";
 import { Confetti } from "@/components/Confetti";
 import { CorrectCelebration } from "@/components/CorrectCelebration";
 import { ActivityTracker } from "@/components/ActivityTracker";
@@ -84,6 +86,8 @@ export function PracticeClient({
   const [tryingMore, setTryingMore] = useState(false);
   const [showTeach, setShowTeach] = useState(false);
   // Pre-answer "Teach me how" for arithmetic (animated numbers + voiceover).
+  // Phones show the story and its question as two views of one card.
+  const [view, setView] = useState<"evidence" | "question">("evidence");
   const [mathHelp, setMathHelp] = useState<ParsedArithmetic | null>(null);
   // Approved AI scene art per "subject/skill" (RLS only exposes approved rows).
   // Skills can have several variants; each question hashes to one so a given
@@ -117,6 +121,7 @@ export function PracticeClient({
     setSelected(null);
     setUnsavedAnswer(null);
     setResult(null);
+    setView("evidence");
     setCorrectCount(0);
     setCombo(0);
 
@@ -176,7 +181,6 @@ export function PracticeClient({
   useEffect(()=>{
     if(phase!=='playing'||!current)return;
     playingMain.current?.focus({preventScroll:true});
-    window.scrollTo({top:0,behavior:'instant'});
   },[current?.id,phase]); // eslint-disable-line react-hooks/exhaustive-deps
   const observation = isScienceObservation(current?.payload?.observation) ? current.payload!.observation! : null;
   const readingParts = current?.subject_id === "reading" ? splitReadingPrompt(current.prompt) : null;
@@ -289,7 +293,7 @@ export function PracticeClient({
       if(fresh)setQuestions(qs=>qs.map((q,i)=>i===index+1?fresh:q));
       requestId.current=null;supportUsed.current=false;
       setIndex((i) => i + 1);
-      setSelected(null);setUnsavedAnswer(null);setResult(null);
+      setSelected(null);setUnsavedAnswer(null);setResult(null);setView("evidence");
     } catch {setTransitionError('The next question couldn’t load. Your saved answer is safe. Try again.');}
     finally {transitionInFlight.current=false;setAdapting(false);}
   }
@@ -313,7 +317,7 @@ export function PracticeClient({
       setShowTeach(false);
       setQuestions(qs=>{const copy=qs.slice();const followUp=extra??copy.splice(queued,1)[0];copy.splice(index+1,0,followUp);return copy;});
       requestId.current=null;supportUsed.current=true;
-      setSelected(null);setUnsavedAnswer(null);setResult(null);setIndex(i=>i+1);
+      setSelected(null);setUnsavedAnswer(null);setResult(null);setView("evidence");setIndex(i=>i+1);
     } catch {setTransitionError('That practice question couldn’t load. Try again, or continue your round.');}
     finally {transitionInFlight.current=false;setTryingMore(false);}
   }
@@ -358,30 +362,20 @@ export function PracticeClient({
   }
 
   if (phase === "done") {
-    return <><Confetti fire={confettiKey} /><main data-grade={grade} className="grade-quiz kid-page">
-      <div className="practice-hero practice-complete">
-        <div className="practice-complete-copy">
-          <h1 className="headline text-5xl sm:text-7xl">You kept learning!</h1>
-          <p>You tried {questions.length} questions and got {correctCount} right.</p>
-          <p>Every question you tried adds to your rewards.</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/home" className="btn-pop min-h-14 bg-sky-700 px-7 text-lg text-white">Done for now</Link>
-            <button onClick={loadQuestions} className="btn-pop min-h-14 bg-white px-7 text-lg">Practice again</button>
-          </div>
-        </div>
-        <Sun className="practice-hero-art" spin />
-      </div>
-      {samples?<p className="mt-4 text-center">Preview complete · no answers or rewards saved.</p>:<div className="home-rewards"><LearningRewards grade={grade} /></div>}
-    </main></>;
+    return <>
+      <Confetti fire={confettiKey} />
+      <RoundComplete grade={grade} total={questions.length} correct={correctCount} preview={!!samples} onAgain={loadQuestions} />
+    </>;
   }
 
   // phase === "playing"
+  const evidence = readingParts ? "Story" : observation ? "Notes" : null;
   return (
     <>
       <Confetti fire={confettiKey} count={60} />
       <CorrectCelebration fire={correctKey} cheer={cheer} />
       {!samples&&<ActivityTracker />}
-      <main ref={playingMain} tabIndex={-1} data-grade={grade} data-subject={current.subject_id} className={`grade-quiz practice-screen ${result?'has-feedback':''}`}>
+      <main ref={playingMain} tabIndex={-1} data-grade={grade} data-subject={current.subject_id} className={`app-screen grade-quiz practice-screen ${result?'has-feedback':''}`}>
         <header className="practice-top">
           <Link href="/home" onClick={stop} aria-label="Leave practice" title="Leave practice" className="practice-tool"><Icon name="close" size={26} /></Link>
           <div className="practice-progress" aria-hidden="true"><div style={{ width: `${((index + (result ? 1 : 0)) / questions.length) * 100}%` }} /></div>
@@ -398,8 +392,9 @@ export function PracticeClient({
           <AudioControls />
         </header>
 
-        <div className="practice-stage">
-        <div className={`quiz-card ${readingParts||observation?'quiz-with-evidence':''}`}>
+        {evidence && <div className="practice-views"><ViewTabs label="Show" value={result ? "question" : view} onChange={setView} tabs={[{ id: "evidence", label: evidence }, { id: "question", label: "Question" }]} /></div>}
+        <FitBox className="practice-stage" innerClassName="practice-stage-inner" min={0.5} max={1.25}>
+        <div data-view={evidence ? (result ? "question" : view) : undefined} className={`quiz-card ${evidence?'quiz-with-evidence':''}`}>
           <div className="quiz-question" key={current.id}>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <p className="quiz-count">
@@ -580,16 +575,14 @@ export function PracticeClient({
           </div>}
 
           </div>
+          {evidence && !result && view === "evidence" && <button type="button" onClick={() => setView("question")} className="btn-pop quiz-to-question">Go to the question <Icon name="right" size={24} /></button>}
         </div>
-
-        </div>
+        </FitBox>
 
         {(result||transitionError)&&<div className={`quiz-dock ${result?.is_correct?'is-right':'is-miss'}`}><div className="quiz-dock-inner">
           {/* feedback — a quick cheer when right, a real re-teach when wrong */}
           {result && (
-            <div
-              className="quiz-feedback"
-            >
+            <FitBox hug min={0.6} className="quiz-feedback">
               <p className="quiz-cheer">
                 {result.is_correct ? cheer : "Let's learn it"}
               </p>
@@ -604,7 +597,7 @@ export function PracticeClient({
                 </div>
               )}
               {current.subject_id === "science" && !observation && hasScienceDiagram(current.skill) && <details className="quiz-more"><summary>Explore this science topic</summary><ScienceDiagram skill={current.skill} /></details>}
-            </div>
+            </FitBox>
           )}
         <div className="quiz-actions">
         {transitionError&&<p role="alert" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">{transitionError}</p>}
@@ -670,8 +663,8 @@ export function PracticeClient({
 
 function Centered({ children, subject }: { children: React.ReactNode; subject: string }) {
   return (
-    <main data-subject={subject} className="practice-state flex flex-col items-center justify-center px-6 py-10 text-center">
-      {children}
+    <main data-subject={subject} className="app-screen practice-state">
+      <FitBox className="px-6 py-4" innerClassName="flex flex-col items-center text-center">{children}</FitBox>
     </main>
   );
 }

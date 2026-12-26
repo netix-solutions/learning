@@ -31,7 +31,7 @@ export function ForgotPasswordForm({ linkExpired }: { linkExpired?: boolean }) {
   }
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="auth-form">
       <p className="text-slate-600">
         Enter your email and we&apos;ll send you a link to reset your password.
       </p>
@@ -68,13 +68,6 @@ export function ForgotPasswordForm({ linkExpired }: { linkExpired?: boolean }) {
       >
         {pending ? "Sending…" : "Send reset link"}
       </button>
-
-      <p className="text-center text-slate-600">
-        Remembered it?{" "}
-        <Link href="/login" className="font-bold text-[var(--brand-blue)] underline">
-          Back to login
-        </Link>
-      </p>
     </form>
   );
 }

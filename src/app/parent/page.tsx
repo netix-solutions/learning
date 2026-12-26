@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
+import { FitBox } from "@/components/app/FitBox";
+import { FamilyBoard } from "@/components/parent/FamilyBoard";
 import { ParentHeader } from "@/components/ParentHeader";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/ui/Icon";
@@ -30,13 +32,15 @@ export default async function ParentDashboard() {
     return (
       <>
         <ParentHeader />
-        <main className="wrap parent-page">
+        <main className="app-screen wrap parent-page">
+          <FitBox min={0.5}>
           <h1>Welcome, {profile.display_name}!</h1>
           <p className="parent-lede">
             One quick step to start your free trial. Then you&apos;ll set up your
             kids&apos; logins.
           </p>
           <TrialOnboarding />
+          </FitBox>
         </main>
       </>
     );
@@ -57,81 +61,68 @@ export default async function ParentDashboard() {
   return (
     <>
       <ParentHeader current="family" />
-      <main className="wrap parent-page">
-        <h1>Hi, {profile.display_name}!</h1>
-        <p className="parent-lede">
-          Here&apos;s how your learners are doing.{" "}
-          <Link href="/parent/billing">{planLabel}</Link>
-        </p>
-
-        {children.length === 0 ? (
-          <>
-            <div className="empty-family">
-              <SunBook className="w-full" />
-              <div>
-                <h2>Add your first child</h2>
-                <p>Create a fun username and PIN so they can log in and start learning.</p>
-              </div>
-            </div>
+      <main className="app-screen wrap parent-page">
+        <FamilyBoard
+          heading={
+            <>
+              <h1>Hi, {profile.display_name}!</h1>
+              <p className="parent-lede">
+                <span>Here&apos;s how your learners are doing. </span>
+                <Link href="/parent/billing">{planLabel}</Link>
+              </p>
+            </>
+          }
+          addChild={
             <section className="add-child">
-              <h2>Create a child login</h2>
+              {children.length === 0 && (
+                <div className="empty-family">
+                  <SunBook className="w-full" />
+                  <div>
+                    <h2>Add your first child</h2>
+                    <p>Create a fun username and PIN so they can log in and start learning.</p>
+                  </div>
+                </div>
+              )}
               <AddChildPanel />
             </section>
-          </>
-        ) : (
-          <>
-            <div className="child-list">
-              {children.map((c) => {
-                const accuracy =
-                  c.total_attempts > 0
-                    ? Math.round((c.total_correct / c.total_attempts) * 100)
-                    : 0;
-                return (
-                  <article key={c.id} className="child-card">
-                    <div className="child-card-face">
-                      <div>
-                        <Avatar id={c.avatar} className="h-full w-full" />
-                      </div>
-                    </div>
-                    <div className="child-card-body">
-                      <div className="child-card-top">
-                        <div>
-                          <h2>{c.display_name}</h2>
-                          <p>
-                            {gradeLabel(c.grade)}, logs in as <strong>{c.username}</strong>
-                          </p>
-                        </div>
-                        <RemoveChildButton childId={c.id} name={c.display_name} />
-                      </div>
-                      <dl className="p-stats">
-                        <Stat label="Questions tried" value={c.total_attempts} />
-                        <Stat label="Correct" value={c.total_correct} />
-                        <Stat label="Accuracy" value={`${accuracy}%`} />
-                      </dl>
-                      <div className="child-card-actions">
-                        <Link href={`/parent/child/${c.id}`} className="p-button">
-                          View progress
-                          <Icon name="right" />
-                        </Link>
-                        <OpenChildButton childId={c.id} name={c.display_name} />
-                        <KidQrButton childId={c.id} name={c.display_name} />
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-            <details className="add-child">
-              <summary>
-                <Icon name="plus" size={28} />
-                Add another child
-              </summary>
-              <AddChildPanel />
-            </details>
-          </>
-        )}
+          }
+          cards={children.map((c) => ({ key: c.id, node: <ChildCard child={c} /> }))}
+        />
       </main>
     </>
+  );
+}
+
+function ChildCard({ child: c }: { child: ChildOverview }) {
+  const accuracy = c.total_attempts > 0 ? Math.round((c.total_correct / c.total_attempts) * 100) : 0;
+  return (
+    <article className="child-card">
+      <div className="child-card-top">
+        <div className="child-card-face">
+          <Avatar id={c.avatar} className="h-full w-full" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2>{c.display_name}</h2>
+          <p>
+            {gradeLabel(c.grade)}, logs in as <strong>{c.username}</strong>
+          </p>
+        </div>
+        <RemoveChildButton childId={c.id} name={c.display_name} />
+      </div>
+      <dl className="p-stats">
+        <Stat label="Questions tried" value={c.total_attempts} />
+        <Stat label="Correct" value={c.total_correct} />
+        <Stat label="Accuracy" value={`${accuracy}%`} />
+      </dl>
+      <div className="child-card-actions">
+        <OpenChildButton childId={c.id} name={c.display_name} />
+        <Link href={`/parent/child/${c.id}`} className="p-button p-button-soft">
+          View progress
+          <Icon name="right" />
+        </Link>
+        <KidQrButton childId={c.id} name={c.display_name} />
+      </div>
+    </article>
   );
 }
 

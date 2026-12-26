@@ -7,8 +7,8 @@ import { getMyGarden } from "@/app/actions/garden";
 import { experienceFor } from "@/lib/grade-experience";
 import type { Grade } from "@/lib/types";
 import type { GardenProgress } from "@/lib/garden";
-import { RecordedNarration } from "@/components/LessonNarration";
-import { HOME_NARRATION } from "@/lib/home-narration";
+import { RewardWorld, WorldPanel, WorldScene } from "@/components/RewardWorld";
+import { PageControls } from "@/components/app/PageControls";
 
 import { GardenFlowerHunt } from '@/components/GardenFlowerHunt';
 import { GARDEN_FLOWERS, flowersInPatch } from '@/lib/garden-flowers';
@@ -16,7 +16,7 @@ export function GardenScene({ flowers, grade }: { flowers: number; grade?: Grade
   const experience = experienceFor(grade);
   const visible = flowersInPatch(flowers);
   const night = experience.setting === 'night';
-  return <div role="img" aria-label={flowers ? `A garden patch with ${visible} growing flowers` : "A sunny garden ready for your first flower"} className="relative isolate aspect-[2/1] w-full overflow-hidden " style={{ background: experience.ground }}>
+  return <WorldScene ratio={2} role="img" aria-label={flowers ? `A garden patch with ${visible} growing flowers` : "A sunny garden ready for your first flower"}>
     <Image src="/images/garden/garden-bed.webp" alt="" fill unoptimized loading="eager" sizes="(max-width: 768px) 100vw, 740px" className="object-cover" style={{ filter: night ? 'brightness(.62) saturate(.65)' : undefined }} />
     {night && <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-indigo-950/20" />}
     {Array.from({ length: visible }, (_, i) => {
@@ -26,12 +26,13 @@ export function GardenScene({ flowers, grade }: { flowers: number; grade?: Grade
       </div>;
     })}
     {visible === 0 && <div className="absolute bottom-[12%] left-[41%] h-[34%] w-[18%]"><Image src="/images/garden/sprout.webp" alt="" fill sizes="120px" className="object-contain object-bottom" /></div>}
-  </div>;
+  </WorldScene>;
 }
-export function LearningGarden({ initial, full = false, grade }: { initial: GardenProgress | null; full?: boolean; grade?: Grade | null }) {
+export function LearningGarden({ initial, grade }: { initial: GardenProgress | null; grade?: Grade | null }) {
   const experience = experienceFor(grade);
   const [progress, setProgress] = useState(initial);
   const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<'world' | 'hunt'>('world');
   const [selectedPatch, setSelectedPatch] = useState<number | null>(null);
   useEffect(() => {
     if (initial) return;
@@ -39,27 +40,23 @@ export function LearningGarden({ initial, full = false, grade }: { initial: Gard
     getMyGarden().then(value => { if (active) { setProgress(value); setFailed(!value); } }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [initial]);
-  if (!progress) return <section className="mt-5 rounded-3xl bg-white p-6 text-slate-700" role="status">{failed ? <>Your garden could not load. Your learning is still saved. <Link href="/garden" className="font-bold underline">Open my garden</Link></> : "Opening your garden…"}</section>;
+  if (!progress) return <section className="reward-world items-center justify-center p-6 text-center text-slate-700" role="status">{failed ? <>Your garden could not load. Your learning is still saved. <Link href="/garden" className="font-bold underline">Open my garden</Link></> : "Opening your garden…"}</section>;
   const { flowers, questionsTowardFlower } = progress;
   const patchCount = Math.max(1, Math.ceil(flowers / 10));
   const patch = Math.min(selectedPatch ?? patchCount, patchCount);
-  const shownFlowers = full && patch < patchCount ? 10 : flowers;
-  return <section aria-label="My learning garden" className="reward-world" data-world="garden">
-    <div className="reward-world-heading">
-      <div><h2 className="headline">{experience.gardenName}</h2></div>
-      <RecordedNarration id="home:garden" text={HOME_NARRATION['home:garden']} label="Hear how my garden grows" />
-    </div>
-    <div><GardenScene grade={grade} flowers={shownFlowers} /></div>
-    {full && patchCount > 1 && <div className="mt-3 flex items-center justify-between gap-2 px-5"><button disabled={patch === 1} onClick={() => setSelectedPatch(patch - 1)} className="btn-pop bg-slate-100 px-4">← Previous</button><p className="text-sm font-bold text-emerald-900" aria-live="polite">Patch {patch} of {patchCount}</p><button disabled={patch === patchCount} onClick={() => setSelectedPatch(patch + 1)} className="btn-pop bg-slate-100 px-4">Next →</button></div>}
-    {full && flowers > 0 && <GardenFlowerHunt key={patch} flowers={shownFlowers} />}
-    <div className="p-5 sm:px-7">
-      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xl font-bold text-slate-800">{flowers === 0 ? "Your first flower is on its way" : `${flowers} ${flowers === 1 ? "flower" : "flowers"} grown`}</p>{!full && flowers > 10 && <span className="text-sm font-bold text-emerald-800">Patch {Math.ceil(flowers / 10)}</span>}</div>
-      <p className="mt-2 text-base leading-relaxed text-slate-600">Finish a lesson or try 5 questions to grow a flower.</p>
-      <div className="mt-4 flex items-center gap-2" aria-label={`${questionsTowardFlower} of 5 questions toward your next flower`}>
-        {Array.from({ length: 5 }, (_, i) => <span key={i} aria-hidden="true" className={`grid h-10 w-10 place-items-center rounded-full border-2 text-lg font-bold ${i < questionsTowardFlower ? "border-emerald-600 bg-emerald-600 text-white" : "border-emerald-200 bg-white text-emerald-800"}`}>{i < questionsTowardFlower ? <Icon name="check" size={20} /> : i + 1}</span>)}
-      </div>
-      <p className="mt-2 text-sm text-slate-600">{5 - questionsTowardFlower} more {5 - questionsTowardFlower === 1 ? "question" : "questions"} for your next flower. Mistakes count, too.</p>
-      {full ? <><p className="mt-5 rounded-2xl bg-emerald-50 p-4 text-base text-emerald-900">Your flowers stay here when you take a break. Every flower remembers time you spent learning.</p><Link href="/practice/daily" className="btn-pop mt-6 bg-sky-700 px-6 text-white">Practice and grow <Icon name="right" size={20}/></Link></> : <Link href="/garden" className="btn-pop mt-6 bg-sky-700 px-6 text-white">Visit my garden <Icon name="right" size={20}/></Link>}
-    </div>
-  </section>;
+  const shownFlowers = patch < patchCount ? 10 : flowers;
+  return <RewardWorld theme="garden" label="My learning garden" title={experience.gardenName} subtitle={flowers === 0 ? "Your first flower is on its way" : `${flowers} ${flowers === 1 ? "flower" : "flowers"} grown`} message="" view={view} onView={setView} tabs={flowers > 0 ? [{ id: 'world', label: 'My garden' }, { id: 'hunt', label: 'Flower hunt' }] : [{ id: 'world', label: 'My garden' }]}>
+    {view === 'hunt' ? <GardenFlowerHunt key={patch} flowers={shownFlowers} /> : <div className="world-view">
+      <GardenScene grade={grade} flowers={shownFlowers} />
+      <WorldPanel>
+        {patchCount > 1 && <PageControls label="Garden patches" index={patch - 1} count={patchCount} onGo={page => setSelectedPatch(page + 1)} />}
+        <p className="garden-goal font-bold">Finish a lesson or try 5 questions to grow a flower.</p>
+        <div className="garden-steps" role="img" aria-label={`${questionsTowardFlower} of 5 questions toward your next flower`}>
+          {Array.from({ length: 5 }, (_, i) => <span key={i} data-on={i < questionsTowardFlower}>{i < questionsTowardFlower ? <Icon name="check" size={20} /> : i + 1}</span>)}
+        </div>
+        <p className="world-tip">{5 - questionsTowardFlower} more {5 - questionsTowardFlower === 1 ? "question" : "questions"} for your next flower. Mistakes count, too.</p>
+        <Link href="/practice/daily" className="btn-pop bg-sky-700 px-5 text-white">Practice and grow <Icon name="right" size={20} /></Link>
+      </WorldPanel>
+    </div>}
+  </RewardWorld>;
 }

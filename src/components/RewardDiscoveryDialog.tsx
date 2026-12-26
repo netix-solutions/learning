@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { FitBox } from '@/components/app/FitBox';
 import Image from 'next/image';
+import { playSound } from '@/lib/sound';
 import type { RewardDiscovery } from '@/lib/reward-discovery';
 
 const THEMES = {
@@ -14,9 +16,10 @@ export function RewardDiscoveryDialog({ discovery, onClose, onVisit }: { discove
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
+    playSound('purchase');
     return () => { element?.close(); };
   }, []);
-  return <dialog ref={dialog} onCancel={onClose} aria-labelledby="reward-discovery-title" aria-describedby="reward-discovery-description" className="reward-discovery-dialog m-auto w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-[2.25rem] border-0 bg-white p-0 text-slate-800">
+  return <dialog ref={dialog} onCancel={onClose} aria-labelledby="reward-discovery-title" aria-describedby="reward-discovery-description" className="app-dialog reward-discovery-dialog"><FitBox hug min={0.5} className="dialog-fit" innerClassName="reward-discovery-inner">
     <div className="reward-discovery-stage relative isolate overflow-hidden" style={{ backgroundColor: theme.color }}>
       <p className="headline relative px-4 pt-7 text-center text-4xl">{discovery.firstOfKind ? 'New discovery!' : 'Another favorite!'}</p>
       <div className="reward-discovery-art relative mx-auto h-40 w-[85%] sm:h-48"><Image src={discovery.image} alt="" fill priority sizes="380px" className="object-contain" /></div>
@@ -30,5 +33,5 @@ export function RewardDiscoveryDialog({ discovery, onClose, onVisit }: { discove
       <button autoFocus onClick={onVisit} className="mt-5 min-h-14 w-full rounded-2xl bg-[var(--action)] px-4 py-3 text-lg font-bold text-white">{discovery.destination}</button>
       <button onClick={onClose} className="mt-2 min-h-12 w-full rounded-2xl px-4 py-3 font-bold text-slate-600 hover:bg-slate-50">Keep shopping</button>
     </div>
-  </dialog>;
+  </FitBox></dialog>;
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SwitchToParentButton } from "@/components/SwitchToParentButton";
 import { SignOutButton } from "@/components/SignOutButton";
+import { Dialog } from "@/components/app/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { Sun } from "@/components/ui/Art";
 import { SupportCallout } from "@/components/SupportCallout";
@@ -26,8 +27,7 @@ export function Paywall({ role }: { role: "parent" | "student" }) {
   if (role === "parent" && pathname?.startsWith("/parent/billing")) return null;
 
   return (
-    <div className="p-scrim" role="dialog" aria-modal="true" aria-labelledby="paywall-title">
-      <div className="p-dialog animate-pop">
+    <Dialog titleId="paywall-title">
         <Sun className="p-dialog-art" />
         {role === "parent" ? (
           <>
@@ -57,7 +57,6 @@ export function Paywall({ role }: { role: "parent" | "student" }) {
             </div>
           </>
         )}
-      </div>
-    </div>
+      </Dialog>
   );
 }

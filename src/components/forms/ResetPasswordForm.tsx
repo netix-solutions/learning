@@ -11,7 +11,7 @@ export function ResetPasswordForm() {
   const [state, action, pending] = useActionState(confirmPasswordReset, initial);
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="auth-form">
       <div>
         <label className="mb-1.5 block">New password</label>
         <input

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FitBox } from "@/components/app/FitBox";
 import { SkillVisual } from "@/components/SkillVisual";
 import { ScienceDiagram } from "@/components/ScienceDiagram";
 import { Icon } from "@/components/ui/Icon";
@@ -31,7 +32,6 @@ export function TeachMe({
   const [text, setText] = useState("");
   const [status, setStatus] = useState<"loading" | "streaming" | "done" | "error">("loading");
   const started = useRef(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (started.current) return; // guard against double-invoke in dev StrictMode
@@ -69,23 +69,19 @@ export function TeachMe({
     return () => ctrl.abort();
   }, [question.id, selectedIndex]);
 
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [text]);
-
   const subject = ["reading", "science"].includes(question.subject_id) ? question.subject_id : "math";
   const busy = status === "loading" || status === "streaming";
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/70 sm:items-center sm:p-4"
+      className="teach-sheet"
       onClick={onClose}
     >
       <div
-        className="card-fun animate-pop flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden"
+        className="teach-card"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-center gap-2 p-5 pb-0">
+        <header className="flex items-center gap-2 px-5 pt-4">
           <Sun className="h-14 w-14 shrink-0" />
           <div className="flex-1">
             <p className="headline text-2xl">Your tutor</p>
@@ -101,7 +97,7 @@ export function TeachMe({
           </button>
         </header>
 
-        <div ref={scrollRef} className="overscroll-contain overflow-y-auto p-5">
+        <FitBox hug min={0.5} className="teach-body" innerClassName="teach-body-inner">
           <div className="rounded-2xl bg-slate-50 p-4">
             {(() => {
               // Arithmetic gets the animated walkthrough (carrying, borrowing,
@@ -114,7 +110,8 @@ export function TeachMe({
               );
             })()}
           </div>
-          <div className="mt-4 whitespace-pre-wrap text-lg leading-relaxed text-slate-700">
+          <div>
+          <div className="whitespace-pre-wrap text-lg leading-relaxed text-slate-700">
             {text}
             {busy && (
               <span className="ml-0.5 inline-block h-5 w-2 animate-pulse rounded-sm bg-sky-500 align-middle" />
@@ -123,10 +120,11 @@ export function TeachMe({
           {status === "loading" && !text && (
             <p className="mt-2 text-slate-400">Thinking of the best way to explain…</p>
           )}
-        </div>
+          </div>
+        </FitBox>
 
         {/* Bottom sheet on phones: keep the buttons above the iOS home indicator. */}
-        <footer className="flex flex-col gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <footer className="teach-actions">
           {status === "done" && onTryOne ? (
             <>
               <button

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createKidLoginToken } from "@/app/actions/auth";
+import { Dialog } from "@/components/app/Dialog";
 import { Icon } from "@/components/ui/Icon";
 
 /**
@@ -37,8 +38,7 @@ export function KidQrButton({ childId, name }: { childId: string; name: string }
       </button>
 
       {open && (
-        <div className="p-scrim" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-          <div className="p-dialog animate-pop">
+        <Dialog titleId={titleId}>
             <button onClick={() => setOpen(false)} aria-label="Close" className="p-dialog-close">
               <Icon name="close" />
             </button>
@@ -64,8 +64,7 @@ export function KidQrButton({ childId, name }: { childId: string; name: string }
                 <button onClick={() => setOpen(false)} className="p-button mt-5">Done</button>
               </>
             )}
-          </div>
-        </div>
+          </Dialog>
       )}
     </>
   );

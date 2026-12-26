@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Sun } from "@/components/ui/Art";
+import { FitBox } from "@/components/app/FitBox";
 import { AnimatedMath, buildNarration } from "@/components/AnimatedMath";
 import { speak, stop } from "@/lib/speech";
 import type { ParsedArithmetic } from "@/lib/math-parse";
@@ -39,14 +40,14 @@ export function MathTeachMe({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/70 sm:items-center sm:p-4"
+      className="teach-sheet"
       onClick={close}
     >
       <div
-        className="card-fun animate-pop flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden"
+        className="teach-card"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-center gap-2 p-5 pb-0">
+        <header className="flex items-center gap-2 px-5 pt-4">
           <Sun className="h-14 w-14 shrink-0" />
           <div className="flex-1">
             <p className="headline text-2xl">Let&apos;s solve it!</p>
@@ -61,13 +62,13 @@ export function MathTeachMe({
           </button>
         </header>
 
-        <div className="overflow-y-auto overscroll-contain p-5">
+        <FitBox hug min={0.5} className="teach-body">
           <div className="rounded-2xl bg-slate-50 p-4">
             <AnimatedMath key={playKey} parsed={parsed} />
           </div>
-        </div>
+        </FitBox>
 
-        <footer className="flex flex-col gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4">
+        <footer className="teach-actions">
           <button
             onClick={playAgain}
             className="btn-pop w-full bg-sky-700 px-6 py-3 text-lg text-white"

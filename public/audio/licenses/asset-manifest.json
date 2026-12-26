@@ -36,59 +36,101 @@
     "bytes": 2499259
   },
   {
-    "file": "/sounds/ui-click.wav",
-    "source": "interface/Audio/click_001.ogg",
-    "sha256": "dc888fb3a955d24911ae5ab1bfb0ec72d722bd0762e8dddb3d00603cd7201e1e",
-    "duration": 0.097,
-    "bytes": 12662
+    "file": "/sounds/correct-1.wav",
+    "source": "scripts/make-sounds.py",
+    "sha256": "5dafc5f962554abfe541b8ddc1081dd99180cb8fbb1d4958788993dc0877f85b",
+    "bytes": 64044,
+    "duration": 1.0
   },
   {
-    "file": "/sounds/answer-correct.wav",
-    "source": "interface/Audio/confirmation_001.ogg",
-    "sha256": "7db2ca961fc810474268640c3a3baac43b345b7a7f62c0ab26186c21a812e1e7",
-    "duration": 0.29,
-    "bytes": 29660
+    "file": "/sounds/correct-2.wav",
+    "source": "scripts/make-sounds.py",
+    "sha256": "f0fbf2ca95a6ae64eb03ade8cc0b97f92252ab65a94f8e4666dc5a671ce41088",
+    "bytes": 64044,
+    "duration": 1.0
+  },
+  {
+    "file": "/sounds/correct-3.wav",
+    "source": "scripts/make-sounds.py",
+    "sha256": "a75ed4993019208ffc26a9aed0515164988ee69cf268f91a79ffced01b7ae0dd",
+    "bytes": 64044,
+    "duration": 1.0
+  },
+  {
+    "file": "/sounds/correct-4.wav",
+    "source": "scripts/make-sounds.py",
+    "sha256": "aa842fa3c9b1b2596d15f81916fc436a6bb643144f098e64019820ebcef46231",
+    "bytes": 64044,
+    "duration": 1.0
+  },
+  {
+    "file": "/sounds/correct-5.wav",
+    "source": "scripts/make-sounds.py",
+    "sha256": "02b86a5bbfeb36932dee07cfc280963010ac85ca260667349bf2918afe5d4079",
+    "bytes": 64044,
+    "duration": 1.0
   },
   {
     "file": "/sounds/answer-retry.wav",
-    "source": "interface/Audio/question_001.ogg",
-    "sha256": "03c70811f1a0084db3a020ddb4d84c970ea5a152a5b262fd583d323578e912c0",
-    "duration": 0.491,
-    "bytes": 47374
+    "source": "scripts/make-sounds.py",
+    "sha256": "5399e688e2af3b8a68f0aabdd62be4fe6e3217f600ca0dea4e9b3ea7b4d2a685",
+    "bytes": 39724,
+    "duration": 0.62
   },
   {
     "file": "/sounds/round-start.wav",
-    "source": "interface/Audio/open_001.ogg",
-    "sha256": "0638e9c1726c3052f8994c0335048eacc8c6a6849ed9c01c7c56677e3e143f83",
-    "duration": 0.145,
-    "bytes": 16896
-  },
-  {
-    "file": "/sounds/reward-purchase.wav",
-    "source": "interface/Audio/confirmation_002.ogg",
-    "sha256": "c1c7b1578d5ee2318975ba4e9529b7d496a599e11578a46ff9410fe2129054af",
-    "duration": 0.539,
-    "bytes": 51636
+    "source": "scripts/make-sounds.py",
+    "sha256": "f75d686106497cb5aedd13a45f6f16817d31a2d2c9188abb67e30ba21cb51841",
+    "bytes": 54444,
+    "duration": 0.85
   },
   {
     "file": "/sounds/round-win.wav",
-    "source": "jingles/Audio/Pizzicato jingles/jingles_PIZZI00.ogg",
-    "sha256": "e2efdd7223330f18976d845647777292afdf510efadaa85e92eec43e759d8591",
-    "duration": 0.494,
-    "bytes": 47682
+    "source": "scripts/make-sounds.py",
+    "sha256": "650c8d956696bf13a18c0366553c4dfb1ebac49c21c1f3f92815405441d170c6",
+    "bytes": 121644,
+    "duration": 1.9
+  },
+  {
+    "file": "/sounds/star.wav",
+    "source": "scripts/make-sounds.py",
+    "sha256": "166124a97dede89d5a7559a5461468be061e17827583392a76c8fd6d8fb51b4b",
+    "bytes": 26924,
+    "duration": 0.42
+  },
+  {
+    "file": "/sounds/reward-purchase.wav",
+    "source": "scripts/make-sounds.py",
+    "sha256": "7c41a7da81dee31ee6eaa09bff8127379ee420c26cfed58aabf0ba3527ae64dc",
+    "bytes": 73644,
+    "duration": 1.15
   },
   {
     "file": "/sounds/reward-move.wav",
-    "source": "interface/Audio/select_001.ogg",
-    "sha256": "516bf76606a2e6e165c50fb00c19ce4f81ed6d0deb1af9713182758058d91008",
-    "duration": 0.04,
-    "bytes": 7658
+    "source": "scripts/make-sounds.py",
+    "sha256": "0a904861106c8bf0b47b0e35981e6d9134a4be4cf8d808911083d0b7cc650f35",
+    "bytes": 12844,
+    "duration": 0.2
   },
   {
     "file": "/sounds/reward-sell.wav",
-    "source": "interface/Audio/back_001.ogg",
-    "sha256": "53062663fbabcffb0217026f67b4e5a82fd738c02a78745a879b0ffd923cef8b",
-    "duration": 0.061,
-    "bytes": 9474
+    "source": "scripts/make-sounds.py",
+    "sha256": "12b31f4bf38ea40a315ae5d3633ea0500e344d4520ebbc694b48ba3571e9197d",
+    "bytes": 35244,
+    "duration": 0.55
+  },
+  {
+    "file": "/sounds/ui-click.wav",
+    "source": "scripts/make-sounds.py",
+    "sha256": "dfeb7324448c5ec3069a71aadb91bea1870cfb64f83b95e7c599ef217b5cf984",
+    "bytes": 4844,
+    "duration": 0.075
+  },
+  {
+    "file": "/sounds/page-turn.wav",
+    "source": "scripts/make-sounds.py",
+    "sha256": "67151bc42913e6d815422bf5616b59ffa9fc51826551300823ce1fa12e61bf93",
+    "bytes": 21804,
+    "duration": 0.34
   }
 ]

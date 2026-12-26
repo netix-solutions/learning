@@ -7,6 +7,11 @@ const CHILD_ROUTES = [
 export function isStudentRoute(path: string | null) {
   return !!path && CHILD_ROUTES.some(route => path === route || path.startsWith(`${route}/`));
 }
+/** Screens that fill the display and never scroll the page. Marketing, legal and admin pages are ordinary web pages. */
+const OTHER_APP_ROUTES = ['/parent', '/kids', '/login', '/signup', '/forgot-password', '/reset-password', '/shop', '/collection'];
+export function isAppRoute(path: string | null) {
+  return isStudentRoute(path) || (!!path && OTHER_APP_ROUTES.some(route => path === route || path.startsWith(`${route}/`)));
+}
 export function studentTab(path: string) {
   if (path.startsWith('/reading') || path === '/book-preview' || path.startsWith('/practice') || path === '/quiz-preview' || path.includes('math-') || path === '/reading-preview' || path === '/science-preview' || path === '/interaction-preview') return 'practice';
   if (path.startsWith('/learn')) return 'learn';

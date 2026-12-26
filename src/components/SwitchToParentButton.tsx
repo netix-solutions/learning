@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { switchToParent, type FormState } from "@/app/actions/auth";
 
@@ -12,81 +12,40 @@ const initial: FormState = { error: null };
  * types their own password and the server swaps back to the parent account.
  */
 export function SwitchToParentButton() {
-  const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(switchToParent, initial);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="btn-pop bg-white px-4 py-2 text-[15px] text-slate-700"
-      >
-        <Icon name="user" size={20} />
-        <span className="whitespace-nowrap">Grown-up</span>
-      </button>
-    );
-  }
+  const dialog = useRef<HTMLDialogElement>(null);
 
   return (
     <>
-      {/* Dim the screen behind the prompt so kids see it's a "grown-up" gate. */}
-      <div
-        className="fixed inset-0 z-40 bg-slate-900/70"
-        onClick={() => setOpen(false)}
-      />
-      <div className="fixed inset-0 z-50 grid place-items-center px-4">
-        <div className="card-fun w-full max-w-sm p-7 text-center animate-pop">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-amber-400 text-slate-800"><Icon name="lock" size={30} /></div>
-          <h2 className="headline mt-4 text-3xl text-slate-800">
-            Grown-ups only
-          </h2>
-          <p className="mt-2 text-base text-slate-600">
-            Enter your parent password to switch to your account.
-          </p>
-
+      <button type="button" onClick={() => dialog.current?.showModal()} className="btn-pop grown-up-button">
+        <Icon name="user" size={20} />
+        <span className="whitespace-nowrap">Grown-up</span>
+      </button>
+      {/* Tapping the dimmed area outside the prompt closes it. */}
+      <dialog ref={dialog} aria-labelledby="grown-up-title" className="app-dialog" onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+        <div className="app-dialog-card text-center">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-sky-100 text-slate-800"><Icon name="lock" size={28} /></div>
+          <h2 id="grown-up-title" className="headline mt-3 text-3xl text-slate-800">Grown-ups only</h2>
+          <p className="mt-2 text-base text-slate-600">Enter your parent password to switch to your account.</p>
           <form action={action} className="mt-4 space-y-3">
             <input
-              ref={inputRef}
+              autoFocus
               name="password"
               type="password"
               autoComplete="current-password"
+              aria-label="Parent password"
               placeholder="Parent password"
               className="w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-lg outline-none focus:border-[var(--brand-blue)]"
               required
             />
-
-            {state.error && (
-              <p className="rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-600">
-                {state.error}
-              </p>
-            )}
-
+            {state.error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-800">{state.error}</p>}
             <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="btn-pop flex-1 bg-slate-100 px-4 py-3 text-slate-700"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={pending}
-                className="btn-pop flex-1 px-4 py-3 font-bold text-white"
-                style={{ background: "var(--brand-blue)" }}
-              >
-                {pending ? "Checking…" : "Switch"}
-              </button>
+              <button type="button" onClick={() => dialog.current?.close()} className="btn-pop flex-1 bg-slate-100 px-4 py-3 text-slate-700">Cancel</button>
+              <button type="submit" disabled={pending} className="btn-pop flex-1 px-4 py-3 text-white" style={{ background: "var(--brand-blue)" }}>{pending ? "Checking…" : "Switch"}</button>
             </div>
           </form>
         </div>
-      </div>
+      </dialog>
     </>
   );
 }
