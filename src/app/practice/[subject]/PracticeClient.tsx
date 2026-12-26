@@ -346,7 +346,7 @@ export function PracticeClient({
         <p className="mt-6 text-xl font-semibold">
           No questions here yet for {gradeLabel(grade)}.
         </p>
-        <Link href="/home" className="btn-pop mt-6 bg-slate-800 px-6 text-white">
+        <Link href="/home" className="btn-pop mt-6 bg-sky-700 px-6 text-white">
           <Icon name="left" size={20} /> Back home
         </Link>
       </Centered>
@@ -365,11 +365,11 @@ export function PracticeClient({
           <p>You tried {questions.length} questions and got {correctCount} right.</p>
           <p>Every question you tried adds to your rewards.</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/home" className="btn-pop min-h-14 bg-slate-800 px-7 text-lg text-white">Done for now</Link>
+            <Link href="/home" className="btn-pop min-h-14 bg-sky-700 px-7 text-lg text-white">Done for now</Link>
             <button onClick={loadQuestions} className="btn-pop min-h-14 bg-white px-7 text-lg">Practice again</button>
           </div>
         </div>
-        <Sun className="practice-hero-art" body="#ffe27d" spin />
+        <Sun className="practice-hero-art" spin />
       </div>
       {samples?<p className="mt-4 text-center">Preview complete · no answers or rewards saved.</p>:<div className="home-rewards"><LearningRewards grade={grade} /></div>}
     </main></>;
@@ -621,7 +621,7 @@ export function PracticeClient({
             <div className="quiz-recovery-actions">
               <button
                 onClick={() => setShowTeach(true)}
-                className="btn-pop bg-slate-800 text-white"
+                className="btn-pop bg-sky-700 text-white"
               >
                 Teach me
               </button>

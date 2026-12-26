@@ -52,7 +52,7 @@ export function KidLoginForm() {
         type="submit"
         disabled={pending}
         className="btn-pop min-h-16 w-full px-6 text-2xl text-white"
-        style={{ background: "var(--ink)" }}
+        style={{ background: "var(--action)" }}
       >
         {pending ? "Let’s go…" : "Let’s go!"}
       </button>
