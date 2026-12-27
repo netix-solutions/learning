@@ -42,6 +42,7 @@ Without a Mac, the "iPhone and iPad app" check on GitHub builds the app and runs
    - `APP_STORE_KEY_ID` and `APP_STORE_ISSUER_ID`: shown beside the key
    - `APP_STORE_KEY`: the whole text of the downloaded `.p8` file
 4. Run "Send the app to TestFlight" from the Actions tab, on `main`. It uploads a build for testing and submits nothing for review. Then try it on a real iPhone and iPad.
-5. The store page: words, pictures, age rating, privacy answers, and a demo parent and child login for Apple's reviewer.
+5. Run "Send the App Store pictures" from the Actions tab, on `main`. It adds the pictures in `app-store/` to the version being prepared. To change a picture later, remove the old ones in App Store Connect first; sizes that already have pictures are left alone.
+6. The store page: words, age rating, privacy answers, and a demo parent and child login for Apple's reviewer.
 
 Privacy answers must match `ios/App/App/PrivacyInfo.xcprivacy`: name, email, phone number, user ID and product interaction, all linked to the account, used only to run the app, never for tracking.
