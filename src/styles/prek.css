@@ -18,6 +18,7 @@
 
 .prek-show { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; padding: 18px; border-radius: 28px; background: var(--wash); font-size: 76px; }
 .prek-show[data-count="1"] { font-size: 112px; }
+.prek-show[data-count="5"] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; }
 .prek-show:is([data-count="6"], [data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"]) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; width: 100%; max-width: 620px; margin-inline: auto; font-size: 62px; }
 .prek-show > button { position: relative; display: grid; place-items: center; min-width: 92px; min-height: 92px; border-radius: 24px; transition: transform .16s cubic-bezier(.3, 1.6, .5, 1), background-color .16s ease; }
 .prek-show > button[data-on=true] { background: #ffefb5; transform: scale(1.06); }
