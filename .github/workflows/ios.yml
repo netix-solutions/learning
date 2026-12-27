@@ -18,7 +18,7 @@ jobs:
     # Not xcode-27: a booted simulator never settles on image 20261216.0451
     # (actions/runner-images#15553). The release build below still uses Xcode 27.
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -59,19 +59,25 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project App.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/build" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tail -60
       - name: Start the simulator
-        timeout-minutes: 8
-        run: xcrun simctl bootstatus "$ID" -b
+        timeout-minutes: 14
+        run: |
+          xcrun simctl bootstatus "$ID" -b
+          # A simulator that has just booted keeps the whole machine busy for minutes,
+          # long enough to freeze the website and the app under test. Let it settle.
+          for i in $(seq 40); do
+            load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+            echo "$(date +%T) load $load, busiest: $(ps -Aceo pcpu,comm -r | sed -n 2,5p | tr -s ' \n' ' ')"
+            [ "$load" -lt 10 ] && break
+            sleep 15
+          done
       - name: Run the app
         working-directory: mobile/ios/App
         timeout-minutes: 18
         run: |
-          # If a page stalls, this shows what its process was stuck on.
-          (set +e
-           while true; do
-             pid=$(pgrep -n -f com.apple.WebKit.WebContent)
-             echo "=== $(date +%T) load $(sysctl -n vm.loadavg) page process $pid"
-             [ -n "$pid" ] && sample "$pid" 1 -mayDie 2>/dev/null | sed -n '/Call graph/,/^$/p' | head -45 | cut -c1-200
-             sleep 12
+          # If a test stalls, this shows whether the machine or the page was the reason.
+          (while true; do
+             echo "$(date +%T) load $(sysctl -n vm.loadavg) busiest: $(ps -Aceo pcpu,comm -r | sed -n 2,7p | tr -s ' \n' ' ')" || true
+             sleep 8
            done) > "$GITHUB_WORKSPACE/machine.log" 2>&1 &
           trap 'kill %1' EXIT
           set -o pipefail
@@ -83,7 +89,7 @@ jobs:
         run: |
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path pictures/tests || true
           cat website.log || true
-          tail -700 machine.log || true
+          cat machine.log || true
           tail -150 stand-in.log || true
       - uses: actions/upload-artifact@v4
         if: always()
