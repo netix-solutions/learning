@@ -26,6 +26,8 @@ async function stop() {
 
 await start();
 createServer(async (req, res) => {
+  console.log(new Date().toISOString().slice(11, 23), req.url);
+  res.on("close", () => console.log(new Date().toISOString().slice(11, 23), req.url, "done"));
   const work = { "/start": start, "/stop": stop }[req.url];
   try { await work?.(); res.writeHead(work ? 200 : 404); } catch (error) { console.error(error); res.writeHead(500); }
   res.end();

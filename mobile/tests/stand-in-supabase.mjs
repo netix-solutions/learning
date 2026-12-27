@@ -30,8 +30,12 @@ const caller = (req) => {
   try { return users.get(JSON.parse(Buffer.from(req.headers.authorization.split(".")[1], "base64url")).sub); } catch { return undefined; }
 };
 
+const clock = () => new Date().toISOString().slice(11, 23);
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
+  // A request that never finishes is the first thing to look for when a test stalls.
+  console.log(clock(), "asked", req.method, url.pathname);
+  res.on("close", () => console.log(clock(), res.writableFinished ? "answered" : "DROPPED", req.method, url.pathname));
   let text = "";
   for await (const chunk of req) text += chunk;
   const body = text && req.headers["content-type"]?.includes("json") ? JSON.parse(text) : {};
