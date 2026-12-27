@@ -1,0 +1,30 @@
+name: Send the App Store pictures
+
+# Adds the pictures in mobile/app-store to the App Store version being prepared.
+# It does not submit anything for App Store review.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-pictures
+
+jobs:
+  upload:
+    name: Upload
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Upload the pictures
+        env:
+          APP_STORE_KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+          APP_STORE_ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+          APP_STORE_KEY: ${{ secrets.APP_STORE_KEY }}
+        run: node mobile/scripts/upload-screenshots.mjs
