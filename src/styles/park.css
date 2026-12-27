@@ -1,0 +1,35 @@
+/*
+ * The living park behind practice. Everything here waits for [data-park], which is
+ * only on the page while the park is drawing, so screens without it look as before.
+ */
+.park { position: fixed; z-index: 0; inset: 0; overflow: hidden; overflow: clip; pointer-events: none; }
+.park > canvas { display: block; width: 100%; height: 100%; }
+
+[data-park] :is(.practice-screen, .practice-state, .round-complete) { background: transparent; }
+[data-park] :is(.practice-screen, .practice-state, .round-complete) > :is(.drift-shapes, .sun-rays-spin) { display: none; }
+
+/* A wide screen leaves the park room on both sides of the card. */
+@media (min-width: 900px) and (min-height: 521px) and (min-aspect-ratio: 1/1) {
+  .practice-screen .practice-stage { padding-inline: max(24px, 13vw); }
+  .practice-screen .practice-stage:has(.quiz-with-evidence) { padding-inline: max(24px, 8vw); }
+}
+
+/* One sun at a time: while it is in the sky or in the answer panel, the progress bar has a plain marker. */
+[data-park-sun] .progress-runner .sun-buddy { display: none; }
+[data-park-sun] .progress-runner::before { content: ""; position: absolute; inset: 0; margin: auto; width: 30px; height: 30px; border: 7px solid var(--action); border-radius: 50%; background: #fff; }
+
+/* Words never sit straight on the scenery. */
+[data-park] .practice-progress { background: #ffffffc4; }
+[data-park] .practice-autoread:not(.is-on) { background: #ffffffd9; }
+[data-park] .practice-loading > p { padding: 12px 26px; border-radius: 22px; background: #fff; }
+[data-park] .practice-state .fit-box-meter > div { width: fit-content; margin-inline: auto; padding: 32px 36px; border-radius: 36px; background: #fff; }
+[data-park] .round-complete-inner > div { padding: 26px 34px 30px; border-radius: 36px; background: #fff; }
+[data-park] .round-complete-stars > span:not([data-on=true]) { background: #e9ecfa; }
+[data-park] .round-complete-stars > span[data-on=true] { background: #fff3c9; }
+[data-park] .round-complete-actions > .btn-pop:not(.is-main), [data-park] .prek-doors > :not(.is-main) { background: #e9ecfa; }
+[data-park] .round-complete-fixed { background: #cdf4dc; }
+[data-park] .round-complete-inner { gap: 6px; }
+@media (max-width: 560px) {
+  [data-park] .round-complete-inner > div { padding: 20px 14px; }
+  [data-park] .round-complete-stars > span { width: min(40px, 9.6vw); height: min(40px, 9.6vw); }
+}
