@@ -59,15 +59,23 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project App.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/build" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tail -60
       - name: Start the simulator
-        timeout-minutes: 8
-        run: xcrun simctl bootstatus "$ID" -b
+        timeout-minutes: 14
+        run: |
+          xcrun simctl bootstatus "$ID" -b
+          # A simulator that has just booted keeps the whole machine busy for minutes,
+          # long enough to freeze the website and the app under test. Let it settle.
+          for i in $(seq 40); do
+            load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+            echo "load $load"
+            [ "$load" -lt 8 ] && break
+            sleep 15
+          done
       - name: Run the app
         working-directory: mobile/ios/App
         timeout-minutes: 18
         run: |
-          # A picture every 20 seconds shows where it stopped if a test hangs.
-          mkdir -p "$GITHUB_WORKSPACE/pictures/timeline"
-          (while sleep 20; do xcrun simctl io "$ID" screenshot --type=jpeg "$GITHUB_WORKSPACE/pictures/timeline/$(date +%H%M%S).jpg"; done) > /dev/null 2>&1 &
+          # If a test stalls, this shows whether the machine was the reason.
+          (while true; do date +%T; sysctl -n vm.loadavg; top -l 2 -n 6 -o cpu -stats command,cpu,mem | tail -6; sleep 15; done) > "$GITHUB_WORKSPACE/machine.log" 2>&1 &
           trap 'kill %1' EXIT
           set -o pipefail
           xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/result.xcresult" \
@@ -76,7 +84,7 @@ jobs:
         if: always()
         run: |
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path pictures/tests || true
-          cat website.log stand-in.log || true
+          cat website.log stand-in.log machine.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
