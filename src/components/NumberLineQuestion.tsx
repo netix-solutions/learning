@@ -6,7 +6,7 @@ import { isNumberLineProblem, numberLineJumps, type NumberLineAnswer, type Numbe
 import type { AttemptResult, PracticeQuestion, SubmittedAnswer } from '@/lib/types';
 import './number-line.css';
 
-type Props = { question: PracticeQuestion; result: AttemptResult | null; submitting: boolean; onSubmit: (answer: SubmittedAnswer) => void; onSupport?: () => void };
+type Props = { question: PracticeQuestion; result: AttemptResult | null; submitting: boolean; onSubmit: (answer: SubmittedAnswer) => void; onSupport?: () => void; hideAnswer?: boolean };
 type Flight = { answer: NumberLineAnswer; stops: number[]; step: number; replay: boolean };
 
 export function NumberLineQuestion(props: Props) {
@@ -15,7 +15,7 @@ export function NumberLineQuestion(props: Props) {
   return <Rescue key={props.question.id} {...props} problem={problem} />;
 }
 
-function Rescue({ question, problem, result, submitting, onSubmit, onSupport }: Props & { problem: NumberLineProblem }) {
+function Rescue({ question, problem, result, submitting, onSubmit, onSupport, hideAnswer }: Props & { problem: NumberLineProblem }) {
   const [direction, setDirection] = useState<1 | -1 | null>(null);
   const [tens, setTens] = useState('0');
   const [ones, setOnes] = useState('0');
@@ -64,7 +64,7 @@ function Rescue({ question, problem, result, submitting, onSubmit, onSupport }: 
       setFlight({ answer, stops: path, step: 0, replay });
     }
   }
-  const revealed = Array.isArray(result?.correct) && result.correct.length === 2 &&
+  const revealed = !hideAnswer && Array.isArray(result?.correct) && result.correct.length === 2 &&
     [1, -1].includes(result.correct[0]) && Number.isInteger(result.correct[1]) && result.correct[1] > 0 && result.correct[1] <= 99
     ? result.correct as NumberLineAnswer : null;
   const jumpFrom = stops.length > 1 ? stops[stops.length - 2] : problem.start;

@@ -18,7 +18,8 @@ import { prefersStill } from "@/lib/particles";
 import { CorrectCelebration } from "@/components/CorrectCelebration";
 import { ActivityTracker } from "@/components/ActivityTracker";
 import { playCorrect, playWrong, playQuizStart, playSound } from "@/lib/sound";
-import { TeachMe } from "@/components/TeachMe";
+import { CoachPanel, coachScreens } from "@/components/coach/CoachPanel";
+import { coachLesson, partsClue, type CoachLesson } from "@/lib/coach";
 import { ReadingPrompt } from "@/components/ReadingPrompt";
 import { QuestionArt } from "@/components/visuals/QuestionPicture";
 import { splitReadingPrompt } from "@/lib/reading-prompt";
@@ -46,6 +47,11 @@ const subscribeVoicePreference = (notify: () => void) => {
   return () => window.removeEventListener("storage", notify);
 };
 const CHEERS = ["Nice!", "Boom!", "You got it!", "Sharp!", "Yes!"];
+const FIXED_CHEERS = ["You fixed it!", "You worked it out!", "Now you've got it!"];
+/** A missed skill comes back this many questions later, when it takes real remembering. */
+const COMEBACK_GAP = 3;
+/** Tries at the same question after its lesson, before the answer is shown. */
+const RETRIES = 2;
 export type PracticePreview = {question: PracticeQuestion; result: AttemptResult}[];
 
 
@@ -89,7 +95,14 @@ export function PracticeClient({
   const [adapting, setAdapting] = useState(false);
   const [transitionError, setTransitionError] = useState('');
   const [tryingMore, setTryingMore] = useState(false);
-  const [showTeach, setShowTeach] = useState(false);
+  // After a miss (K to 5): a short lesson, then the same question again until it is
+  // fixed, or told once the tries run out. Null means the first answer is all there is.
+  const [coach, setCoach] = useState<"lesson" | "retry" | "fixed" | "told" | null>(null);
+  const [lesson, setLesson] = useState<CoachLesson | null>(null);
+  const [tries, setTries] = useState<SubmittedAnswer[]>([]);
+  const [followUp, setFollowUp] = useState(false);
+  const comebacks = useRef<{ skill: string; subject: string; at: number }[]>([]);
+  const [secondLook, setSecondLook] = useState<string | null>(null);
   // Pre-answer "Teach me how" for arithmetic (animated numbers + voiceover).
   // Phones show the story and its question as two views of one card.
   const [view, setView] = useState<"evidence" | "question">("evidence");
@@ -102,7 +115,7 @@ export function PracticeClient({
   const card=useRef<HTMLDivElement>(null);
   const cardExit=useRef<Animation | null>(null);
   // How each question went, for the marks along the progress bar.
-  const [marks, setMarks] = useState<boolean[]>([]);
+  const [marks, setMarks] = useState<("right" | "tried" | "fixed")[]>([]);
 
   useEffect(() => {
     if(samples)return;
@@ -122,6 +135,8 @@ export function PracticeClient({
       });
   }, [samples]);
 
+  function clearCoach() { setCoach(null); setLesson(null); setTries([]); }
+
   const loadQuestions = useCallback(async () => {
     requestId.current=null; supportUsed.current=false; setTransitionError('');
     setPhase("loading");
@@ -134,6 +149,7 @@ export function PracticeClient({
     setCorrectCount(0);
     setCombo(0);
     setMarks([]);
+    clearCoach(); setFollowUp(false); setSecondLook(null); comebacks.current=[];
 
     try {
       if(samples){setQuestions(samples.map(sample=>sample.question));setPhase(samples.length?'playing':'empty');return;}
@@ -195,6 +211,8 @@ export function PracticeClient({
   const observation = isScienceObservation(current?.payload?.observation) ? current.payload!.observation! : null;
   const readingParts = current?.subject_id === "reading" ? splitReadingPrompt(current.prompt) : null;
   const isPreK = grade === "PK";
+  // Pre-K keeps its own, simpler "good try, look" moment.
+  const coaches = !isPreK;
   // Young kids are still learning to read, so auto-read includes the answer
   // choices for them; older kids just hear the question and can tap 🔊 for more.
   const isYoung = grade === "PK" || grade === "K" || grade === "1" || grade === "2";
@@ -264,7 +282,7 @@ export function PracticeClient({
 
     const res = data as AttemptResult;
     setResult(res);
-    setMarks((all) => [...all.slice(0, index), res.is_correct]);
+    setMarks((all) => [...all.slice(0, index), res.is_correct ? "right" : "tried"]);
     if (res.is_correct) {
       playCorrect(combo);
       setCorrectCount((c) => c + 1);
@@ -276,8 +294,53 @@ export function PracticeClient({
     } else {
       playWrong();
       setCombo(0);
+      if (coaches) {
+        setTries([answer]);
+        setLesson(coachLesson(current, answer, res.correct ?? res.correct_index, res.explanation));
+        if (current.skill && !followUp) comebacks.current.push({ skill: current.skill, subject: current.subject_id, at: index });
+      }
     }
   }
+
+  function say(key: string, text: string) { if (autoRead && !samples) speak(key, text); else stop(); }
+
+  function startLesson() {
+    if (!lesson || !current) return;
+    say(`coach-${current.id}-0`, coachScreens(lesson)[0].say);
+    setCoach("lesson");
+  }
+
+  // With only two choices the miss already gave the answer away, so there is nothing left to try.
+  const canRetry = !!current && (["order", "match", "categorize", "numberline"].includes(current.kind ?? "")
+    || (current.kind === "tapword" ? current.payload?.tokens?.length ?? 0 : current.choices.length) > 2);
+
+  function endLesson() {
+    stop();
+    setView("question");
+    setCoach(canRetry ? "retry" : "told");
+  }
+
+  // The first answer is the one that was saved. These tries are for learning, so they stay on the device.
+  function tryAgain(answer: SubmittedAnswer) {
+    if (coach !== "retry" || !result || !current || !lesson) return;
+    if (typeof answer === "number") setSelected(answer);
+    if (JSON.stringify(answer) === JSON.stringify(result.correct ?? result.correct_index)) {
+      stop();
+      playCorrect(0);
+      setCheer(FIXED_CHEERS[index % FIXED_CHEERS.length]);
+      setCorrectKey((k) => k + 1);
+      setMarks((all) => all.map((mark, i) => (i === index ? "fixed" : mark)));
+      setCoach("fixed");
+      return;
+    }
+    playWrong();
+    const all = [...tries, answer];
+    setTries(all);
+    const left = typeof answer === "number" && current.kind !== "tapword" ? current.choices.length - new Set(all).size : 2;
+    if (all.length > RETRIES || left < 2) setCoach("told");
+    else say(`clue-${current.id}`, clueFor(answer));
+  }
+  const clueFor = (answer: SubmittedAnswer) => (current && partsClue(current, answer, result?.correct ?? null)) || lesson?.clue || "";
 
   // The answered card is tossed aside while the next question loads, and comes back if it can't.
   function tossCard() {
@@ -294,7 +357,7 @@ export function PracticeClient({
     if(transitionInFlight.current || adapting || tryingMore)return;
     transitionInFlight.current=true;
     setTransitionError('');
-    setShowTeach(false);
+    stop();
     if (index + 1 >= questions.length) {
       playSound("win");
       setPhase("done");
@@ -306,17 +369,29 @@ export function PracticeClient({
     const tossed=tossCard();
     try {
       const upcoming=questions[index+1];
-      const {data,error}=samples?{data:[],error:null}:await createClient().rpc("get_progressive_questions",{
-        p_subject:upcoming.subject_id,p_grade:grade,p_count:1,p_exclude:questions.map(q=>q.id),
-        ...(skill ? { p_skill: skill } : {}),
+      const ask=(subjectId:string,skillId?:string)=>createClient().rpc("get_progressive_questions",{
+        p_subject:subjectId,p_grade:grade,p_count:1,p_exclude:questions.map(q=>q.id),
+        ...(skillId ? { p_skill: skillId } : {}),
       }).abortSignal(AbortSignal.timeout(15000));
-      if(error)throw error;
-      const fresh=(data as PracticeQuestion[] | null)?.[0];
+      // A skill that was missed earlier takes this turn, a little sooner if the round is about to end.
+      const gap=index+1>=questions.length-1?COMEBACK_GAP-1:COMEBACK_GAP;
+      const due=samples||skill?undefined:comebacks.current.find(c=>index+1-c.at>=gap);
+      let fresh:PracticeQuestion|undefined;
+      if(due){
+        fresh=((await ask(due.subject,due.skill)).data as PracticeQuestion[] | null)?.find(q=>q.skill===due.skill);
+        comebacks.current=comebacks.current.filter(c=>c!==due);
+      }
+      setSecondLook(fresh?.id??null);
+      if(!fresh&&!samples){
+        const {data,error}=await ask(upcoming.subject_id,skill);
+        if(error)throw error;
+        fresh=(data as PracticeQuestion[] | null)?.[0];
+      }
       await tossed;
       if(fresh)setQuestions(qs=>qs.map((q,i)=>i===index+1?fresh:q));
       requestId.current=null;supportUsed.current=false;
       setIndex((i) => i + 1);
-      setSelected(null);setUnsavedAnswer(null);setResult(null);setView("evidence");
+      setSelected(null);setUnsavedAnswer(null);setResult(null);setView("evidence");clearCoach();setFollowUp(false);
     } catch {setTransitionError('The next question couldn’t load. Your saved answer is safe. Try again.');}
     finally {returnCard();transitionInFlight.current=false;setAdapting(false);}
   }
@@ -328,6 +403,7 @@ export function PracticeClient({
     if (!current?.skill || transitionInFlight.current || tryingMore || adapting) return;
     transitionInFlight.current=true;
     setTryingMore(true);
+    stop();
     setTransitionError('');
     try {
       const {data,error}=samples?{data:[],error:null}:await createClient().rpc("get_progressive_questions",{
@@ -337,10 +413,9 @@ export function PracticeClient({
       const extra=((data as PracticeQuestion[])??[]).find(q=>q.skill===current.skill);
       const queued=questions.findIndex((q,i)=>i>index&&q.skill===current.skill);
       if(!extra&&queued<0){setTransitionError('No new question for this skill right now. You can continue your round.');return;}
-      setShowTeach(false);
       setQuestions(qs=>{const copy=qs.slice();const followUp=extra??copy.splice(queued,1)[0];copy.splice(index+1,0,followUp);return copy;});
       requestId.current=null;supportUsed.current=true;
-      setSelected(null);setUnsavedAnswer(null);setResult(null);setView("evidence");setIndex(i=>i+1);
+      setSelected(null);setUnsavedAnswer(null);setResult(null);setView("evidence");clearCoach();setFollowUp(true);setIndex(i=>i+1);
     } catch {setTransitionError('That practice question couldn’t load. Try again, or continue your round.');}
     finally {transitionInFlight.current=false;setTryingMore(false);}
   }
@@ -382,25 +457,33 @@ export function PracticeClient({
   if (phase === "done") {
     return <>
       <Confetti fire={confettiKey} />
-      <RoundComplete grade={grade} total={questions.length} correct={correctCount} preview={!!samples} onAgain={loadQuestions} />
+      <RoundComplete grade={grade} total={questions.length} correct={correctCount} fixed={marks.filter((mark) => mark === "fixed").length} preview={!!samples} onAgain={loadQuestions} />
     </>;
   }
 
   // phase === "playing"
   const evidence = readingParts ? "Story" : observation ? "Notes" : null;
-  const mood: SunMood = result ? (result.is_correct ? "joy" : "kind") : submitting ? "think" : combo >= 2 ? "happy" : "think";
+  // What the question shows: open again while the child retries, right once it is fixed.
+  const graded = coach === "retry" ? null : coach === "fixed" && result ? { ...result, is_correct: true } : result;
+  const hideAnswer = coaches && !!result && !result.is_correct && coach !== "fixed" && coach !== "told";
+  const missed = !!result && !result.is_correct;
+  const canFollowUp = !!current.skill && !followUp;
+  const retryMisses = coach === "retry" ? tries.length - 1 : 0;
+  const clue = retryMisses > 0 ? clueFor(tries[tries.length - 1]) : null;
+  const onward = index + 1 >= questions.length ? "See my results" : "Keep going";
+  const mood: SunMood = graded ? (graded.is_correct ? "joy" : "kind") : submitting ? "think" : combo >= 2 ? "happy" : "think";
   const progress = ((index + (result ? 1 : 0)) / questions.length) * 100;
   return (
     <>
       <CorrectCelebration fire={correctKey} streak={combo} />
       {!samples&&<ActivityTracker />}
-      <main ref={playingMain} tabIndex={-1} data-grade={grade} data-subject={current.subject_id} data-streak={Math.min(combo, 5)} className={`app-screen grade-quiz practice-screen ${result?'has-feedback':''}`}>
+      <main ref={playingMain} tabIndex={-1} data-grade={grade} data-subject={current.subject_id} data-streak={Math.min(combo, 5)} className={`app-screen grade-quiz practice-screen ${graded&&coach!=='lesson'?'has-feedback':''}`}>
         <DriftShapes subject={current.subject_id} />
         <span className="sun-rays-spin streak-rays" aria-hidden="true" />
         <header className="practice-top">
           <Link href="/home" onClick={stop} aria-label="Leave practice" title="Leave practice" className="practice-tool"><Icon name="close" size={26} /></Link>
           <div className="practice-progress" aria-hidden="true"><div style={{ width: `${progress}%` }} />
-            {questions.map((question, i) => <span key={question.id} className="progress-stop" data-state={marks[i] === undefined ? "ahead" : marks[i] ? "right" : "tried"} style={{ left: `${((i + 1) / questions.length) * 100}%` }}>{marks[i] !== undefined && <Icon name={marks[i] ? "star" : "check"} size={14} />}</span>)}
+            {questions.map((question, i) => <span key={question.id} className="progress-stop" data-state={marks[i] ?? "ahead"} style={{ left: `${((i + 1) / questions.length) * 100}%` }}>{marks[i] !== undefined && <Icon name={marks[i] === "right" ? "star" : marks[i] === "fixed" ? "check" : "dots"} size={14} />}</span>)}
             <span className="progress-runner" style={{ left: `${progress}%` }}><SunBuddy key={correctKey} mood={mood} moods={["joy", "think", "kind"]} sizes="80px" /></span>
           </div>
           <button
@@ -416,14 +499,19 @@ export function PracticeClient({
           <AudioControls />
         </header>
 
-        {evidence && <div className="practice-views"><ViewTabs label="Show" value={result ? "question" : view} onChange={setView} tabs={[{ id: "evidence", label: evidence }, { id: "question", label: "Question" }]} /></div>}
+        {coach === "lesson" && lesson ? (
+          <CoachPanel id={current.id} question={readingParts?.question ?? current.prompt} lesson={lesson} lastLabel={canRetry ? "My turn!" : "Got it"} onSay={say} onDone={endLesson} />
+        ) : <>
+        {evidence && <div className="practice-views"><ViewTabs label="Show" value={graded ? "question" : view} onChange={setView} tabs={[{ id: "evidence", label: evidence }, { id: "question", label: "Question" }]} /></div>}
         <FitBox className="practice-stage" innerClassName="practice-stage-inner" min={0.5} max={1.25}>
-        <div key={current.id} ref={card} data-view={evidence ? (result ? "question" : view) : undefined} className={`quiz-card ${evidence?'quiz-with-evidence':''}`}>
+        <div key={current.id} ref={card} data-view={evidence ? (graded ? "question" : view) : undefined} className={`quiz-card ${evidence?'quiz-with-evidence':''}`}>
           <div className="quiz-question" key={current.id}>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <p className="quiz-count">
               Question {index + 1} of {questions.length}
             </p>
+            {secondLook === current.id && <span className="quiz-tag">Second look</span>}
+            {followUp && <span className="quiz-tag">One more like it</span>}
             {current.focus === "stretch" && <span className="quiz-tag">A little stretch</span>}
             {current.focus === "new" && (
               <span className="quiz-tag">
@@ -508,6 +596,10 @@ export function PracticeClient({
 
           {/* Pre-answer help for arithmetic: a kid who's stuck can watch the
               numbers work out and hear it explained, instead of guessing. */}
+          {coach === "retry" && (clue ? (
+            <div role="status" className="coach-clue"><p>{clue}</p><SpeakButton id={`clue-${current.id}`} label="Read the clue" text={clue} /></div>
+          ) : null)}
+          {coach === "retry" && <button type="button" onClick={startLesson} className="btn-pop quiz-help is-again"><Icon name="retry" /> Show me again</button>}
           {!result &&
             (() => {
               const p =
@@ -529,7 +621,7 @@ export function PracticeClient({
             })()}
 
           {/* Non-multiple-choice kinds bring their own interaction + feedback. */}
-          <QuestionInteraction key={current.id} question={current} result={result} submitting={submitting||unsavedAnswer!==null} onSubmit={submit} onSupport={() => { supportUsed.current = true; }} />
+          <QuestionInteraction key={current.id} question={current} result={graded} hideAnswer={hideAnswer} initial={tries[tries.length - 1]} tried={tries.filter((t) => typeof t === "number")} submitting={submitting||unsavedAnswer!==null} onSubmit={coach === "retry" ? tryAgain : submit} onSupport={() => { supportUsed.current = true; }} />
 
           {(!current.kind || current.kind === "mcq") && (
           <div className={`quiz-choices mt-6 grid gap-3 ${isPreK||current.choices.every(fitsHalfRow) ? "grid-cols-2" : "sm:grid-cols-2"}`}>
@@ -537,16 +629,18 @@ export function PracticeClient({
               // Once graded, keep the learner's choice and the correct answer.
               // Distractors have served their purpose; repeating them crowds
               // out the explanation and the next-question control on phones.
-              if (result && i !== selected && i !== result.correct_index) return null;
-              let cls = selected === i && !result ? "is-picked" : "";
-              if (result) {
-                if (i === result.correct_index)
+              // While the answer is still theirs to find, every choice stays.
+              if (graded && !hideAnswer && i !== selected && i !== graded.correct_index) return null;
+              const out = coach === "retry" && tries.includes(i);
+              let cls = out ? "is-out" : selected === i && !graded ? "is-picked" : "";
+              if (graded) {
+                if (i === graded.correct_index && !hideAnswer)
                   cls = "is-right";
                 else if (i === selected)
                   cls = "is-wrong";
               }
               // Make the right answer pop + glow when the kid nails it.
-              if (result?.is_correct && i === result.correct_index) {
+              if (graded?.is_correct && i === graded.correct_index) {
                 cls += " answer-correct";
               }
               // Pre-K: big, picture-first buttons with no A/B/C/D labels.
@@ -576,16 +670,16 @@ export function PracticeClient({
               return (
                 <button
                   key={i}
-                  disabled={!!result || submitting || unsavedAnswer!==null}
-                  onClick={() => submit(i)}
+                  disabled={!!graded || out || submitting || unsavedAnswer!==null}
+                  onClick={() => (coach === "retry" ? tryAgain(i) : submit(i))}
                   className={`answer-tile ${cls}`}
                 >
                   <span className="answer-letter">
                     {String.fromCharCode(65 + i)}
                   </span>
                   <span className="min-w-0 break-words">{choice}</span>
-                  {result && i === result.correct_index && <Icon name="check" size={26} className="ml-auto" />}
-                  {result && i === selected && !result.is_correct && (
+                  {graded && !hideAnswer && i === graded.correct_index && <Icon name="check" size={26} className="ml-auto" />}
+                  {graded && i === selected && !graded.is_correct && (
                     <Icon name="close" size={26} className="ml-auto" />
                   )}
                 </button>
@@ -604,37 +698,37 @@ export function PracticeClient({
           </div>}
 
           </div>
-          {evidence && !result && view === "evidence" && <button type="button" onClick={() => setView("question")} className="btn-pop quiz-to-question">Go to the question <Icon name="right" size={24} /></button>}
+          {evidence && !graded && view === "evidence" && <button type="button" onClick={() => setView("question")} className="btn-pop quiz-to-question">Go to the question <Icon name="right" size={24} /></button>}
         </div>
         </FitBox>
 
-        {(result||transitionError)&&<div className={`quiz-dock ${result?.is_correct?'is-right':'is-miss'}`}><div className="quiz-dock-inner">
-          {/* feedback — a quick cheer when right, a real re-teach when wrong */}
-          {result && (
+        {(graded||transitionError)&&<div className={`quiz-dock ${graded?.is_correct?'is-right':'is-miss'}`}><div className="quiz-dock-inner">
+          {/* feedback: a quick cheer when right, an offer to work it out when not */}
+          {graded && (
             <div className="quiz-dock-say">
-            <SunBuddy key={current.id} mood={result.is_correct ? "joy" : "kind"} sizes="160px" className="quiz-dock-sun" />
+            <SunBuddy key={`${current.id}-${coach}`} mood={graded.is_correct ? "joy" : "kind"} sizes="160px" className="quiz-dock-sun" />
             <FitBox hug min={0.6} className="quiz-feedback">
               <p className="quiz-cheer">
-                {result.is_correct ? cheer : "Let's learn it"}
+                {graded.is_correct ? cheer : hideAnswer ? "Not quite yet. Let’s figure it out." : coaches ? "Here is how it works." : "Let's learn it"}
               </p>
-              {result.explanation && (
+              {graded.explanation && !hideAnswer && (
                 <div className="mt-1 flex items-start gap-2">
-                  <p className="flex-1">{result.explanation}</p>
+                  <p className="flex-1">{graded.explanation}</p>
                   <SpeakButton
                     id={`e-${current.id}`}
                     label="Read the explanation"
-                    text={result.explanation}
+                    text={graded.explanation}
                   />
                 </div>
               )}
-              {current.subject_id === "science" && !observation && hasScienceDiagram(current.skill) && <details className="quiz-more"><summary>Explore this science topic</summary><ScienceDiagram skill={current.skill} /></details>}
+              {!hideAnswer && current.subject_id === "science" && !observation && hasScienceDiagram(current.skill) && <details className="quiz-more"><summary>Explore this science topic</summary><ScienceDiagram skill={current.skill} /></details>}
             </FitBox>
             </div>
           )}
         <div className="quiz-actions">
         {transitionError&&<p role="alert" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">{transitionError}</p>}
-        {result &&
-          (result.is_correct ? (
+        {graded &&
+          (!missed ? (
             <button
               onClick={next}
               disabled={adapting||tryingMore}
@@ -645,48 +739,25 @@ export function PracticeClient({
           ) : (
             <div className="quiz-recovery-actions">
               <button
-                onClick={() => setShowTeach(true)}
-                className="btn-pop bg-sky-700 text-white"
+                onClick={next}
+                disabled={adapting||tryingMore}
+                className={`btn-pop ${hideAnswer || canFollowUp ? "quiz-skip" : "quiz-next"}`}
               >
-                Teach me
+                {adapting?"Getting your next question…":hideAnswer?"Skip":onward}
               </button>
-              {current.skill && (
-                <button
-                  onClick={tryOneMore}
-                  disabled={tryingMore||adapting}
-                  className="btn-pop bg-sky-700 text-white"
-                >
-                  {tryingMore ? "Getting one…" : "Try similar"}
+              {hideAnswer ? (
+                <button onClick={startLesson} className="btn-pop quiz-next"><Icon name="bulb" size={24} /> Show me how</button>
+              ) : canFollowUp && (
+                <button onClick={tryOneMore} disabled={tryingMore||adapting} className="btn-pop quiz-next">
+                  {tryingMore ? "Getting one…" : "Try one like it"}
                 </button>
               )}
-              <button
-                onClick={next}
-              disabled={adapting||tryingMore}
-                className="btn-pop bg-white"
-              >
-                {adapting?"Getting your next question…":index + 1 >= questions.length ? "Finish" : "Continue"}
-              </button>
             </div>
           ))}
         </div>
         </div></div>}
+        </>}
       </main>
-
-      {showTeach && current && (
-        <TeachMe
-          question={current}
-          selectedIndex={selected}
-          onClose={() => setShowTeach(false)}
-          onTryOne={
-            current.skill
-              ? () => {
-                  setShowTeach(false);
-                  tryOneMore();
-                }
-              : undefined
-          }
-        />
-      )}
 
       {mathHelp && <MathTeachMe parsed={mathHelp} onClose={() => setMathHelp(null)} />}
     </>

@@ -19,7 +19,8 @@
     "generate:question-upgrade": "node scripts/generate-question-upgrade.mjs",
     "validate:question-upgrade": "node scripts/validate-question-upgrade.mjs",
     "validate:books": "node scripts/validate-books.mjs",
-    "validate:question-visuals": "node scripts/validate-question-visuals.mjs"
+    "validate:question-visuals": "node scripts/validate-question-visuals.mjs",
+    "validate:coach": "node scripts/validate-coach.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
