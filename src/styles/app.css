@@ -92,6 +92,9 @@ body:has(.app-screen) > :is(.connection-notice, .speech-notice) { position: fixe
 .dialog-fit { max-height: calc(100dvh - 16px); background: #fff; }
 .app-dialog[open]:has(> .dialog-fit) { display: flex; flex-direction: column; }
 
+/* On a phone the grown-ups question sits high up, clear of the number keyboard. */
+@media (max-width: 560px) { .app-dialog.gate-dialog { margin-top: calc(env(safe-area-inset-top) + 20px); } }
+
 /* ---- Changing a child's picture ---- */
 .avatar-changer { position: relative; flex-shrink: 0; background: #fff; transition: transform .14s ease; }
 .avatar-changer:active { transform: scale(.94); }

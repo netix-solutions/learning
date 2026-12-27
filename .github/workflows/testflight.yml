@@ -1,0 +1,71 @@
+name: Send the app to TestFlight
+
+# Uploads a build to App Store Connect, where the team can test it. It does not
+# submit anything for App Store review; a person does that in App Store Connect.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+
+jobs:
+  upload:
+    name: Upload
+    # Only what is already live on the website should reach a phone.
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Check the Apple keys are set
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+          KEY: ${{ secrets.APP_STORE_KEY }}
+        run: |
+          missing=0
+          for name in TEAM_ID KEY_ID ISSUER_ID KEY; do
+            if [ -z "${!name}" ]; then echo "::error::The secret for $name is missing. See mobile/README.md."; missing=1; fi
+          done
+          exit $missing
+      - uses: actions/checkout@v5
+      - run: npm ci
+        working-directory: mobile
+      - run: npm run sync
+        working-directory: mobile
+      # Archived unsigned, then signed by Apple's cloud signing on export, so no
+      # certificate or registered device is needed. The app has no entitlements;
+      # if it ever gets some (push, for example), the archive must be signed too.
+      - name: Archive
+        working-directory: mobile/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release \
+            -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}.${{ github.run_attempt }}" \
+            CODE_SIGNING_ALLOWED=NO | tail -60
+      - name: Sign and upload
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+          KEY: ${{ secrets.APP_STORE_KEY }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/AuthKey.p8"
+          options="$RUNNER_TEMP/ExportOptions.plist"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$KEY" > "$key"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert teamID -string "$TEAM_ID" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool false "$options"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$options" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"

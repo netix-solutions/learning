@@ -35,7 +35,7 @@ export function ParentSignupForm() {
         />
       </div>
       <div>
-        <label className="mb-1.5 block">Cell phone</label>
+        <label className="mb-1.5 block">Cell phone <span className="font-normal">(optional)</span></label>
         <input
           name="phone"
           type="tel"
@@ -43,10 +43,9 @@ export function ParentSignupForm() {
           inputMode="tel"
           placeholder="(813) 555-1234"
           className={inputClass}
-          required
         />
         <p className="auth-hint mt-1 text-sm text-slate-600">
-          For your account, and faster help if you call.
+          Helps us find your account if you call.
         </p>
       </div>
       <div>

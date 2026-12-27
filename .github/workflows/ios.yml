@@ -1,0 +1,121 @@
+name: iPhone and iPad app
+
+on:
+  pull_request:
+    paths: ["mobile/**", "src/lib/native-app.ts", "src/components/native/**", "src/app/welcome/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test on ${{ matrix.device }}
+    # Not xcode-27: a booted simulator never settles on image 20261216.0451
+    # (actions/runner-images#15553). The release build below still uses Xcode 27.
+    runs-on: macos-26
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: iPhone, model: iPhone 17e }
+          - { device: iPad, model: iPad (A16) }
+    env:
+      # A made-up family on a stand-in database. Nothing here reaches the real one.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54999
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test
+      SUPABASE_SERVICE_ROLE_KEY: test
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      SUNSHARP_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci
+      - run: npm ci
+        working-directory: mobile
+      - run: npx next build
+      - run: npm run sync
+        working-directory: mobile
+      - name: Start the website
+        run: |
+          node mobile/tests/stand-in-supabase.mjs > stand-in.log 2>&1 &
+          node mobile/tests/website-switch.mjs > website.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:3000/offline.html > /dev/null && exit 0; sleep 1; done
+          cat website.log; exit 1
+      - name: Build the app and its tests
+        working-directory: mobile/ios/App
+        timeout-minutes: 15
+        run: |
+          # Test builds only: let the app open the local website, which has no https.
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" App/Info.plist
+          ID=$(xcrun simctl list devices available -j | jq -r --arg d "${{ matrix.model }}" '[.devices | to_entries | sort_by(.key) | .[] | select(.key | contains("iOS")) | .value[] | select(.name == $d)] | last | .udid')
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep "$ID"
+          set -o pipefail
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/build" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tail -60
+      - name: Start the simulator
+        timeout-minutes: 14
+        run: |
+          xcrun simctl bootstatus "$ID" -b
+          # A simulator that has just booted keeps the whole machine busy for minutes,
+          # long enough to freeze the website and the app under test. Let it settle.
+          for i in $(seq 40); do
+            load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+            echo "$(date +%T) load $load, busiest: $(ps -Aceo pcpu,comm -r | sed -n 2,5p | tr -s ' \n' ' ')"
+            [ "$load" -lt 10 ] && break
+            sleep 15
+          done
+      - name: Run the app
+        working-directory: mobile/ios/App
+        timeout-minutes: 18
+        run: |
+          # If a test stalls, this shows whether the machine or the page was the reason.
+          (while true; do
+             echo "$(date +%T) load $(sysctl -n vm.loadavg) busiest: $(ps -Aceo pcpu,comm -r | sed -n 2,7p | tr -s ' \n' ' ')" || true
+             sleep 8
+           done) > "$GITHUB_WORKSPACE/machine.log" 2>&1 &
+          trap 'kill %1' EXIT
+          set -o pipefail
+          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/result.xcresult" \
+            -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 CODE_SIGNING_ALLOWED=NO 2>&1
+      - name: Collect pictures
+        if: always()
+        timeout-minutes: 6
+        run: |
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path pictures/tests || true
+          cat website.log || true
+          cat machine.log || true
+          # Anything that crashed, and where.
+          for report in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -12); do
+            echo "crash: $(basename "$report")"
+            case "$report" in *WebKit*|*/App-*) head -c 200000 "$report" | grep -m 14 -E '"(symbol|type|indicator|procPath)"' ;; esac
+          done || true
+          tail -150 stand-in.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.device }}
+          path: pictures
+          if-no-files-found: ignore
+
+  release-build:
+    name: Build for a real device
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci
+        working-directory: mobile
+      - run: npm run sync
+        working-directory: mobile
+      - working-directory: mobile/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/App.xcarchive" CODE_SIGNING_ALLOWED=NO | tail -60
+          # The TestFlight upload needs these filled in.
+          /usr/libexec/PlistBuddy -c "Print :ApplicationProperties:CFBundleIdentifier" "$RUNNER_TEMP/App.xcarchive/Info.plist"

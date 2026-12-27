@@ -8,7 +8,7 @@ export function isStudentRoute(path: string | null) {
   return !!path && CHILD_ROUTES.some(route => path === route || path.startsWith(`${route}/`));
 }
 /** Screens that fill the display and never scroll the page. Marketing, legal and admin pages are ordinary web pages. */
-const OTHER_APP_ROUTES = ['/parent', '/kids', '/login', '/signup', '/forgot-password', '/reset-password', '/shop', '/collection'];
+const OTHER_APP_ROUTES = ['/parent', '/kids', '/welcome', '/login', '/signup', '/forgot-password', '/reset-password', '/shop', '/collection'];
 export function isAppRoute(path: string | null) {
   return isStudentRoute(path) || (!!path && OTHER_APP_ROUTES.some(route => path === route || path.startsWith(`${route}/`)));
 }

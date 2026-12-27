@@ -203,6 +203,8 @@
 .legal-links a { display: inline-flex; align-items: center; min-height: 40px; }
 .legal-links a:hover { text-decoration: underline; }
 .auth-switch { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; margin-top: 20px; padding: 8px 20px; border-radius: 18px; background: var(--wash); text-align: center; font-size: 16px; font-weight: 600; }
+.welcome-choices { display: grid; gap: 12px; margin-top: 20px; }
+.welcome-choices .p-button { min-height: 68px; font-size: 20px; }
 .kid-scan-button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 64px; margin-top: 14px; padding: 8px 20px; border: 2px solid var(--line); border-radius: 18px; font-size: 19px; font-weight: 700; }
 .kid-scan-button:hover { background: var(--wash); }
 .kid-scan-video { display: block; width: 100%; aspect-ratio: 1; margin-top: 18px; border-radius: 26px; background: var(--ink); object-fit: cover; }

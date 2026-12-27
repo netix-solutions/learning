@@ -10,5 +10,5 @@ export const SUPPORT_PHONE = "(813) 513-1589";
 export const SUPPORT_PHONE_TEL = "+18135131589";
 export const SUPPORT_EMAIL = "support@sunsharp.app";
 /** Self-serve support / help page (full URL + a clean label for display). */
-export const SUPPORT_URL = "https://sunsharp.app";
-export const SUPPORT_URL_LABEL = "sunsharp.app";
+export const SUPPORT_URL = "https://sunsharp.app/support";
+export const SUPPORT_URL_LABEL = "sunsharp.app/support";

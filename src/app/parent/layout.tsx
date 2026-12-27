@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getSessionProfile } from "@/lib/auth";
+import { isNativeRequest } from "@/lib/native-request";
 import { getParentEntitlement } from "@/lib/entitlement";
 import { Paywall } from "@/components/Paywall";
 import { CollectPhoneDialog } from "@/components/CollectPhoneDialog";
@@ -27,7 +28,8 @@ export default async function ParentLayout({
     const ent = await getParentEntitlement(user.id);
     locked = ent.reason === "locked";
     const phone = (user.user_metadata as { phone?: string } | null)?.phone;
-    needsPhone = !phone?.trim();
+    // An empty number means they were asked and chose not to give one.
+    needsPhone = phone === undefined;
   }
 
   return (
@@ -36,7 +38,7 @@ export default async function ParentLayout({
       <Suspense fallback={null}>
         <ConversionEvents />
       </Suspense>
-      {locked && <Paywall role="parent" />}
+      {locked && <Paywall role="parent" native={await isNativeRequest()} />}
       {/* Ask pre-existing parents for a cell number, but don't stack it on the paywall. */}
       {!locked && needsPhone && <CollectPhoneDialog />}
     </>

@@ -2,12 +2,12 @@ import {
   SUPPORT_PHONE,
   SUPPORT_PHONE_TEL,
   SUPPORT_EMAIL,
-  SUPPORT_URL,
 } from "@/lib/contact";
+import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 
 /** "Call us anytime", with the phone number first. Numbers come from `@/lib/contact`. */
-export function SupportCallout({ showEmail = false }: { showEmail?: boolean }) {
+export function SupportCallout({ showEmail = false, helpLink = true }: { showEmail?: boolean; helpLink?: boolean }) {
   return (
     <div className="support-callout">
       <a
@@ -22,9 +22,7 @@ export function SupportCallout({ showEmail = false }: { showEmail?: boolean }) {
         </span>
       </a>
       {showEmail && <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>}
-      <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
-        Visit our help center
-      </a>
+      {helpLink && <Link href="/support">Visit our help center</Link>}
     </div>
   );
 }

@@ -11,8 +11,8 @@ const initial: PhoneState = { error: null, saved: false };
 /**
  * One-time prompt shown to a signed-in parent who has no cell number on file
  * (i.e. signed up before we asked). Saves to their auth metadata so support can
- * find them by the number they call from. Dismissible ("Not now") — it simply
- * reappears next visit until a number is provided.
+ * find them by the number they call from. Optional: "Not now" is remembered, so
+ * they are asked only once.
  */
 export function CollectPhoneDialog() {
   const router = useRouter();
@@ -54,7 +54,7 @@ export function CollectPhoneDialog() {
           <button type="submit" disabled={pending} className="p-button">
             {pending ? "Saving…" : "Save number"}
           </button>
-          <button type="button" onClick={() => setOpen(false)} className="p-link justify-center">
+          <button type="submit" name="declined" value="1" formNoValidate disabled={pending} className="p-link justify-center">
             Not now
           </button>
         </form>

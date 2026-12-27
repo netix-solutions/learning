@@ -22,6 +22,8 @@
 .p-button-soft:hover { background: var(--color-slate-200); }
 .p-button-sun { background: var(--brand); color: var(--ink); }
 .p-button-sun:hover { background: #ffd95c; }
+.p-button-danger { background: var(--coral-deep); }
+.p-button-danger:hover { background: #ad300e; }
 .p-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 4px; }
 .p-link:hover { color: var(--coral-deep); }
 .p-field { display: block; }

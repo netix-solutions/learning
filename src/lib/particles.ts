@@ -1,3 +1,5 @@
+import { callNative, isNativeApp } from "@/lib/native-app";
+
 /**
  * Paper confetti drawn on one shared canvas above everything else, open dialogs
  * included. Pieces have weight, slow down in the air and tumble, and the canvas
@@ -130,5 +132,11 @@ export function cannons(count = 80) {
 
 /** A tiny tap you can feel, on phones that allow it. */
 export function tap(pattern: number | number[] = 12) {
+  if (isNativeApp()) {
+    // iPhones have no vibrate() on web pages, but the app can play a real tap. A pattern means a streak.
+    const [method, options] = Array.isArray(pattern) ? ["notification", { type: "SUCCESS" }] : ["impact", { style: "LIGHT" }];
+    callNative("Haptics", method as string, options as object).catch(() => {});
+    return;
+  }
   try { navigator.vibrate?.(pattern); } catch { /* Not allowed here. */ }
 }

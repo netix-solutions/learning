@@ -12,6 +12,8 @@ import { OpenChildButton } from "@/components/OpenChildButton";
 import { KidQrButton } from "@/components/KidQrButton";
 import { AddChildForm } from "@/components/forms/AddChildForm";
 import { TrialOnboarding } from "@/components/billing/TrialOnboarding";
+import { NoPlanInApp } from "@/components/native/NoPlanInApp";
+import { isNativeRequest } from "@/lib/native-request";
 import { getParentEntitlement } from "@/lib/entitlement";
 import { priceForKids, formatCents } from "@/lib/billing";
 import { gradeLabel, type ChildOverview } from "@/lib/types";
@@ -25,6 +27,7 @@ export default async function ParentDashboard() {
   const children = (data as ChildOverview[]) ?? [];
 
   const ent = await getParentEntitlement(user.id);
+  const native = await isNativeRequest();
 
   // New account, billing on, no trial yet → mandatory onboarding: pick how many
   // kids, go to Stripe, THEN create the kids' logins. Show only this gate.
@@ -35,11 +38,15 @@ export default async function ParentDashboard() {
         <main className="app-screen wrap parent-page">
           <FitBox min={0.5}>
           <h1>Welcome, {profile.display_name}!</h1>
-          <p className="parent-lede">
-            One quick step to start your free trial. Then you&apos;ll set up your
-            kids&apos; logins.
-          </p>
-          <TrialOnboarding />
+          {native ? <NoPlanInApp /> : (
+            <>
+              <p className="parent-lede">
+                One quick step to start your free trial. Then you&apos;ll set up your
+                kids&apos; logins.
+              </p>
+              <TrialOnboarding />
+            </>
+          )}
           </FitBox>
         </main>
       </>
@@ -68,7 +75,7 @@ export default async function ParentDashboard() {
               <h1>Hi, {profile.display_name}!</h1>
               <p className="parent-lede">
                 <span>Here&apos;s how your learners are doing. </span>
-                <Link href="/parent/billing">{planLabel}</Link>
+                {!native && <Link href="/parent/billing">{planLabel}</Link>}
               </p>
             </>
           }
