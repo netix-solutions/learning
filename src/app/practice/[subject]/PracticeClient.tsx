@@ -11,6 +11,10 @@ import { FitBox } from "@/components/app/FitBox";
 import { ViewTabs } from "@/components/app/ViewTabs";
 import { RoundComplete } from "@/components/RoundComplete";
 import { Confetti } from "@/components/Confetti";
+import { DriftShapes } from "@/components/app/DriftShapes";
+import { PracticeLoading } from "@/components/PracticeLoading";
+import { SunBuddy, type SunMood } from "@/components/ui/SunBuddy";
+import { prefersStill } from "@/lib/particles";
 import { CorrectCelebration } from "@/components/CorrectCelebration";
 import { ActivityTracker } from "@/components/ActivityTracker";
 import { playCorrect, playWrong, playQuizStart, playSound } from "@/lib/sound";
@@ -96,6 +100,10 @@ export function PracticeClient({
   // question always shows the same art but a round feels varied.
   const [artMap, setArtMap] = useState<Record<string, string[]>>({});
   const playingMain=useRef<HTMLElement>(null);
+  const card=useRef<HTMLDivElement>(null);
+  const cardExit=useRef<Animation | null>(null);
+  // How each question went, for the marks along the progress bar.
+  const [marks, setMarks] = useState<boolean[]>([]);
 
   useEffect(() => {
     if(samples)return;
@@ -126,6 +134,7 @@ export function PracticeClient({
     setView("evidence");
     setCorrectCount(0);
     setCombo(0);
+    setMarks([]);
 
     try {
       if(samples){setQuestions(samples.map(sample=>sample.question));setPhase(samples.length?'playing':'empty');return;}
@@ -257,6 +266,7 @@ export function PracticeClient({
 
     const res = data as AttemptResult;
     setResult(res);
+    setMarks((all) => [...all.slice(0, index), res.is_correct]);
     if (res.is_correct) {
       playCorrect(combo);
       setCorrectCount((c) => c + 1);
@@ -271,6 +281,17 @@ export function PracticeClient({
     }
   }
 
+  // The answered card is tossed aside while the next question loads, and comes back if it can't.
+  function tossCard() {
+    if (prefersStill() || !card.current) return Promise.resolve();
+    cardExit.current = card.current.animate(
+      [{ transform: "none", opacity: 1 }, { transform: "translateX(5%) rotate(1.5deg)", opacity: 1, offset: 0.28 }, { transform: "translateX(-115%) rotate(-9deg)", opacity: 0 }],
+      { duration: 330, easing: "cubic-bezier(.5, 0, .75, .4)", fill: "forwards" },
+    );
+    return cardExit.current.finished.then(() => {}, () => {});
+  }
+  function returnCard() { cardExit.current?.cancel(); cardExit.current = null; }
+
   async function next() {
     if(transitionInFlight.current || adapting || tryingMore)return;
     transitionInFlight.current=true;
@@ -284,6 +305,7 @@ export function PracticeClient({
       return;
     }
     setAdapting(true);
+    const tossed=tossCard();
     try {
       const upcoming=questions[index+1];
       const {data,error}=samples?{data:[],error:null}:await createClient().rpc("get_progressive_questions",{
@@ -292,12 +314,13 @@ export function PracticeClient({
       }).abortSignal(AbortSignal.timeout(15000));
       if(error)throw error;
       const fresh=(data as PracticeQuestion[] | null)?.[0];
+      await tossed;
       if(fresh)setQuestions(qs=>qs.map((q,i)=>i===index+1?fresh:q));
       requestId.current=null;supportUsed.current=false;
       setIndex((i) => i + 1);
       setSelected(null);setUnsavedAnswer(null);setResult(null);setView("evidence");
     } catch {setTransitionError('The next question couldn’t load. Your saved answer is safe. Try again.');}
-    finally {transitionInFlight.current=false;setAdapting(false);}
+    finally {returnCard();transitionInFlight.current=false;setAdapting(false);}
   }
 
   // After a miss, pull a fresh question of the SAME skill and slot it in next,
@@ -327,12 +350,7 @@ export function PracticeClient({
   // ---- Render states ------------------------------------------------------
 
   if (phase === "loading") {
-    return (
-      <Centered subject={subject.id}>
-        <SubjectArt subject={subject.id} className="animate-float h-40 w-40" />
-        <p className="mt-6 text-xl font-semibold">Getting questions ready…</p>
-      </Centered>
-    );
+    return <PracticeLoading subject={subject.id} />;
   }
 
   if (phase === "error") {
@@ -375,10 +393,13 @@ export function PracticeClient({
     return <>
       <CorrectCelebration fire={correctKey} streak={0} />
       {!samples&&<ActivityTracker />}
-      <PreKQuestion key={current.id} question={current} result={result} selected={selected} busy={submitting||unsavedAnswer!==null} silent={!!samples} cheer={cheer} moving={adapting} onAnswer={submit} onNext={next}
+      <PreKQuestion card={card} question={current} result={result} selected={selected} busy={submitting||unsavedAnswer!==null} silent={!!samples} cheer={cheer} moving={adapting} onAnswer={submit} onNext={next}
         header={<header className="practice-top">
           <Link href="/home" onClick={stop} aria-label="Leave practice" title="Leave practice" className="practice-tool"><Icon name="home" size={26} /></Link>
-          <div className="practice-progress" role="img" aria-label={`Question ${index + 1} of ${questions.length}`}><div style={{ width: `${((index + (result ? 1 : 0)) / questions.length) * 100}%` }} /></div>
+          <div className="practice-progress" role="img" aria-label={`Question ${index + 1} of ${questions.length}`}><div style={{ width: `${((index + (result ? 1 : 0)) / questions.length) * 100}%` }} />
+            {/* Every question a Pre-K child tries is a star. */}
+            {questions.map((question, i) => <span key={question.id} className="progress-stop" data-state={marks[i] === undefined ? "ahead" : "right"} style={{ left: `${((i + 1) / questions.length) * 100}%` }}>{marks[i] !== undefined && <Icon name="star" size={14} />}</span>)}
+          </div>
           <AudioControls />
         </header>}
         notice={(unsavedAnswer !== null && !result) || transitionError ? <div role="alert" className="prek-notice">
@@ -388,14 +409,21 @@ export function PracticeClient({
     </>;
   }
   const evidence = readingParts ? "Story" : observation ? "Notes" : null;
+  const mood: SunMood = result ? (result.is_correct ? "joy" : "kind") : submitting ? "think" : combo >= 2 ? "happy" : "think";
+  const progress = ((index + (result ? 1 : 0)) / questions.length) * 100;
   return (
     <>
       <CorrectCelebration fire={correctKey} streak={combo} />
       {!samples&&<ActivityTracker />}
-      <main ref={playingMain} tabIndex={-1} data-grade={grade} data-subject={current.subject_id} className={`app-screen grade-quiz practice-screen ${result?'has-feedback':''}`}>
+      <main ref={playingMain} tabIndex={-1} data-grade={grade} data-subject={current.subject_id} data-streak={Math.min(combo, 5)} className={`app-screen grade-quiz practice-screen ${result?'has-feedback':''}`}>
+        <DriftShapes subject={current.subject_id} />
+        <span className="sun-rays-spin streak-rays" aria-hidden="true" />
         <header className="practice-top">
           <Link href="/home" onClick={stop} aria-label="Leave practice" title="Leave practice" className="practice-tool"><Icon name="close" size={26} /></Link>
-          <div className="practice-progress" aria-hidden="true"><div style={{ width: `${((index + (result ? 1 : 0)) / questions.length) * 100}%` }} /></div>
+          <div className="practice-progress" aria-hidden="true"><div style={{ width: `${progress}%` }} />
+            {questions.map((question, i) => <span key={question.id} className="progress-stop" data-state={marks[i] === undefined ? "ahead" : marks[i] ? "right" : "tried"} style={{ left: `${((i + 1) / questions.length) * 100}%` }}>{marks[i] !== undefined && <Icon name={marks[i] ? "star" : "check"} size={14} />}</span>)}
+            <span className="progress-runner" style={{ left: `${progress}%` }}><SunBuddy key={correctKey} mood={mood} moods={["joy", "think", "kind"]} sizes="80px" /></span>
+          </div>
           <button
             type="button"
             onClick={toggleAutoRead}
@@ -411,7 +439,7 @@ export function PracticeClient({
 
         {evidence && <div className="practice-views"><ViewTabs label="Show" value={result ? "question" : view} onChange={setView} tabs={[{ id: "evidence", label: evidence }, { id: "question", label: "Question" }]} /></div>}
         <FitBox className="practice-stage" innerClassName="practice-stage-inner" min={0.5} max={1.25}>
-        <div data-view={evidence ? (result ? "question" : view) : undefined} className={`quiz-card ${evidence?'quiz-with-evidence':''}`}>
+        <div key={current.id} ref={card} data-view={evidence ? (result ? "question" : view) : undefined} className={`quiz-card ${evidence?'quiz-with-evidence':''}`}>
           <div className="quiz-question" key={current.id}>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <p className="quiz-count">
@@ -531,8 +559,7 @@ export function PracticeClient({
               // Distractors have served their purpose; repeating them crowds
               // out the explanation and the next-question control on phones.
               if (result && i !== selected && i !== result.correct_index) return null;
-              let cls =
-                "";
+              let cls = selected === i && !result ? "is-picked" : "";
               if (result) {
                 if (i === result.correct_index)
                   cls = "is-right";
@@ -581,6 +608,8 @@ export function PracticeClient({
         {(result||transitionError)&&<div className={`quiz-dock ${result?.is_correct?'is-right':'is-miss'}`}><div className="quiz-dock-inner">
           {/* feedback — a quick cheer when right, a real re-teach when wrong */}
           {result && (
+            <div className="quiz-dock-say">
+            <SunBuddy key={current.id} mood={result.is_correct ? "joy" : "kind"} sizes="160px" className="quiz-dock-sun" />
             <FitBox hug min={0.6} className="quiz-feedback">
               <p className="quiz-cheer">
                 {result.is_correct ? cheer : "Let's learn it"}
@@ -597,6 +626,7 @@ export function PracticeClient({
               )}
               {current.subject_id === "science" && !observation && hasScienceDiagram(current.skill) && <details className="quiz-more"><summary>Explore this science topic</summary><ScienceDiagram skill={current.skill} /></details>}
             </FitBox>
+            </div>
           )}
         <div className="quiz-actions">
         {transitionError&&<p role="alert" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">{transitionError}</p>}

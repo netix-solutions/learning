@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { AvatarChanger } from "@/components/AvatarChanger";
 import { RecordedNarration } from "@/components/LessonNarration";
 import { SpeakButton } from "@/components/SpeakButton";
-import { SubjectArt, Sun, Token } from "@/components/ui/Art";
+import { SubjectArt, Token } from "@/components/ui/Art";
 import { Icon } from "@/components/ui/Icon";
+import { SunBuddy } from "@/components/ui/SunBuddy";
 import { HOME_NARRATION } from "@/lib/home-narration";
 import type { Subject } from "@/lib/types";
 
@@ -24,13 +25,13 @@ export function PreKHome({ name, avatar, subjects }: { name: string; avatar?: st
         <h1 className="min-w-0 flex-1">Hi, {name}!</h1>
         <SpeakButton id="prek-guide" text={GUIDE} label="Hear what everything does" className="prek-guide" />
       </section>
-      <Link href="/practice/daily" className="prek-play" aria-label="Play">
-        <Sun className="prek-play-sun" sway />
-        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8a1.4 1.4 0 0 0 2.1 1.2l12-7.4a1.4 1.4 0 0 0 0-2.4l-12-7.4A1.4 1.4 0 0 0 7 4.6Z" fill="currentColor" /></svg>Play</span>
+      <Link href="/practice/daily" className="prek-play" aria-label="Play" data-flood>
+        <span className="prek-play-sun" data-flood-art><SunBuddy watch sizes="(max-width: 700px) 320px, 480px" className="h-full w-full" /></span>
+        <span className="prek-play-word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8a1.4 1.4 0 0 0 2.1 1.2l12-7.4a1.4 1.4 0 0 0 0-2.4l-12-7.4A1.4 1.4 0 0 0 7 4.6Z" fill="currentColor" /></svg>Play</span>
       </Link>
       <div className="prek-tiles">
-        {subjects.filter((s) => TILES[s.id]).map((s) => <article key={s.id} className={`prek-door subject-${s.id}`}>
-          <Link href={`/practice/${s.id}`}>{TILES[s.id].art}<h2>{TILES[s.id].name}</h2></Link>
+        {subjects.filter((s) => TILES[s.id]).map((s) => <article key={s.id} className={`prek-door subject-${s.id}`} data-flood-color>
+          <Link href={`/practice/${s.id}`} data-flood>{TILES[s.id].art}<h2>{TILES[s.id].name}</h2></Link>
           <RecordedNarration id={`home:${s.id}`} text={HOME_NARRATION[`home:${s.id}`]} label={`Hear about ${TILES[s.id].name.toLowerCase()}`} className="prek-door-voice" />
         </article>)}
       </div>

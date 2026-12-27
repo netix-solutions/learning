@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { CountUp } from '@/components/app/CountUp';
 import { FitBox } from '@/components/app/FitBox';
@@ -30,8 +31,8 @@ export function RewardWorld<View extends string>({ theme, label, title, subtitle
 }
 
 /** A picture with things placed on it: as large as the space allows, always in proportion. */
-export function WorldScene({ ratio, children, ...rest }: { ratio: number; children: ReactNode; role?: string; 'aria-label'?: string }) {
-  return <div className="world-scene" style={{ '--ratio': ratio } as CSSProperties}><div className="world-scene-fit" {...rest}>{children}</div></div>;
+export function WorldScene({ ratio, backdrop, children, ...rest }: { ratio: number; /** The same picture, spread softly over any space beside the scene. */ backdrop?: string; children: ReactNode; role?: string; 'aria-label'?: string }) {
+  return <div className="world-scene" style={{ '--ratio': ratio } as CSSProperties}>{backdrop && <Image src={backdrop} alt="" fill unoptimized className="world-backdrop" />}<div className="world-scene-fit" {...rest}>{children}</div></div>;
 }
 
 /** What sits beside (or under) the scene: things to do, and how to earn more. */

@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
+import { DriftShapes } from "@/components/app/DriftShapes";
 import { FitBox } from "@/components/app/FitBox";
 import { PreKPicture } from "@/components/prek/PreKPicture";
 import { PreKTiles } from "@/components/prek/PreKTiles";
-import { Sun } from "@/components/ui/Art";
 import { Icon } from "@/components/ui/Icon";
+import { SunBuddy } from "@/components/ui/SunBuddy";
 import { preKParts, preKQuestion, preKSpeech, pictureName } from "@/lib/prek";
 import { serverSpeechState, speak, speakInTurn, speechState, stop, subscribe } from "@/lib/speech";
 import type { AttemptResult, PracticeQuestion } from "@/lib/types";
@@ -35,7 +36,7 @@ function ShowPictures({ pictures, countable, silent }: { pictures: string[]; cou
  * opens, the sun says it again, answers are big pictures, and after a miss the right
  * picture is shown and explained aloud.
  */
-export function PreKQuestion({ question, header, result, selected, busy, silent, cheer, onAnswer, onNext, moving, notice }: {
+export function PreKQuestion({ question, header, result, selected, busy, silent, cheer, onAnswer, onNext, moving, notice, card }: {
   question: PracticeQuestion;
   header: ReactNode;
   result: AttemptResult | null;
@@ -48,13 +49,15 @@ export function PreKQuestion({ question, header, result, selected, busy, silent,
   onNext: () => void;
   moving: boolean;
   notice: ReactNode;
+  /** The card, so the round can toss it aside for the next question. */
+  card?: Ref<HTMLDivElement>;
 }) {
   const q = useMemo(() => preKQuestion(question), [question]);
   const askId = `q-${question.id}`;
   const voice = useSyncExternalStore(subscribe, speechState, serverSpeechState);
   const talking = voice.id === askId && (voice.status === "playing" || voice.status === "loading");
-  const [heard, setHeard] = useState(-1);
-  const ask = useCallback(() => speakInTurn(askId, preKParts(q), (part) => setHeard(part - 1), undefined, true), [askId, q]);
+  const [heard, setHeard] = useState({ id: "", choice: -1 });
+  const ask = useCallback(() => speakInTurn(askId, preKParts(q), (part) => setHeard({ id: askId, choice: part - 1 }), undefined, true), [askId, q]);
 
   useEffect(() => {
     if (silent) return;
@@ -86,19 +89,20 @@ export function PreKQuestion({ question, header, result, selected, busy, silent,
   const countable = q.show.length > 0 && q.show.every((p) => p === q.show[0]) && /how many|count/i.test(q.words);
 
   return <main tabIndex={-1} data-grade="PK" data-subject={question.subject_id} className={`app-screen grade-quiz practice-screen prek-screen ${result ? "has-feedback" : ""}`}>
+    <DriftShapes subject={question.subject_id} />
     {header}
     <FitBox className="practice-stage" innerClassName="practice-stage-inner" min={0.45} max={1.35}>
-      <div className="quiz-card prek-card" key={question.id}>
+      <div className="quiz-card prek-card" key={question.id} ref={card}>
         <div className="quiz-question prek-ask">
           <button type="button" className="prek-say" data-talking={talking} onClick={replay} aria-label={talking ? "Stop the voice" : "Hear it again"}>
-            <Sun sizes="140px" className="prek-say-sun" />
-            <span><Icon name={talking ? "stop" : "sound"} size={26} /></span>
+            <SunBuddy mood={result ? (result.is_correct ? "joy" : "kind") : "happy"} moods={["joy", "kind"]} sizes="180px" className="prek-say-sun" />
+            <span className="prek-say-badge"><Icon name={talking ? "stop" : "sound"} size={26} /></span>
           </button>
           <h1>{q.words}</h1>
         </div>
         {q.scenes.length > 0 && <div className="prek-show" data-count={q.scenes.length} role="img" aria-label="The picture to look at">{q.scenes.map((s, i) => <span key={i} className="prek-scene"><PreKPicture spec={s} /></span>)}</div>}
         {q.show.length > 0 && <ShowPictures pictures={q.show} countable={countable} silent={silent} />}
-        <PreKTiles choices={q.choices} answer={result?.correct_index ?? null} selected={selected} heard={talking ? heard : -1} disabled={busy || moving} onPick={onAnswer} onNext={onNext} />
+        <PreKTiles choices={q.choices} answer={result?.correct_index ?? null} selected={selected} heard={talking && heard.id === askId ? heard.choice : -1} disabled={busy || moving} onPick={onAnswer} onNext={onNext} />
         {notice}
       </div>
     </FitBox>

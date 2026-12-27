@@ -6,7 +6,9 @@ import { PreKRoundComplete } from "@/components/prek/PreKRoundComplete";
 import { CountUp } from "@/components/app/CountUp";
 import { FitBox } from "@/components/app/FitBox";
 import { Icon } from "@/components/ui/Icon";
-import { Sun } from "@/components/ui/Art";
+import { Token } from "@/components/ui/Art";
+import { DriftShapes } from "@/components/app/DriftShapes";
+import { SunBuddy } from "@/components/ui/SunBuddy";
 import { prefersStill } from "@/lib/particles";
 import { playSound } from "@/lib/sound";
 import type { Grade } from "@/lib/types";
@@ -28,14 +30,20 @@ function Results({ grade, total, correct, preview, onAgain }: Props) {
 
   return (
     <main data-grade={grade} className="app-screen grade-quiz round-complete">
+      <DriftShapes />
+      <span className="sun-rays-spin" aria-hidden="true" />
       <FitBox className="round-complete-fit" innerClassName="round-complete-inner" min={0.5} max={1.35}>
-        <Sun className="round-complete-sun" sway />
+        <SunBuddy mood="joy" ticklish className="round-complete-sun" />
         <div>
-          <h1 className="headline">You kept learning!</h1>
+          <h1 className="headline">{total > 1 && correct === total ? "Perfect round!" : "You kept learning!"}</h1>
           <p className="round-complete-score"><CountUp value={correct} /> of {total} right</p>
           <div className="round-complete-stars" aria-hidden="true">
             {Array.from({ length: total }, (_, i) => <span key={i} data-on={i < correct} style={{ "--i": i } as React.CSSProperties}><Icon name="star" size={30} /></span>)}
           </div>
+          <p className="round-complete-tokens" style={{ "--wait": `${1.25 + Math.min(correct, 12) * 0.13}s` } as React.CSSProperties}>
+            {Array.from({ length: Math.min(total, 6) }, (_, i) => <span key={i} className="flying-token" aria-hidden="true" style={{ "--i": i } as React.CSSProperties}><Token size={34} /></span>)}
+            <Token size={34} /> <strong>+{total}</strong> {total === 1 ? "token" : "tokens"}
+          </p>
           <p className="round-complete-note">{preview ? "Preview complete · no answers or rewards saved." : "Every question you tried adds to your rewards."}</p>
           <div className="round-complete-actions">
             <Link href="/rewards" className="btn-pop is-main"><Icon name="gift" size={24} /> See my rewards</Link>

@@ -2,7 +2,7 @@
 
 import { LessonNarration } from "@/components/LessonNarration";
 import { ChoicePicture, PreKTiles } from "@/components/prek/PreKTiles";
-import { Sun } from "@/components/ui/Art";
+import { SunBuddy } from "@/components/ui/SunBuddy";
 import type { Lesson } from "@/lib/lessons";
 import type { NarrationSlot } from "@/lib/lesson-narration";
 import { preKQuestion, type PreKChoice } from "@/lib/prek";
@@ -42,7 +42,7 @@ export function PreKLessonAsk({ lesson, stage, checked, choice, answer, explanat
 
 export function PreKLessonEnd({ lesson, done }: { lesson: Lesson; done: boolean }) {
   return <div className="prek-lesson">
-    <Sun className="prek-lesson-sun" sway />
+    <SunBuddy mood="joy" ticklish className="prek-lesson-sun" />
     <Say lesson={lesson} slot="reflect" text={lesson.reflect} />
     {done && <p role="status" className="prek-lesson-done">You did it!</p>}
   </div>;

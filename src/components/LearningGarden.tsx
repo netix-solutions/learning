@@ -16,7 +16,7 @@ export function GardenScene({ flowers, grade }: { flowers: number; grade?: Grade
   const experience = experienceFor(grade);
   const visible = flowersInPatch(flowers);
   const night = experience.setting === 'night';
-  return <WorldScene ratio={2} role="img" aria-label={flowers ? `A garden patch with ${visible} growing flowers` : "A sunny garden ready for your first flower"}>
+  return <WorldScene ratio={2} backdrop="/images/garden/garden-bed.webp" role="img" aria-label={flowers ? `A garden patch with ${visible} growing flowers` : "A sunny garden ready for your first flower"}>
     <Image src="/images/garden/garden-bed.webp" alt="" fill unoptimized loading="eager" sizes="(max-width: 768px) 100vw, 740px" className="object-cover" style={{ filter: night ? 'brightness(.62) saturate(.65)' : undefined }} />
     {night && <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-indigo-950/20" />}
     {Array.from({ length: visible }, (_, i) => {

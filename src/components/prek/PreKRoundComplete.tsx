@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { DriftShapes } from "@/components/app/DriftShapes";
 import { FitBox } from "@/components/app/FitBox";
-import { Sun, Token } from "@/components/ui/Art";
+import { Token } from "@/components/ui/Art";
 import { Icon } from "@/components/ui/Icon";
+import { SunBuddy } from "@/components/ui/SunBuddy";
 import { prefersStill } from "@/lib/particles";
 import { playSound } from "@/lib/sound";
 import { speak, stop } from "@/lib/speech";
@@ -21,8 +23,10 @@ export function PreKRoundComplete({ total, preview, onAgain }: { total: number; 
   }, [total, preview]);
 
   return <main data-grade="PK" className="app-screen grade-quiz round-complete prek-complete">
+    <DriftShapes />
+    <span className="sun-rays-spin" aria-hidden="true" />
     <FitBox className="round-complete-fit" innerClassName="round-complete-inner" min={0.5} max={1.35}>
-      <Sun className="round-complete-sun" sway />
+      <SunBuddy mood="joy" ticklish className="round-complete-sun" />
       <div>
         <h1 className="headline">You did it!</h1>
         <div className="round-complete-stars" aria-label={`${total} stars`} role="img">
