@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { decimalState, equivalentHalf, makeTenState, mathLabFor, regroupState } from "@/lib/math-labs";
+import { speak } from "@/lib/speech";
 import { RecordedNarration } from "@/components/LessonNarration";
 
 const ACTION = "min-h-12 rounded-xl bg-sky-700 px-5 py-3 font-bold text-white disabled:bg-slate-200 disabled:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-800";
@@ -32,7 +33,7 @@ function CountLab({ onComplete }: Props) {
       {[0, 1, 2, 3, 4].map(i => {
         const order = counted.indexOf(i);
         return <button key={i} aria-label={`Shell ${i + 1}${order >= 0 ? `, counted as ${order + 1}` : ', not counted'}`} aria-disabled={order >= 0}
-          onClick={() => { if (order >= 0) return; const next = [...counted, i]; setCounted(next); if (next.length === 5) onComplete(); }}
+          onClick={() => { if (order >= 0) return; const next = [...counted, i]; setCounted(next); speak(`count-${next.length}`, ["one", "two", "three", "four", "five"][next.length - 1]); if (next.length === 5) onComplete(); }}
           className={`lab-counter relative min-h-24 rounded-2xl border-2 p-3 ${order >= 0 ? "border-emerald-500 bg-emerald-50" : "border-cyan-200 bg-white"}`}>
           <span aria-hidden="true" className="text-4xl">🐚</span>
           <span aria-hidden="true" className="mt-2 block text-xl font-bold">{order >= 0 ? order + 1 : "Tap"}</span>

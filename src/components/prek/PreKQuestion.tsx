@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { FitBox } from "@/components/app/FitBox";
 import { PreKPicture } from "@/components/prek/PreKPicture";
+import { PreKTiles } from "@/components/prek/PreKTiles";
 import { Sun } from "@/components/ui/Art";
 import { Icon } from "@/components/ui/Icon";
-import { preKParts, preKQuestion, preKSpeech, pictureName, sayPictures, type PreKChoice } from "@/lib/prek";
+import { preKParts, preKQuestion, preKSpeech, pictureName } from "@/lib/prek";
 import { serverSpeechState, speak, speakInTurn, speechState, stop, subscribe } from "@/lib/speech";
 import type { AttemptResult, PracticeQuestion } from "@/lib/types";
 
@@ -13,15 +14,6 @@ const PRAISE = ["Yes!", "You got it!", "Hooray!", "Great job!"];
 const COUNT_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 /** A child who is still quiet after this long hears the question once more. */
 const NUDGE_MS = 14_000;
-
-function ChoicePicture({ choice }: { choice: PreKChoice }) {
-  if (choice.scene) return <PreKPicture spec={choice.scene} />;
-  if (choice.symbol) return <span className="prek-symbol">{choice.symbol}</span>;
-  return <>
-    {choice.pictures.length > 0 && <span className="prek-pictures" data-count={choice.pictures.length}>{choice.pictures.map((p, i) => <span key={i} className="prek-emoji">{p}</span>)}</span>}
-    {choice.caption && <span className="prek-caption">{choice.caption}</span>}
-  </>;
-}
 
 /** The pictures a question is about. Things to count light up and count along when touched. */
 function ShowPictures({ pictures, countable, silent }: { pictures: string[]; countable: boolean; silent: boolean }) {
@@ -62,7 +54,7 @@ export function PreKQuestion({ question, header, result, selected, busy, silent,
   const voice = useSyncExternalStore(subscribe, speechState, serverSpeechState);
   const talking = voice.id === askId && (voice.status === "playing" || voice.status === "loading");
   const [heard, setHeard] = useState(-1);
-  const ask = useCallback(() => speakInTurn(askId, preKParts(q), (part) => setHeard(part - 1)), [askId, q]);
+  const ask = useCallback(() => speakInTurn(askId, preKParts(q), (part) => setHeard(part - 1), undefined, true), [askId, q]);
 
   useEffect(() => {
     if (silent) return;
@@ -92,8 +84,6 @@ export function PreKQuestion({ question, header, result, selected, busy, silent,
   };
   // "How many?" pictures can be touched and counted. A row to copy or match can't.
   const countable = q.show.length > 0 && q.show.every((p) => p === q.show[0]) && /how many|count/i.test(q.words);
-  // Groups and wide drawings need a whole row; single pictures sit side by side.
-  const wide = q.choices.some((c) => c.pictures.length > 3 || c.scene?.startsWith("bar:"));
 
   return <main tabIndex={-1} data-grade="PK" data-subject={question.subject_id} className={`app-screen grade-quiz practice-screen prek-screen ${result ? "has-feedback" : ""}`}>
     {header}
@@ -108,20 +98,7 @@ export function PreKQuestion({ question, header, result, selected, busy, silent,
         </div>
         {q.scenes.length > 0 && <div className="prek-show" data-count={q.scenes.length} role="img" aria-label="The picture to look at">{q.scenes.map((s, i) => <span key={i} className="prek-scene"><PreKPicture spec={s} /></span>)}</div>}
         {q.show.length > 0 && <ShowPictures pictures={q.show} countable={countable} silent={silent} />}
-        <div className="quiz-choices prek-choices" data-layout={wide ? "rows" : "side"} data-count={q.choices.length}>
-          {q.choices.map((choice, i) => {
-            const right = result?.correct_index === i;
-            const state = !result ? "" : right ? (result.is_correct ? "is-right answer-correct" : "is-right prek-look") : i === selected ? "is-wrong" : "is-quiet";
-            return <button key={i} type="button" data-heard={talking && heard === i} className={`answer-tile prek-tile ${state}`}
-              // After a miss, touching the glowing answer moves on, so every question ends on the right one.
-              disabled={busy || moving || (!!result && !right)}
-              aria-label={`${choice.name || sayPictures(choice.pictures)}${result && right ? ", the answer" : ""}`}
-              onClick={() => (result ? onNext() : onAnswer(i))}>
-              <ChoicePicture choice={choice} />
-              {result && right && <Icon name="check" size={34} className="prek-check" />}
-            </button>;
-          })}
-        </div>
+        <PreKTiles choices={q.choices} answer={result?.correct_index ?? null} selected={selected} heard={talking ? heard : -1} disabled={busy || moving} onPick={onAnswer} onNext={onNext} />
         {notice}
       </div>
     </FitBox>

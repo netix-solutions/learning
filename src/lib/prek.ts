@@ -103,7 +103,7 @@ export function preKSpeech(text: string): string {
   }).join("")));
 }
 
-function choice(text: string, scene?: string): PreKChoice {
+export function choice(text: string, scene?: string): PreKChoice {
   if (scene) return { pictures: [], scene, name: text };
   const parts = runs(text.trim());
   const pictures = parts.flatMap((p) => ("pictures" in p ? p.pictures : []));

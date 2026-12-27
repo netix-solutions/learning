@@ -132,7 +132,7 @@ for (const [level, line, ...choices] of PATTERNS) add("PK.patterns", level, `Wha
 // ----- Where is it? -----
 const PLACE = { on: "on", under: "under", in: "in", beside: "next to", above: "above" };
 [["🐱", "table", "on", ["under"]], ["🐶", "table", "under", ["on"]], ["🐰", "box", "in", ["beside"]], ["🐻", "box", "on", ["beside"]], ["🐸", "table", "under", ["on", "above"]], ["🐥", "box", "beside", ["on", "in"]], ["🐵", "box", "in", ["on", "beside"]], ["🐷", "table", "on", ["under", "above"]], ["🐼", "box", "on", ["in", "beside"]], ["🐭", "table", "above", ["on", "under"]], ["🐯", "box", "in", ["on", "beside"]], ["🦊", "table", "under", ["on", "above"]], ["⚽", "box", "in", ["on", "beside"]], ["🎁", "table", "on", ["under", "above"]], ["🧸", "box", "beside", ["in", "on"]], ["🐱", "box", "in", ["on", "beside"]], ["🐶", "box", "beside", ["on", "in"]], ["🐻", "table", "above", ["under", "on"]]]
-  .forEach(([e, thing, where, wrong], i) => {
+  .forEach(([e, thing, where, wrong]) => {
     const say = (w) => `${many(e, 1)} ${PLACE[w]} the ${thing}`;
     const all = [where, ...wrong];
     add("PK.where", wrong.length === 1 ? 1 : ["beside", "above"].includes(where) ? 3 : 2, `Where is the ${many(e, 1)}? Tap the ${say(where)}.`, all.map(say), `The ${many(e, 1)} is ${PLACE[where]} the ${thing}.`, { pictures: all.map((w) => `${w}:${e}:${thing}`) });

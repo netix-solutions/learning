@@ -7,6 +7,9 @@ import { PREK_QUESTIONS } from "./prek-content.mjs";
 import { pictureName, preKParts, preKQuestion, preKSpeech } from "../src/lib/prek.ts";
 import { SKILL_TEACH } from "../src/lib/teaching.ts";
 import { forSpeech } from "../src/lib/speech-text.ts";
+import { LESSONS } from "../src/lib/lessons.ts";
+import { PREK_BOOK_ART, PREK_LESSON_ART } from "../src/lib/prek-pictures.ts";
+import { books as BOOKS } from "./books/catalog.mjs";
 
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const segments = (s) => [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(s)].map((x) => x.segment);
@@ -66,13 +69,22 @@ function matches(name, spec) {
   return has(pictureName(x).one) && has(y) && has({ on: " on ", under: " under ", in: " in ", beside: " next to ", above: " above " }[kind]);
 }
 
+// Books and lessons: every answer has a picture beside its word.
+for (const book of BOOKS.filter((b) => b.grade === "PK")) for (const q of book.questions) for (const c of q.choices) if (!PREK_BOOK_ART[c]) problems.push(`${book.title}: no picture for "${c}"`);
+for (const lesson of LESSONS.filter((l) => l.grade === "PK")) {
+  const art = PREK_LESSON_ART[lesson.id];
+  if (!art) { problems.push(`${lesson.id}: no pictures`); continue; }
+  if (art.steps.length !== lesson.steps.length) problems.push(`${lesson.id}: a step has no picture`);
+  for (const [stage, q] of [["guided", lesson.check], ["transfer", lesson.transfer]]) q.choices.forEach((c, i) => { if (preKQuestion({ prompt: q.prompt, choices: art[stage].choices, payload: null }).choices[i]?.name !== c) problems.push(`${lesson.id} ${stage}: answer ${i + 1} does not say "${c}"`); });
+}
+
 const seen = new Set();
 const places = [0, 0, 0];
 for (const q of [...earlier, ...rows]) {
   const fail = (why) => problems.push(`${q.skill} "${q.prompt}" [${q.choices}]: ${why}`);
   const isNew = rows.includes(q);
   const key = JSON.stringify([q.prompt, [...q.choices].sort(), q.payload?.prek?.show ?? null, [...(q.payload?.prek?.pictures ?? [])].sort()]);
-  if (seen.has(key)) isNew && fail("repeats another question");
+  if (isNew && seen.has(key)) fail("repeats another question");
   seen.add(key);
   if (!SKILL_TEACH[q.skill]) fail("skill has no name for parents");
   if (new Set(q.choices).size !== q.choices.length) fail("two answers are the same");

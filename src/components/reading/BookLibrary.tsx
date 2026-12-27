@@ -16,7 +16,7 @@ export function BookLibrary({books,grade,progress,preview=false}:{books:BookCard
  const featured=recent||books.find(b=>b.grade===level&&b.world==='forest')!;
  const href=(book:BookCard)=>preview?`/book-preview?grade=${book.grade}&book=${book.id}`:`/reading/${book.id}`;
  const total=progress.reduce((sum,p)=>sum+p.active_ms,0);
- return <main className="app-screen kid-page reading-library">
+ return <main className="app-screen kid-page reading-library" data-grade={grade}>
   <Link href={href(featured)} className="reading-featured">
    <Image src={`/images/books/stories/${featured.id}.webp`} alt="" fill sizes="(max-width: 700px) 100vw, 1100px" loading="eager"/>
    <span className="reading-featured-copy"><span>{recent?'Keep reading':'A book to start with'}</span><strong>{featured.title}</strong></span>

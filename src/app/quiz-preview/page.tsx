@@ -38,7 +38,7 @@ export default async function Page({searchParams}: {searchParams: Promise<{grade
     if(grade!=='PK')notFound();
     const rows=prekRows();
     const picked=/^\d+$/.test(show)?rows.slice(Number(show)):rows.filter(q=>q.skill===show);
-    for(const [i,q] of (picked.length?picked:rows).slice(0,6).entries())add({...q,id:`prek-${i}`} as PracticeQuestion,q.answer_index,q.explanation);
+    for(const [i,q] of (picked.length?picked:rows).slice(0,6).entries())add({...q,id:`prek-${i}`,standard:null} as unknown as PracticeQuestion,q.answer_index,q.explanation);
   } else if(scenario==='upgrade'){
     // The longest prompts of the December 2026 upgrade, one kind or subject at a time.
     const bank=questionUpgradeRows().filter(q=>q.grade===grade&&(show==='tap'?q.kind!=='mcq':q.kind==='mcq'&&q.subject_id===show)).sort((a,b)=>b.prompt.length+(b.choices??[]).join('').length-a.prompt.length-(a.choices??[]).join('').length);

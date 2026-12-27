@@ -11,7 +11,7 @@ const listeners = new Set<Listener>();
 let currentAudio: HTMLAudioElement | null = null;
 let pending: AbortController | null = null;
 let token = 0;
-let lastRequest: { id: string; texts: string[]; onPart?: (part: number) => void; audioSrc?: string } | null = null;
+let lastRequest: { id: string; texts: string[]; onPart?: (part: number) => void; audioSrc?: string; auto?: boolean } | null = null;
 
 export function speechSupported(): boolean { return typeof window !== "undefined"; }
 export function speechState(): SpeechState { return state; }
@@ -138,21 +138,31 @@ async function playEleven(id: string, texts: string[], myToken: number, audioSrc
 }
 
 export function speak(id: string, text: string, audioSrc?: string) { speakInTurn(id, [text], undefined, audioSrc); }
-export function speakInTurn(id: string, texts: string[], onPart?: (part: number) => void, audioSrc?: string) {
+/** `auto` marks a voice that starts without a tap. A browser that refuses it gets no
+ *  error message: the voice waits for the child's first tap, wherever it lands. */
+export function speakInTurn(id: string, texts: string[], onPart?: (part: number) => void, audioSrc?: string, auto = false) {
   if (!speechSupported()) return;
   haltPlayback();
   const myToken = ++token;
   const cleaned = texts.map(forSpeech).filter(Boolean);
   if (!cleaned.length) { publish(IDLE); return; }
-  lastRequest = { id, texts: cleaned, onPart, audioSrc };
+  lastRequest = { id, texts: cleaned, onPart, audioSrc, auto };
   publish({ id, status: "loading", message: null });
   void playEleven(id, cleaned, myToken, audioSrc, onPart).catch((error: unknown) => {
     const blocked = error instanceof Error && error.name === "NotAllowedError";
+    if (blocked && auto && token === myToken) {
+      haltPlayback();
+      player = null;
+      publish(IDLE);
+      // Anything the tap itself starts or stops takes the voice's place.
+      window.addEventListener("click", () => setTimeout(() => { if (token === myToken) retrySpeech(); }), { once: true });
+      return;
+    }
     fail(id, myToken, blocked ? "Tap Retry voice to start the narration." : "The voice is unavailable right now. Tap Retry voice, or keep reading.");
   });
 }
 export function retrySpeech() {
-  if (lastRequest) speakInTurn(lastRequest.id, lastRequest.texts, lastRequest.onPart, lastRequest.audioSrc);
+  if (lastRequest) speakInTurn(lastRequest.id, lastRequest.texts, lastRequest.onPart, lastRequest.audioSrc, lastRequest.auto);
 }
 export function stop() {
   ++token;
