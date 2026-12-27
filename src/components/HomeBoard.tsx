@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Avatar } from "@/components/Avatar";
+import { AvatarChanger } from "@/components/AvatarChanger";
 import { GradeWelcome } from "@/components/GradeWelcome";
 import { GridPager } from "@/components/app/GridPager";
 import { RecordedNarration } from "@/components/LessonNarration";
@@ -42,8 +42,8 @@ export function HomeBoard({ name, avatar, grade, subjects, tokens }: { name: str
     <main data-grade={grade} className="app-screen grade-home kid-page">
       <div className="home-board min-h-0 flex-1">
         <section className="home-greeting">
-          {avatar && <div className="home-greeting-avatar"><Avatar id={avatar} className="h-full w-full" /></div>}
-          <div className="min-w-0 flex-1">
+          {avatar && <AvatarChanger avatar={avatar} className="home-greeting-avatar" />}
+          <div className="home-greeting-words min-w-0 flex-1">
             <h1>Hi, {name}!</h1>
             <GradeWelcome grade={grade} />
           </div>

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
 import { ReportTabs } from "@/components/parent/ReportTabs";
 import { ParentHeader } from "@/components/ParentHeader";
-import { Avatar } from "@/components/Avatar";
+import { AvatarChanger } from "@/components/AvatarChanger";
 import { Icon } from "@/components/ui/Icon";
 import { SubjectArt } from "@/components/ui/Art";
 import { ParentPracticeTrends } from "@/components/ParentPracticeTrends";
@@ -102,9 +102,7 @@ export default async function ChildDetail({
           <Link href="/parent" className="back-link" aria-label="Back to all kids">
             <Icon name="left" />
           </Link>
-          <div className="report-hero-face">
-            <Avatar id={s.profile.avatar} className="h-full w-full" />
-          </div>
+          <AvatarChanger avatar={s.profile.avatar} child={{ id, name: s.profile.display_name }} className="report-hero-face" />
           <div className="min-w-0">
             <h1>{s.profile.display_name}</h1>
             <p>{gradeLabel(s.profile.grade)}</p>

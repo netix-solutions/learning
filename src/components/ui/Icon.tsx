@@ -13,6 +13,7 @@ const ICONS = {
   close: <path d="m6 6 12 12M18 6 6 18" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  pencil: <path d="M4.5 19.5 5.6 15 16 4.6a2 2 0 0 1 2.9 0l.5.5a2 2 0 0 1 0 2.9L9 18.4ZM13.8 6.8l3.4 3.4" />,
   minus: <path d="M5 12h14" />,
   right: <path d="M5 12h14M13 6l6 6-6 6" />,
   left: <path d="M19 12H5M11 6l-6 6 6 6" />,

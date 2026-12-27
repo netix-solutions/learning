@@ -92,6 +92,28 @@ body:has(.app-screen) > :is(.connection-notice, .speech-notice) { position: fixe
 .dialog-fit { max-height: calc(100dvh - 16px); background: #fff; }
 .app-dialog[open]:has(> .dialog-fit) { display: flex; flex-direction: column; }
 
+/* ---- Changing a child's picture ---- */
+.avatar-changer { position: relative; flex-shrink: 0; background: #fff; transition: transform .14s ease; }
+.avatar-changer:active { transform: scale(.94); }
+.avatar-changer > :is(img, svg:first-child) { width: 100%; height: 100%; border-radius: inherit; }
+.avatar-changer-badge { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid #fff; border-radius: 99px; background: var(--action); color: #fff; }
+.app-dialog.picture-dialog { width: min(720px, calc(100vw - 24px)); height: min(640px, calc(100dvh - 16px)); padding: 18px 20px 14px; background: #fff; }
+.app-dialog.picture-dialog[open] { display: flex; flex-direction: column; }
+.picture-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; margin-bottom: 12px; }
+.picture-dialog h2 { font-size: 24px; font-weight: 700; letter-spacing: -.035em; line-height: 1.12; }
+.picture-dialog > header button { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; background: #e9ecfa; }
+.picture-dialog > [role=alert] { flex: none; margin-top: 8px; text-align: center; font-weight: 600; }
+.picture-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 5px; border-radius: 20px; background: var(--wash); font-size: 14px; font-weight: 600; line-height: 1.15; transition: transform .14s ease; }
+.picture-choice:active:not(:disabled) { transform: scale(.95); }
+.picture-choice[aria-pressed=true] { background: var(--brand); }
+.picture-choice > img { flex: 0 1 100%; width: auto; max-width: 100%; min-height: 0; aspect-ratio: 1; border-radius: 15px; }
+.picture-choice > span { flex: none; max-width: 100%; padding: 3px 0 2px; }
+@media (max-height: 520px) {
+  .app-dialog.picture-dialog { width: min(760px, calc(100vw - 16px)); padding: 10px 14px 6px; }
+  .picture-dialog > header { margin-bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .avatar-changer, .picture-choice { transition: none; } }
+
 /* ---- While a screen is on its way ---- */
 .screen-loading { gap: 14px; }
 .skeleton { flex: 0 0 84px; border-radius: 28px; background: #e3e8fb; animation: skeleton-breathe 1.2s ease-in-out infinite alternate; }
