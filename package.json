@@ -17,6 +17,8 @@
     "generate:number-line": "node scripts/generate-number-line.mjs",
     "validate:number-line": "node scripts/validate-number-line.mjs",
     "generate:question-upgrade": "node scripts/generate-question-upgrade.mjs",
+    "generate:prek": "node scripts/generate-prek-upgrade.mjs",
+    "validate:prek": "node scripts/validate-prek.mjs",
     "validate:question-upgrade": "node scripts/validate-question-upgrade.mjs",
     "validate:books": "node scripts/validate-books.mjs",
     "validate:question-visuals": "node scripts/validate-question-visuals.mjs"

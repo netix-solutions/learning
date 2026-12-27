@@ -11,7 +11,7 @@ const listeners = new Set<Listener>();
 let currentAudio: HTMLAudioElement | null = null;
 let pending: AbortController | null = null;
 let token = 0;
-let lastRequest: { id: string; text: string; audioSrc?: string } | null = null;
+let lastRequest: { id: string; texts: string[]; onPart?: (part: number) => void; audioSrc?: string } | null = null;
 
 export function speechSupported(): boolean { return typeof window !== "undefined"; }
 export function speechState(): SpeechState { return state; }
@@ -62,64 +62,97 @@ function fail(id: string, myToken: number, message: string) {
   publish({ id, status: "error", message });
 }
 
-async function playEleven(id: string, text: string, myToken: number, audioSrc?: string) {
-  let url = audioSrc ?? cacheGet(text);
-  if (!url) {
+/** One element for the whole visit. iPads only let a page start sound on its own
+ *  with an element that a tap has already played, so the first tap unlocks it. */
+let player: HTMLAudioElement | null = null;
+const SILENCE = `data:audio/wav;base64,UklGRlQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YTABAACA${"gICA".repeat(101)}`;
+function getPlayer() { return (player ??= new Audio()); }
+export function unlockSpeech() {
+  if (!speechSupported() || player) return;
+  const audio = getPlayer();
+  audio.src = SILENCE;
+  // Refused: forget the element, so the next tap tries again.
+  void audio.play().catch((error: unknown) => { if (error instanceof Error && error.name === "NotAllowedError" && currentAudio !== audio) player = null; });
+}
+
+async function load(text: string, signal: AbortSignal): Promise<string> {
+  const cached = cacheGet(text);
+  if (cached) return cached;
+  const res = await fetch("/api/tts", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }), signal,
+  });
+  if (!res.ok) throw new Error("Voice service unavailable");
+  const blob = await res.blob();
+  if (!blob.size || !blob.type.startsWith("audio/")) throw new Error("Invalid audio");
+  if (signal.aborted) throw new Error("Cancelled");
+  const url = URL.createObjectURL(blob);
+  cachePut(text, url);
+  return url;
+}
+
+/** Plays the clips one after another. `onPart` hears which one is playing. */
+async function playEleven(id: string, texts: string[], myToken: number, audioSrc?: string, onPart?: (part: number) => void) {
+  let urls: (string | undefined)[] = audioSrc ? [audioSrc] : texts.map(cacheGet);
+  if (urls.some(url => !url)) {
     const controller = new AbortController();
     pending = controller;
     const timeout = window.setTimeout(() => controller.abort(), 25_000);
     try {
-      const res = await fetch("/api/tts", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }), signal: controller.signal,
-      });
-      if (!res.ok) throw new Error("Voice service unavailable");
-      const blob = await res.blob();
-      if (token !== myToken) return;
-      if (!blob.size || !blob.type.startsWith("audio/")) throw new Error("Invalid audio");
-      url = URL.createObjectURL(blob);
-      cachePut(text, url);
+      // Fetched together, so there is no gap between the clips.
+      urls = await Promise.all(texts.map(text => load(text, controller.signal)));
     } finally {
       window.clearTimeout(timeout);
       if (pending === controller) pending = null;
     }
   }
   if (token !== myToken) return;
-  const audio = new Audio(url);
+  const audio = getPlayer();
   currentAudio = audio;
-  audio.onplaying = () => {
-    if (token === myToken) publish({ id, status: "playing", message: null });
-  };
-  audio.onended = () => {
-    if (token !== myToken) return;
-    currentAudio = null;
-    publish(IDLE);
-  };
-  audio.onerror = () => {
-    if (token !== myToken) return;
-    if (!audioSrc) invalidateCache(text);
-    fail(id, myToken, "The voice could not load. Tap Retry voice to try again.");
+  const playPart = (part: number): Promise<void> => {
+    audio.src = urls[part]!;
+    audio.onplaying = () => {
+      if (token !== myToken) return;
+      publish({ id, status: "playing", message: null });
+      onPart?.(part);
+    };
+    audio.onended = () => {
+      if (token !== myToken) return;
+      if (part + 1 < urls.length) {
+        void playPart(part + 1).catch(() => fail(id, myToken, "The voice could not load. Tap Retry voice to try again."));
+        return;
+      }
+      currentAudio = null;
+      publish(IDLE);
+    };
+    audio.onerror = () => {
+      if (token !== myToken) return;
+      if (!audioSrc) invalidateCache(texts[part]);
+      fail(id, myToken, "The voice could not load. Tap Retry voice to try again.");
+    };
+    return audio.play();
   };
   // For a recorded or cached clip, play() runs inside the user's tap, before
   // any await. If autoplay is blocked, Retry voice is another real gesture.
-  await audio.play();
+  await playPart(0);
 }
 
-export function speak(id: string, text: string, audioSrc?: string) {
+export function speak(id: string, text: string, audioSrc?: string) { speakInTurn(id, [text], undefined, audioSrc); }
+export function speakInTurn(id: string, texts: string[], onPart?: (part: number) => void, audioSrc?: string) {
   if (!speechSupported()) return;
   haltPlayback();
   const myToken = ++token;
-  const cleaned = forSpeech(text);
-  if (!cleaned) { publish(IDLE); return; }
-  lastRequest = { id, text: cleaned, audioSrc };
+  const cleaned = texts.map(forSpeech).filter(Boolean);
+  if (!cleaned.length) { publish(IDLE); return; }
+  lastRequest = { id, texts: cleaned, onPart, audioSrc };
   publish({ id, status: "loading", message: null });
-  void playEleven(id, cleaned, myToken, audioSrc).catch((error: unknown) => {
+  void playEleven(id, cleaned, myToken, audioSrc, onPart).catch((error: unknown) => {
     const blocked = error instanceof Error && error.name === "NotAllowedError";
     fail(id, myToken, blocked ? "Tap Retry voice to start the narration." : "The voice is unavailable right now. Tap Retry voice, or keep reading.");
   });
 }
 export function retrySpeech() {
-  if (lastRequest) speak(lastRequest.id, lastRequest.text, lastRequest.audioSrc);
+  if (lastRequest) speakInTurn(lastRequest.id, lastRequest.texts, lastRequest.onPart, lastRequest.audioSrc);
 }
 export function stop() {
   ++token;

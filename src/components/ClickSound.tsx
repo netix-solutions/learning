@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { playClick, preloadSounds } from "@/lib/sound";
+import { unlockSpeech } from "@/lib/speech";
 
 // Elements that should make the tap sound.
 const INTERACTIVE =
@@ -37,10 +38,14 @@ export function ClickSound() {
     }
 
     window.addEventListener("pointerdown", onPointerDown, { capture: true });
-    return () =>
+    // iPads count a finished tap, not a press, as permission to play sound.
+    window.addEventListener("click", unlockSpeech, { capture: true });
+    return () => {
       window.removeEventListener("pointerdown", onPointerDown, {
         capture: true,
       });
+      window.removeEventListener("click", unlockSpeech, { capture: true });
+    };
   }, []);
 
   return null;
