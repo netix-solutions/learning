@@ -24,7 +24,15 @@ type Props = {
   submitting: boolean;
   onSubmit: (answer: SubmittedAnswer) => void;
   onSupport?: () => void;
+  /** After a miss the child gets another go, so the review must not show the answer. */
+  hideAnswer?: boolean;
+  /** Where the child's last try left off, so fixing one part doesn't mean redoing the rest. */
+  initial?: SubmittedAnswer | null;
+  /** Choices already tried on this question. */
+  tried?: number[];
 };
+
+const startingFrom = (initial: Props["initial"], size: number) => (Array.isArray(initial) && initial.length === size ? initial : null);
 
 // Distinct, kid-friendly colors for matched pairs / placed slots.
 const PAIR_COLORS = [
@@ -58,9 +66,9 @@ function CheckButton({
 // ===========================================================================
 // THIS OR THAT (true/false) — two big snappy buttons.
 // ===========================================================================
-export function TrueFalseQuestion({ question, result, submitting, onSubmit }: Props) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const correct = typeof result?.correct === "number" ? result.correct : null;
+export function TrueFalseQuestion({ question, result, submitting, onSubmit, hideAnswer, initial }: Props) {
+  const [picked, setPicked] = useState<number | null>(typeof initial === "number" ? initial : null);
+  const correct = !hideAnswer && typeof result?.correct === "number" ? result.correct : null;
 
   return (
     <div className="mt-6 grid grid-cols-2 gap-4">
@@ -94,10 +102,10 @@ export function TrueFalseQuestion({ question, result, submitting, onSubmit }: Pr
 // ===========================================================================
 // TAP THE WORD — tap a word inside the sentence.
 // ===========================================================================
-export function TapWordQuestion({ question, result, submitting, onSubmit }: Props) {
+export function TapWordQuestion({ question, result, submitting, onSubmit, hideAnswer, tried = [] }: Props) {
   const tokens = question.payload?.tokens ?? [];
   const [picked, setPicked] = useState<number | null>(null);
-  const correct = typeof result?.correct === "number" ? result.correct : null;
+  const correct = !hideAnswer && typeof result?.correct === "number" ? result.correct : null;
 
   return (
     <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3 text-2xl leading-relaxed">
@@ -111,12 +119,12 @@ export function TapWordQuestion({ question, result, submitting, onSubmit }: Prop
         return (
           <button
             key={i}
-            disabled={!!result || submitting}
+            disabled={!!result || submitting || tried.includes(i)}
             onClick={() => {
               setPicked(i);
               onSubmit(i);
             }}
-            className={`min-h-12 min-w-12 max-w-full break-words rounded-xl border-2 px-3 py-1.5 font-bold transition ${cls}`}
+            className={`${!result && tried.includes(i) ? "is-out " : ""}min-h-12 min-w-12 max-w-full break-words rounded-xl border-2 px-3 py-1.5 font-bold transition ${cls}`}
           >
             {tok}
             {result && i === correct && <Icon name="check" size={20} className="ml-1 inline" />}
@@ -130,11 +138,11 @@ export function TapWordQuestion({ question, result, submitting, onSubmit }: Prop
 // ===========================================================================
 // PUT IN ORDER — tap items from the pool to build the sequence.
 // ===========================================================================
-export function OrderQuestion({ question, result, submitting, onSubmit }: Props) {
+export function OrderQuestion({ question, result, submitting, onSubmit, hideAnswer, initial }: Props) {
   const items = question.payload?.items ?? [];
   const label = question.payload?.label;
-  const [placed, setPlaced] = useState<number[]>([]);
-  const correct = Array.isArray(result?.correct) ? result!.correct : null;
+  const [placed, setPlaced] = useState<number[]>(() => startingFrom(initial, items.length) ?? []);
+  const correct = !hideAnswer && Array.isArray(result?.correct) ? result!.correct : null;
 
   const inPool = items.map((_, i) => i).filter((i) => !placed.includes(i));
   const ready = placed.length === items.length && items.length > 0;
@@ -207,11 +215,11 @@ export function OrderQuestion({ question, result, submitting, onSubmit }: Props)
 // ===========================================================================
 // SORT INTO BUCKETS — pick a bucket for each item.
 // ===========================================================================
-export function CategorizeQuestion({ question, result, submitting, onSubmit }: Props) {
+export function CategorizeQuestion({ question, result, submitting, onSubmit, hideAnswer, initial }: Props) {
   const buckets = question.payload?.buckets ?? [];
   const items = question.payload?.items ?? [];
-  const [assign, setAssign] = useState<(number | null)[]>(() => items.map(() => null));
-  const correct = Array.isArray(result?.correct) ? result!.correct : null;
+  const [assign, setAssign] = useState<(number | null)[]>(() => startingFrom(initial, items.length) ?? items.map(() => null));
+  const correct = !hideAnswer && Array.isArray(result?.correct) ? result!.correct : null;
 
   const ready = assign.every((a) => a !== null) && items.length > 0;
 
@@ -285,12 +293,12 @@ export function CategorizeQuestion({ question, result, submitting, onSubmit }: P
 // ===========================================================================
 // MATCH PAIRS — tap a left item, then its partner on the right.
 // ===========================================================================
-export function MatchQuestion({ question, result, submitting, onSubmit }: Props) {
+export function MatchQuestion({ question, result, submitting, onSubmit, hideAnswer, initial }: Props) {
   const left = question.payload?.left ?? [];
   const right = question.payload?.right ?? [];
-  const [pairing, setPairing] = useState<(number | null)[]>(() => left.map(() => null));
+  const [pairing, setPairing] = useState<(number | null)[]>(() => startingFrom(initial, left.length) ?? left.map(() => null));
   const [activeLeft, setActiveLeft] = useState<number | null>(null);
-  const correct = Array.isArray(result?.correct) ? result!.correct : null;
+  const correct = !hideAnswer && Array.isArray(result?.correct) ? result!.correct : null;
 
   const ready = pairing.every((p) => p !== null) && left.length > 0;
   const usedRight = (j: number) => pairing.includes(j);

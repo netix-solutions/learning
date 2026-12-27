@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Animated, kid-friendly SVG diagrams for the Science subject — the visual analog
- * of the math `SkillVisual`. Picks a diagram from the question's `skill`; falls
+ * Animated, kid-friendly SVG diagrams for the Science subject. Picks a
+ * diagram from the question's `skill`; falls
  * back to a friendly lab mascot. All motion uses the `sci-*` classes in
  * globals.css (and respects prefers-reduced-motion). Inline SVG → crisp at any
  * size and works offline in the PWA.

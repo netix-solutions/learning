@@ -9,8 +9,8 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 
 const ELEVEN_API = "https://api.elevenlabs.io/v1/text-to-speech";
-// Coarse per-student burst guard (in-memory, per serverless instance), matching
-// the /api/teach pattern — enough to stop a kid hammering a billed endpoint.
+// Coarse per-student burst guard (in-memory, per serverless instance),
+// enough to stop a kid hammering a billed endpoint.
 const hits = new Map<string, number[]>();
 const LIMIT = 40;
 const WINDOW_MS = 60_000;

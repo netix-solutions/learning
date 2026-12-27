@@ -14,12 +14,12 @@ import { playSound } from "@/lib/sound";
 import type { Grade } from "@/lib/types";
 
 /** The end of a round: what they did, counted up star by star, and where to go next. */
-type Props = { grade: Grade; total: number; correct: number; preview: boolean; onAgain: () => void };
+type Props = { grade: Grade; total: number; correct: number; fixed?: number; preview: boolean; onAgain: () => void };
 export function RoundComplete(props: Props) {
   return props.grade === "PK" ? <PreKRoundComplete total={props.total} preview={props.preview} onAgain={props.onAgain} /> : <Results {...props} />;
 }
 
-function Results({ grade, total, correct, preview, onAgain }: Props) {
+function Results({ grade, total, correct, fixed = 0, preview, onAgain }: Props) {
   // Each star rings as it lands (the delay matches .round-complete-stars), a little higher every time.
   useEffect(() => {
     if (prefersStill()) return;
@@ -45,6 +45,7 @@ function Results({ grade, total, correct, preview, onAgain }: Props) {
             <Token size={34} /> <strong>+{total}</strong> {total === 1 ? "token" : "tokens"}
           </p>
           <p className="round-complete-note">{preview ? "Preview complete · no answers or rewards saved." : "Every question you tried adds to your rewards."}</p>
+          {fixed > 0 && <p className="round-complete-fixed"><Icon name="check" size={22} /> You worked out {fixed} tricky {fixed === 1 ? "one" : "ones"}</p>}
           <div className="round-complete-actions">
             <Link href="/rewards" className="btn-pop is-main"><Icon name="gift" size={24} /> See my rewards</Link>
             <button type="button" onClick={onAgain} className="btn-pop">Practice again</button>
