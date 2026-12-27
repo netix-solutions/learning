@@ -74,7 +74,7 @@
 .back-link { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 17px; background: #ffffffa8; }
 .back-link:hover { background: #fff; }
 .report-hero { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; flex: none; gap: 18px; padding: 14px 28px 14px 18px; border-radius: 30px; background: var(--subject-math); }
-.report-hero-face { width: 76px; height: 76px; overflow: hidden; border-radius: 25px; background: #fff; }
+.report-hero-face { width: 76px; height: 76px; border-radius: 25px; }
 .report-hero h1 { font-size: clamp(24px, 3vw, 36px); }
 .report-hero p { margin-top: 3px; font-size: 17px; font-weight: 500; }
 .report-hero .p-stats { flex-wrap: nowrap; gap: 28px; margin: 0; }
