@@ -7,7 +7,7 @@ import { Sun } from "@/components/ui/Art";
 export const metadata: Metadata = {
   title: "About — SunSharp",
   description:
-    "SunSharp keeps Florida K–5 kids sharp over the summer with fun, adaptive practice in math, reading, and science — built by Netix Solutions.",
+    "SunSharp gives Florida K–5 kids fun, adaptive practice in math, reading, and science. Built by Netix Solutions.",
   alternates: { canonical: "/about" },
 };
 

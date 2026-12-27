@@ -4,10 +4,10 @@ import type { MetadataRoute } from "next";
 // Makes SunSharp installable to the home screen with a standalone, app-like UI.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "SunSharp — Summer Learning",
+    name: "SunSharp — K–5 practice",
     short_name: "SunSharp",
     description:
-      "A fun summer learning app for Florida K–5 students. Practice math, reading, and science, build your own world of rewards.",
+      "Playful math, reading and science practice for K–5 kids, with read-aloud help, reward worlds to build, and clear progress for parents.",
     id: "/",
     start_url: "/home",
     scope: "/",
