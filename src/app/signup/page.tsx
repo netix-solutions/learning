@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Sign up — SunSharp",
   description:
-    "Create your free family account and keep your K–5 kids sharp all summer with fun math, reading, and science practice.",
+    "Create your free family account and give your K–5 kids fun math, reading, and science practice.",
   alternates: { canonical: "/signup" },
 };
 

@@ -14,8 +14,8 @@ const description = 'Playful K–5 math, reading and science practice, read-alou
 export const metadata: Metadata = {
   title: 'SunSharp — A little practice. A big adventure.', description,
   alternates: { canonical: '/' },
-  openGraph: { title: 'SunSharp — A little practice. A big adventure.', description, url: '/' },
-  twitter: { title: 'SunSharp — A little practice. A big adventure.', description },
+  openGraph: { type: 'website', siteName: 'SunSharp', title: 'SunSharp — A little practice. A big adventure.', description, url: '/' },
+  twitter: { card: 'summary_large_image', title: 'SunSharp — A little practice. A big adventure.', description },
 };
 const subjects = [
   { id: 'math', name: 'Math', title: 'More “I figured it out.”', copy: 'Count, spot patterns, work with shapes, and build toward bigger problems—one idea at a time.', topics: 'Numbers · Shapes · Problem solving' },

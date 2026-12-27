@@ -16,6 +16,7 @@ import { ActivityTracker } from "@/components/ActivityTracker";
 import { playCorrect, playWrong, playQuizStart, playSound } from "@/lib/sound";
 import { TeachMe } from "@/components/TeachMe";
 import { ReadingPrompt } from "@/components/ReadingPrompt";
+import { QuestionArt } from "@/components/visuals/QuestionPicture";
 import { splitReadingPrompt } from "@/lib/reading-prompt";
 import { SpeakButton } from "@/components/SpeakButton";
 import { ScienceObservation } from "@/components/ScienceObservation";
@@ -476,6 +477,7 @@ export function PracticeClient({
               className="mt-1"
             />
           </div>}
+          {!observation && !readingParts && <QuestionArt question={current} />}
           </div>
           <div className="quiz-answer-area">
 

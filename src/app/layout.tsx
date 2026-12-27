@@ -18,9 +18,9 @@ const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "SunSharp — Stay sharp all summer!",
+  title: "SunSharp — A little practice. A big adventure.",
   description:
-    "A fun summer learning app for Florida K–5 students. Practice math, reading, and science, build a world of rewards!",
+    "Playful math, reading and science practice for K–5 kids, with read-aloud help, reward worlds to build, and clear progress for parents.",
   applicationName: "SunSharp",
   appleWebApp: {
     capable: true,
@@ -37,20 +37,20 @@ export const metadata: Metadata = {
     apple: "/apple-touch-icon.png",
   },
   // og:image / twitter:image are injected automatically from
-  // src/app/opengraph-image.tsx and twitter-image.tsx.
+  // src/app/opengraph-image.jpg and twitter-image.jpg.
   openGraph: {
     type: "website",
     siteName: "SunSharp",
     url: SITE_URL,
-    title: "SunSharp — Stay sharp all summer!",
+    title: "SunSharp — A little practice. A big adventure.",
     description:
-      "A fun summer learning app for Florida K–5 students. Practice math, reading, and science, build a world of rewards!",
+      "Playful math, reading and science practice for K–5 kids, with read-aloud help, reward worlds to build, and clear progress for parents.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SunSharp — Stay sharp all summer!",
+    title: "SunSharp — A little practice. A big adventure.",
     description:
-      "A fun summer learning app for Florida K–5 students. Practice math, reading, and science, build a world of rewards!",
+      "Playful math, reading and science practice for K–5 kids, with read-aloud help, reward worlds to build, and clear progress for parents.",
   },
 };
 

@@ -187,6 +187,16 @@ body:has(.round-complete) { padding: env(safe-area-inset-top) env(safe-area-inse
   .answer-tile:active:not(:disabled) { transform: none; }
   .quiz-dock, .teach-sheet, .teach-card, .round-complete-sun, .round-complete-stars > span[data-on=true] { animation: none; }
 }
+/* The picture that goes with a question. */
+.question-visual { display: flex; justify-content: center; margin-top: 14px; }
+.question-visual :is(svg, img) { display: block; max-width: 100%; height: auto; }
+.question-visual .question-photo { width: 300px; }
+.question-visual .question-photo.small { width: 150px; border-radius: 22px; }
+@media (max-width: 420px) {
+  .question-visual { margin-top: 8px; }
+  .question-visual .question-photo { width: 230px; }
+  .question-visual .question-photo.small { width: 116px; }
+}
 /* A phone held sideways has little height, so the dock slims down. */
 @media (max-height: 520px) and (min-width: 560px) {
   .practice-top { padding: 8px 16px; }
@@ -199,6 +209,9 @@ body:has(.round-complete) { padding: env(safe-area-inset-top) env(safe-area-inse
   .quiz-card:not([data-view=evidence]) :is(.quiz-choices, .quiz-answer-area > div:first-child) { margin-top: 0; }
   .quiz-card .quiz-help { margin: 0 0 10px; min-height: 44px; }
   .practice-screen .quiz-prompt { font-size: 25px; }
+  .question-visual { margin-top: 10px; }
+  .question-visual :is(svg, img) { max-height: 170px; object-fit: contain; }
+  .has-feedback .question-visual :is(svg, img) { max-height: 96px; }
   .quiz-with-evidence[data-view=evidence] .btn-pop.quiz-to-question, .practice-screen [aria-label="Observation notes"] > .mb-3 { display: none; }
   .practice-screen [aria-label="Observation notes"] .space-y-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .practice-screen [aria-label="Observation notes"] .space-y-3 > * { margin: 0; }

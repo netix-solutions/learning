@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { childEmail, childPassword } from "@/lib/auth";
+import { childEmail, childPassword, getSessionProfile } from "@/lib/auth";
 import { syncSubscriptionSeats } from "@/lib/billing-sync";
 import { AVATARS, DEFAULT_AVATAR, GRADES, type Grade } from "@/lib/types";
 
@@ -127,5 +127,39 @@ export async function removeChild(childId: string): Promise<{ error: string | nu
   await syncSubscriptionSeats(auth.parentId).catch(() => {});
 
   revalidatePath("/parent");
+  return { error: null };
+}
+
+/**
+ * Change a child's picture to one of the free ones: a child changes their own,
+ * and a parent passes the id of a child on their account. Characters bought in
+ * the shop are worn through the shop, which goes back to this picture later.
+ */
+export async function changeAvatar(avatar: string, childId?: string): Promise<{ error: string | null }> {
+  if (!AVATARS.includes(avatar)) return { error: "Pick one of the pictures." };
+  const failed = { error: "That picture could not be saved. Please try again." };
+
+  if (childId === undefined) {
+    const { user, profile, supabase } = await getSessionProfile();
+    if (!user || profile?.role !== "student") return { error: "Please sign in again." };
+    const { data, error } = await supabase.from("profiles").update({ avatar }).eq("id", user.id).select("id");
+    if (error || !data?.length) return failed;
+  } else {
+    const auth = await requireParent();
+    if ("error" in auth) return { error: auth.error };
+    const admin = createAdminClient();
+    const { data: link } = await admin
+      .from("parent_child")
+      .select("child_id")
+      .eq("parent_id", auth.parentId)
+      .eq("child_id", childId)
+      .maybeSingle();
+    if (!link) return { error: "That child isn't on your account." };
+    const { data, error } = await admin.from("profiles").update({ avatar }).eq("id", childId).eq("role", "student").select("id");
+    if (error || !data?.length) return failed;
+  }
+
+  revalidatePath("/home");
+  revalidatePath("/parent", "layout");
   return { error: null };
 }
