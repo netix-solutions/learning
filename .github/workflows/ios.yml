@@ -15,12 +15,16 @@ concurrency:
 jobs:
   test:
     name: Test on ${{ matrix.device }}
-    runs-on: xcode-27
+    # Not xcode-27: a booted simulator never settles on image 20261216.0451
+    # (actions/runner-images#15553). The release build below still uses Xcode 27.
+    runs-on: macos-26
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        include:
+          - { device: iPhone, model: iPhone 17e }
+          - { device: iPad, model: iPad (A16) }
     env:
       # A made-up family on a stand-in database. Nothing here reaches the real one.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54999
@@ -49,15 +53,14 @@ jobs:
         run: |
           # Test builds only: let the app open the local website, which has no https.
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" App/Info.plist
-          ID=$(xcrun simctl list devices available -j | jq -r --arg d "${{ matrix.device }}" '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith($d))][0].udid')
+          ID=$(xcrun simctl list devices available -j | jq -r --arg d "${{ matrix.model }}" '[.devices | to_entries | sort_by(.key) | .[] | select(.key | contains("iOS")) | .value[] | select(.name == $d)] | last | .udid')
           echo "ID=$ID" >> "$GITHUB_ENV"
           xcrun simctl list devices available | grep "$ID"
-          xcrun simctl boot "$ID"
           set -o pipefail
-          xcodebuild build-for-testing -project App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO | tail -60
-      - name: Wait for the simulator
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/build" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tail -60
+      - name: Start the simulator
         timeout-minutes: 8
-        run: xcrun simctl bootstatus "$ID"
+        run: xcrun simctl bootstatus "$ID" -b
       - name: Run the app
         working-directory: mobile/ios/App
         timeout-minutes: 18
