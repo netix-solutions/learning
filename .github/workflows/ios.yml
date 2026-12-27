@@ -43,19 +43,36 @@ jobs:
           node mobile/tests/website-switch.mjs > website.log 2>&1 &
           for i in $(seq 60); do curl -sf http://localhost:3000/offline.html > /dev/null && exit 0; sleep 1; done
           cat website.log; exit 1
-      - name: Run the app
+      - name: Build the app and its tests
         working-directory: mobile/ios/App
+        timeout-minutes: 15
         run: |
           # Test builds only: let the app open the local website, which has no https.
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" App/Info.plist
           ID=$(xcrun simctl list devices available -j | jq -r --arg d "${{ matrix.device }}" '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith($d))][0].udid')
+          echo "ID=$ID" >> "$GITHUB_ENV"
           xcrun simctl list devices available | grep "$ID"
+          xcrun simctl boot "$ID"
           set -o pipefail
-          xcodebuild test -project App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/result.xcresult" CODE_SIGNING_ALLOWED=NO | grep -vE "^    (cd|export|/Applications|builtin)" | tail -400
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO | tail -60
+      - name: Wait for the simulator
+        timeout-minutes: 8
+        run: xcrun simctl bootstatus "$ID"
+      - name: Run the app
+        working-directory: mobile/ios/App
+        timeout-minutes: 18
+        run: |
+          # A picture every 20 seconds shows where it stopped if a test hangs.
+          mkdir -p "$GITHUB_WORKSPACE/pictures/timeline"
+          (while sleep 20; do xcrun simctl io "$ID" screenshot --type=jpeg "$GITHUB_WORKSPACE/pictures/timeline/$(date +%H%M%S).jpg"; done) > /dev/null 2>&1 &
+          trap 'kill %1' EXIT
+          set -o pipefail
+          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/result.xcresult" \
+            -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 CODE_SIGNING_ALLOWED=NO 2>&1
       - name: Collect pictures
         if: always()
         run: |
-          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path pictures || true
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path pictures/tests || true
           cat website.log stand-in.log || true
       - uses: actions/upload-artifact@v4
         if: always()
