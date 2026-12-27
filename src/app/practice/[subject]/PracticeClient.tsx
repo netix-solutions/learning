@@ -20,6 +20,7 @@ import { ActivityTracker } from "@/components/ActivityTracker";
 import { playCorrect, playWrong, playQuizStart, playSound } from "@/lib/sound";
 import { CoachPanel, coachScreens } from "@/components/coach/CoachPanel";
 import { coachLesson, partsClue, type CoachLesson } from "@/lib/coach";
+import { PreKQuestion } from "@/components/prek/PreKQuestion";
 import { ReadingPrompt } from "@/components/ReadingPrompt";
 import { QuestionArt } from "@/components/visuals/QuestionPicture";
 import { splitReadingPrompt } from "@/lib/reading-prompt";
@@ -215,7 +216,7 @@ export function PracticeClient({
   const coaches = !isPreK;
   // Young kids are still learning to read, so auto-read includes the answer
   // choices for them; older kids just hear the question and can tap 🔊 for more.
-  const isYoung = grade === "PK" || grade === "K" || grade === "1" || grade === "2";
+  const isYoung = isPreK || grade === "K" || grade === "1" || grade === "2";
 
   // Auto-read is on by default (great for emerging readers) but a kid or grown-up
   // can mute it from the header; the choice is remembered on this device.
@@ -249,10 +250,11 @@ export function PracticeClient({
   // Read each new question aloud when auto-read is on (best-effort; browsers may
   // need a prior tap, which the kid provides by tapping into the round).
   useEffect(() => {
-    if (!samples && autoRead && phase === "playing" && current) {
+    // Pre-K questions speak for themselves (see PreKQuestion).
+    if (!samples && !isPreK && autoRead && phase === "playing" && current) {
       speak(`q-${current.id}`, speechFor(current));
     }
-  }, [autoRead, phase, current?.id, speechFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [autoRead, phase, current?.id, speechFor, isPreK]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit(answer: SubmittedAnswer) {
     if (result || submissionInFlight.current || !current) return;
@@ -462,6 +464,25 @@ export function PracticeClient({
   }
 
   // phase === "playing"
+  if (isPreK && (!current.kind || current.kind === "mcq")) {
+    return <>
+      <CorrectCelebration fire={correctKey} streak={0} />
+      {!samples&&<ActivityTracker />}
+      <PreKQuestion card={card} question={current} result={result} selected={selected} busy={submitting||unsavedAnswer!==null} silent={!!samples} cheer={cheer} moving={adapting} onAnswer={submit} onNext={next}
+        header={<header className="practice-top">
+          <Link href="/home" onClick={stop} aria-label="Leave practice" title="Leave practice" className="practice-tool"><Icon name="home" size={26} /></Link>
+          <div className="practice-progress" role="img" aria-label={`Question ${index + 1} of ${questions.length}`}><div style={{ width: `${((index + (result ? 1 : 0)) / questions.length) * 100}%` }} />
+            {/* Every question a Pre-K child tries is a star. */}
+            {questions.map((question, i) => <span key={question.id} className="progress-stop" data-state={marks[i] === undefined ? "ahead" : "right"} style={{ left: `${((i + 1) / questions.length) * 100}%` }}>{marks[i] !== undefined && <Icon name="star" size={14} />}</span>)}
+          </div>
+          <AudioControls />
+        </header>}
+        notice={(unsavedAnswer !== null && !result) || transitionError ? <div role="alert" className="prek-notice">
+          <p>{transitionError || "That answer didn’t save. Tap to try again."}</p>
+          <button type="button" onClick={() => (unsavedAnswer !== null && !result ? submit(unsavedAnswer) : next())} disabled={submitting||adapting} aria-label="Try again" className="btn-pop"><Icon name="retry" size={40} /></button>
+        </div> : null} />
+    </>;
+  }
   const evidence = readingParts ? "Story" : observation ? "Notes" : null;
   // What the question shows: open again while the child retries, right once it is fixed.
   const graded = coach === "retry" ? null : coach === "fixed" && result ? { ...result, is_correct: true } : result;
@@ -581,7 +602,7 @@ export function PracticeClient({
               id={`q-${current.id}`}
               label="Read the question"
               text={
-                isPreK || (current.kind && current.kind !== "mcq")
+                (current.kind && current.kind !== "mcq")
                   ? current.prompt
                   : `${current.prompt}. ${current.choices
                       .map((c, i) => `${String.fromCharCode(65 + i)}, ${c}`)
@@ -624,7 +645,7 @@ export function PracticeClient({
           <QuestionInteraction key={current.id} question={current} result={graded} hideAnswer={hideAnswer} initial={tries[tries.length - 1]} tried={tries.filter((t) => typeof t === "number")} submitting={submitting||unsavedAnswer!==null} onSubmit={coach === "retry" ? tryAgain : submit} onSupport={() => { supportUsed.current = true; }} />
 
           {(!current.kind || current.kind === "mcq") && (
-          <div className={`quiz-choices mt-6 grid gap-3 ${isPreK||current.choices.every(fitsHalfRow) ? "grid-cols-2" : "sm:grid-cols-2"}`}>
+          <div className={`quiz-choices mt-6 grid gap-3 ${current.choices.every(fitsHalfRow) ? "grid-cols-2" : "sm:grid-cols-2"}`}>
             {current.choices.map((choice, i) => {
               // Once graded, keep the learner's choice and the correct answer.
               // Distractors have served their purpose; repeating them crowds
@@ -642,30 +663,6 @@ export function PracticeClient({
               // Make the right answer pop + glow when the kid nails it.
               if (graded?.is_correct && i === graded.correct_index) {
                 cls += " answer-correct";
-              }
-              // Pre-K: big, picture-first buttons with no A/B/C/D labels.
-              if (isPreK) {
-                // "🎂 cake" shows a big picture with a smaller word under it.
-                const [picture, ...words] = choice.split(" ");
-                const captioned = words.length > 0 && /[a-z]/i.test(choice) && !/[a-z]/i.test(picture);
-                return (
-                  <button
-                    key={i}
-                    disabled={!!result || submitting || unsavedAnswer!==null}
-                    onClick={() => submit(i)}
-                    className={`answer-tile answer-tile-picture ${cls}`}
-                  >
-                    <span className="min-w-0 break-words">
-                      {captioned ? <>{picture}<span className="answer-tile-caption">{words.join(" ")}</span></> : choice}
-                    </span>
-                    {result && i === result.correct_index && (
-                      <Icon name="check" size={30} className="absolute right-3 top-3" />
-                    )}
-                    {result && i === selected && !result.is_correct && (
-                      <Icon name="close" size={30} className="absolute right-3 top-3" />
-                    )}
-                  </button>
-                );
               }
               return (
                 <button
