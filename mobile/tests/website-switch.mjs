@@ -19,7 +19,8 @@ async function start() {
 async function stop() {
   if (!site) return;
   const gone = new Promise((r) => site.once("exit", r));
-  site.kill();
+  // No waiting for open connections: a lost internet connection doesn't either.
+  site.kill("SIGKILL");
   await gone;
   site = null;
 }

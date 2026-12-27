@@ -59,23 +59,20 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project App.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/build" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tail -60
       - name: Start the simulator
-        timeout-minutes: 10
-        run: |
-          xcrun simctl bootstatus "$ID" -b
-          # A simulator that has just booted keeps the whole machine busy for minutes,
-          # long enough to freeze the website and the app under test. Let it settle.
-          for i in $(seq 10); do
-            load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
-            echo "load $load"
-            [ "$load" -lt 8 ] && break
-            sleep 15
-          done
+        timeout-minutes: 8
+        run: xcrun simctl bootstatus "$ID" -b
       - name: Run the app
         working-directory: mobile/ios/App
         timeout-minutes: 18
         run: |
-          # If a test stalls, this shows whether the machine was the reason.
-          (while true; do date +%T; sysctl -n vm.loadavg; for u in localhost:3000/offline.html localhost:4999/ 127.0.0.1:54999/state; do curl -s -m 5 -o /dev/null -w "$u %{http_code} %{time_total}s\n" $u; done; sleep 8; done) > "$GITHUB_WORKSPACE/machine.log" 2>&1 &
+          # If a page stalls, this shows what its process was stuck on.
+          (set +e
+           while true; do
+             pid=$(pgrep -n -f com.apple.WebKit.WebContent)
+             echo "=== $(date +%T) load $(sysctl -n vm.loadavg) page process $pid"
+             [ -n "$pid" ] && sample "$pid" 1 -mayDie 2>/dev/null | sed -n '/Call graph/,/^$/p' | head -45 | cut -c1-200
+             sleep 12
+           done) > "$GITHUB_WORKSPACE/machine.log" 2>&1 &
           trap 'kill %1' EXIT
           set -o pipefail
           xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$ID" -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/result.xcresult" \
@@ -85,10 +82,9 @@ jobs:
         timeout-minutes: 6
         run: |
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path pictures/tests || true
-          cat website.log machine.log || true
+          cat website.log || true
+          tail -700 machine.log || true
           tail -150 stand-in.log || true
-          # What the app's web view was doing, for when a page never appears.
-          xcrun simctl spawn "$ID" log show --last 6m --style compact --predicate 'subsystem == "com.apple.WebKit" AND category IN {"Loading", "Network", "Process", "ResourceLoading"} AND process == "App"' | cut -c1-260 | tail -350 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
