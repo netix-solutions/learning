@@ -3,6 +3,7 @@ import { PracticeClient, type PracticePreview } from '@/app/practice/[subject]/P
 import type { Grade, PracticeQuestion, SubmittedAnswer } from '@/lib/types';
 import {mathProgressionQuestions} from '../../../scripts/math-progression-content.mjs';
 import {questionUpgradeRows} from '../../../scripts/generate-question-upgrade.mjs';
+import {QUESTION_VISUAL_SAMPLES} from '../../../scripts/question-visual-samples.mjs';
 import {numberLineQuestions} from '../../../scripts/number-line-content.mjs';
 import {READING_STORIES} from '@/lib/content/reading-stories';
 import {SCIENCE_OBSERVATIONS} from '@/lib/content/science-observations';
@@ -28,6 +29,9 @@ export default async function Page({searchParams}: {searchParams: Promise<{grade
   } else if(scenario==='science'){
     const activity=SCIENCE_OBSERVATIONS.find(a=>a.grade===grade);
     if(activity)for(const [i,q] of activity.questions.entries())add({id:`science-${i}`,grade:grade as Grade,subject_id:'science',prompt:q.prompt,choices:q.choices,kind:'mcq',payload:{observation:activity.observation,observationQuestion:q.prompt},standard:null,skill:`${grade}.observation`,xp:0},q.answer,q.explanation);
+  } else if(scenario==='visuals'){
+    // One question for each kind of picture. show=<number> starts further down the list.
+    for(const [i,q] of QUESTION_VISUAL_SAMPLES.slice(Number(show)||0).entries())add({...q,id:`visual-${i}`,kind:'mcq',standard:null,xp:0} as PracticeQuestion,q.answer_index,'');
   } else if(scenario==='upgrade'){
     // The longest prompts of the December 2026 upgrade, one kind or subject at a time.
     const bank=questionUpgradeRows().filter(q=>q.grade===grade&&(show==='tap'?q.kind!=='mcq':q.kind==='mcq'&&q.subject_id===show)).sort((a,b)=>b.prompt.length+(b.choices??[]).join('').length-a.prompt.length-(a.choices??[]).join('').length);

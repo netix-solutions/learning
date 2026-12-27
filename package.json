@@ -18,7 +18,8 @@
     "validate:number-line": "node scripts/validate-number-line.mjs",
     "generate:question-upgrade": "node scripts/generate-question-upgrade.mjs",
     "validate:question-upgrade": "node scripts/validate-question-upgrade.mjs",
-    "validate:books": "node scripts/validate-books.mjs"
+    "validate:books": "node scripts/validate-books.mjs",
+    "validate:question-visuals": "node scripts/validate-question-visuals.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
