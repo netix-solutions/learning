@@ -7,6 +7,7 @@ import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { SpeechNotice } from "@/components/SpeechNotice";
 import { AppFooter } from "@/components/AppFooter";
 import { ConnectionNotice } from "@/components/ConnectionNotice";
+import { TapSparks } from "@/components/app/TapSparks";
 import { ScreenMotion } from "@/components/app/ScreenMotion";
 import { StudentNavigation } from "@/components/StudentNavigation";
 import { ClickSound } from "@/components/ClickSound";
@@ -80,6 +81,7 @@ export default function RootLayout({
         <ConnectionNotice />
         <div id="main-content" tabIndex={-1} className="site-content">{children}</div>
         <ScreenMotion />
+        <TapSparks />
         <AppFooter />
         <ClickSound />
         <BackgroundMusic />

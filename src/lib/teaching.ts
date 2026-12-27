@@ -7,7 +7,7 @@ export type SkillTeach = { title: string; tip: string };
 
 export const SKILL_TEACH: Record<string, SkillTeach> = {
   // ---- Math ----
-  "PK.count": { title: "Counting to 5", tip: "Touch each one and say a number. The last number you say is how many." },
+  "PK.count": { title: "Counting", tip: "Touch each one and say a number. The last number you say is how many." },
   "PK.numbers": { title: "Finding numbers", tip: "Look at the shape of the number. A 1 is one straight line. An 8 is two loops." },
   "PK.shapes": { title: "First shapes", tip: "A circle is round. A triangle has 3 points. A square has 4 corners." },
   "PK.patterns": { title: "What comes next?", tip: "Say the pattern out loud: red, blue, red, blue. Then say what comes next." },
@@ -18,7 +18,10 @@ export const SKILL_TEACH: Record<string, SkillTeach> = {
   "PK.letters": { title: "Finding letters", tip: "Look at the lines and curves. O is round. T has a line across the top." },
   "PK.listen": { title: "Listen and find", tip: "Listen to the word, then look at each picture." },
   "PK.rhyme": { title: "Rhyming words", tip: "Say both words out loud. Rhyming words sound the same at the end, like cat and hat." },
-  "PK.sounds": { title: "First sounds", tip: "Say the word slowly and listen to how your mouth starts: b-b-ball, b-b-bear." },
+  "PK.sounds": { title: "First sounds", tip: "Say both words slowly and feel how your mouth starts. Ball and bear start the same way." },
+  "PK.match": { title: "Finding the same", tip: "Look at the first picture, then find one that looks just like it. For a shadow, look at the shape around the edge." },
+  "PK.where": { title: "Where is it?", tip: "Try it with a toy and a box. Put the toy in, on, under, and next to the box, and say the word each time." },
+  "PK.feelings": { title: "Feelings", tip: "Look at the eyes and the mouth. Make the same face and say how it feels." },
   "PK.stories": { title: "Tiny stories", tip: "Listen to the story, then picture it in your head. What do you see?" },
   "K.count": { title: "Counting", tip: "Touch each thing once and say one number as you go: 1, 2, 3. The last number you say is how many there are." },
   "K.compare": { title: "Bigger & smaller", tip: "The number you count to later is bigger. 7 comes after 4 when you count, so 7 is bigger than 4." },
@@ -104,6 +107,10 @@ export const SKILL_TEACH: Record<string, SkillTeach> = {
   // ---- Science ----
   "PK.animals": { title: "Animals", tip: "Think about how the animal looks, sounds, and moves." },
   "PK.body": { title: "My body", tip: "You see with your eyes, hear with your ears, and smell with your nose." },
+  "PK.healthy": { title: "Healthy and safe", tip: "Talk about what keeps your body clean, strong, and safe." },
+  "PK.nature": { title: "Plants, day and night", tip: "Look outside together. What is growing? Is the sun or the moon up?" },
+  "PK.go": { title: "Things that go and helpers", tip: "Ask where it goes: on the road, on the water, or in the sky. Then ask who helps." },
+  "PK.touch": { title: "How things feel and sound", tip: "Find safe things at home that are soft, hard, cold, loud, or quiet." },
   "PK.weather": { title: "Weather", tip: "Look at the sky. Is it sunny, rainy, windy, or snowy?" },
   "K.senses": { title: "The five senses", tip: "We explore the world with five senses: see (eyes), hear (ears), smell (nose), taste (tongue), and touch (skin)." },
   "K.livingnonliving": { title: "Living & non-living", tip: "Living things grow and need food, water, and air. Non-living things — like rocks and toys — do not grow or eat." },

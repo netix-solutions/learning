@@ -16,8 +16,8 @@ export function BookLibrary({books,grade,progress,preview=false}:{books:BookCard
  const featured=recent||books.find(b=>b.grade===level&&b.world==='forest')!;
  const href=(book:BookCard)=>preview?`/book-preview?grade=${book.grade}&book=${book.id}`:`/reading/${book.id}`;
  const total=progress.reduce((sum,p)=>sum+p.active_ms,0);
- return <main className="app-screen kid-page reading-library">
-  <Link href={href(featured)} className="reading-featured">
+ return <main className="app-screen kid-page reading-library" data-grade={grade}>
+  <Link href={href(featured)} className="reading-featured" data-flood>
    <Image src={`/images/books/stories/${featured.id}.webp`} alt="" fill sizes="(max-width: 700px) 100vw, 1100px" loading="eager"/>
    <span className="reading-featured-copy"><span>{recent?'Keep reading':'A book to start with'}</span><strong>{featured.title}</strong></span>
    <span className="reading-primary">{recent?'Continue':'Open'}<Icon name="right" size={20}/></span>
@@ -32,7 +32,7 @@ export function BookLibrary({books,grade,progress,preview=false}:{books:BookCard
    </div>
   </div>
   <p className="sr-only" aria-live="polite">{available.length} books to explore.</p>
-  {available.length?<GridPager className="reading-shelf" label="Books" minWidth={148} minHeight={150} maxHeight={380} aspect={0.82} maxCols={6} gap={12} resetKey={`${level}:${world}:${query}`} items={available.map(book=>{const saved=byBook.get(book.id);return {key:book.id,node:<Link className="reading-book" href={href(book)}><div className="reading-cover"><Image src={`/images/books/stories/${book.id}.webp`} alt="" fill sizes="(max-width: 550px) 50vw, 340px"/>{saved?.completed_at?<span className="reading-finished"><Icon name="check" size={18}/>Read it!</span>:saved&&<span className="reading-finished">Page {saved.page+1}</span>}</div><h2>{book.title}</h2><p>{WORLD_NAMES[book.world]} · {book.pageCount} pages</p></Link>};})}/>
+  {available.length?<GridPager className="reading-shelf" label="Books" minWidth={148} minHeight={150} maxHeight={380} aspect={0.82} maxCols={6} gap={12} resetKey={`${level}:${world}:${query}`} items={available.map(book=>{const saved=byBook.get(book.id);return {key:book.id,node:<Link className="reading-book" href={href(book)} data-flood data-flood-color><div className="reading-cover" data-flood-art><Image src={`/images/books/stories/${book.id}.webp`} alt="" fill sizes="(max-width: 550px) 50vw, 340px"/>{saved?.completed_at?<span className="reading-finished"><Icon name="check" size={18}/>Read it!</span>:saved&&<span className="reading-finished">Page {saved.page+1}</span>}</div><h2>{book.title}</h2><p>{WORLD_NAMES[book.world]} · {book.pageCount} pages</p></Link>};})}/>
   :<div className="reading-empty"><h2>No stories match just yet.</h2><button onClick={()=>{setQuery('');setWorld('all');}}>Show all books at this level</button></div>}
  </main>;
 }

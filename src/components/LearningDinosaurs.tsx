@@ -34,7 +34,7 @@ export function LearningDinosaurs({ initial, preview = false, onChange }: { init
   const shown = collection.slice(shownPage * 6, shownPage * 6 + 6);
   return <RewardWorld theme="dinosaurs" label="My dinosaur habitat" title="Dinosaur discovery" subtitle={collection.length ? `${collection.length} ${collection.length === 1 ? 'dinosaur' : 'dinosaurs'} collected` : 'Your habitat is ready.'} balance={state.balance} message={message} view={view} onView={setView} tabs={[{ id: 'world', label: 'My habitat' }, { id: 'shop', label: 'Shop' }]}>
     {view === 'world' ? <div className="world-view">
-      <WorldScene ratio={1.75} role="region" aria-label="Your collection. Tap an item to move or sell it.">
+      <WorldScene ratio={1.75} backdrop="/images/dinosaurs/habitat.webp" role="region" aria-label="Your collection. Tap an item to move or sell it.">
         <Image src="/images/dinosaurs/habitat.webp" alt="" fill unoptimized loading="eager" sizes="(max-width: 768px) 100vw, 740px" className="object-cover" />
         <div className="reward-interactive-scene">{shown.map((d, i) => <div key={d.id} data-collected-dinosaur className="absolute" style={{ left: `${3 + (i % 3) * 31}%`, bottom: i < 3 ? '32%' : '5%', width: '30%', height: '40%' }}><Image src={`/images/dinosaurs/${d.dinosaurId}.webp`} alt="" fill sizes="(max-width: 768px) 32vw, 240px" className="pointer-events-none object-contain object-bottom" /><RewardItemControls state={state} kind="dinosaurs" purchase={d.id} preview={preview} busy={busy} onBusy={setBusy} onChange={next => { setMessage(''); setState(next); onChange(next); }} onMessage={setMessage} /></div>)}</div>
         {!collection.length && <p className="world-empty">Your first dinosaur costs 5 tokens</p>}

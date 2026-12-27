@@ -7,6 +7,7 @@ import { MarketingNav } from '@/components/marketing/MarketingNav';
 import { PracticeSample } from '@/components/marketing/PracticeSample';
 import { RewardWorlds } from '@/components/marketing/RewardWorlds';
 import { Icon } from '@/components/ui/Icon';
+import { SunBuddy } from '@/components/ui/SunBuddy';
 import { SubjectArt, Sun } from '@/components/ui/Art';
 import { TRIAL_DAYS, BASE_PRICE_CENTS, EXTRA_PRICE_CENTS, formatCents } from '@/lib/billing';
 
@@ -56,7 +57,7 @@ export default async function Home() {
             <p className="offer">{offer}</p>
           </div>
           <div className="hero-stage" id="try-practice">
-            <Sun className="hero-sun" />
+            <SunBuddy watch ticklish className="hero-sun" />
             <PracticeSample />
           </div>
         </div>
