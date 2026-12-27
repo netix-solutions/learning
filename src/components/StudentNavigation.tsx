@@ -1,4 +1,5 @@
 'use client';
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { AudioControls } from '@/components/AudioControls';
 import { usePathname } from 'next/navigation';
@@ -22,7 +23,8 @@ export function StudentNavigation() {
   return <header className="student-navigation">
     <div className="student-navigation-inner">
       <BrandLogo href="/home" />
-      <nav aria-label="Student navigation">
+      <nav aria-label="Student navigation" style={{ "--tab": TABS.findIndex(tab => tab.id === current) } as CSSProperties}>
+        <span className="tab-pill" aria-hidden="true" />
         {TABS.map(tab => <Link key={tab.id} href={tab.href} aria-current={current === tab.id ? 'page' : undefined}><Icon name={tab.icon} size={26} /><span>{tab.label}</span></Link>)}
       </nav>
       <div className="student-tools"><AudioControls label="Sound and account"><SwitchToParentButton /><SignOutButton /></AudioControls><div className="student-grown-up"><SwitchToParentButton /></div><SignOutButton /></div>
