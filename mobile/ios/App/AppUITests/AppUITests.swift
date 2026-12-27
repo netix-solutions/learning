@@ -6,6 +6,23 @@ final class AppUITests: XCTestCase {
     private let app = XCUIApplication()
     private let wait: TimeInterval = 45
 
+    /// A simulator that has just started can take longer to open its first web page than the
+    /// app is willing to wait, so the app is opened once before anything is judged.
+    override class func setUp() {
+        super.setUp()
+        let app = XCUIApplication()
+        let start = Date()
+        app.launch()
+        for words in ["Who's here?", "Practice anywhere"] {
+            let seen = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", words)).firstMatch
+            if seen.waitForExistence(timeout: 60) {
+                print("WARM-UP: “\(words)” after \(Int(Date().timeIntervalSince(start)))s")
+                break
+            }
+        }
+        app.terminate()
+    }
+
     override func setUp() {
         continueAfterFailure = false
     }
@@ -22,14 +39,19 @@ final class AppUITests: XCTestCase {
         app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", words)).firstMatch
     }
 
+    /// What is on the screen, for the log when a test fails.
+    private func onScreen() -> String {
+        app.webViews.staticTexts.allElementsBoundByIndex.prefix(25).map(\.label).joined(separator: " | ")
+    }
+
     private func tap(_ words: String) {
         let element = item(words)
-        XCTAssert(element.waitForExistence(timeout: wait), "Never saw “\(words)”")
+        XCTAssert(element.waitForExistence(timeout: wait), "Never saw “\(words)”. On screen: \(onScreen())")
         element.tap()
     }
 
     private func see(_ words: String) {
-        XCTAssert(item(words).waitForExistence(timeout: wait), "Never saw “\(words)”")
+        XCTAssert(item(words).waitForExistence(timeout: wait), "Never saw “\(words)”. On screen: \(onScreen())")
     }
 
     private func website(_ command: String) throws {
