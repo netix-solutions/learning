@@ -4,7 +4,8 @@ import { GradeWelcome } from "@/components/GradeWelcome";
 import { GridPager } from "@/components/app/GridPager";
 import { RecordedNarration } from "@/components/LessonNarration";
 import { Icon } from "@/components/ui/Icon";
-import { SubjectArt, Sun, Token } from "@/components/ui/Art";
+import { SubjectArt, Token } from "@/components/ui/Art";
+import { SunBuddy } from "@/components/ui/SunBuddy";
 import { experienceFor } from "@/lib/grade-experience";
 import { HOME_NARRATION } from "@/lib/home-narration";
 import type { Grade, Subject } from "@/lib/types";
@@ -19,9 +20,9 @@ function Voice({ name }: { name: string }) {
 
 function SubjectTile({ subject }: { subject: Subject }) {
   return (
-    <article className={`subject-card subject-${subject.id}`}>
-      <Link href={subject.id === "reading" ? "/reading" : `/practice/${subject.id}`}>
-        <SubjectArt subject={subject.id} className="subject-art" />
+    <article className={`subject-card subject-${subject.id}`} data-flood-color>
+      <Link href={subject.id === "reading" ? "/reading" : `/practice/${subject.id}`} data-flood>
+        <span className="subject-art" data-flood-art><SubjectArt subject={subject.id} className="h-full w-full" /></span>
         <span>
           <h3>{subject.name}</h3>
           <p>{HINTS[subject.id] ?? "Explore & practice"}</p>
@@ -49,13 +50,13 @@ export function HomeBoard({ name, avatar, grade, subjects, tokens }: { name: str
           </div>
         </section>
 
-        <div className="practice-hero">
-          <Link href="/practice/daily" className="practice-hero-link">
+        <div className="practice-hero" data-flood-color>
+          <Link href="/practice/daily" className="practice-hero-link" data-flood>
             <h2>Practice quizzes</h2>
             <p>{experience.quizHint} {experience.roundSize} questions, at your own pace.</p>
             <span className="practice-hero-cta">Let’s practice <Icon name="right" size={24} /></span>
           </Link>
-          <Sun className="practice-hero-art" sway />
+          <div className="practice-hero-art" data-flood-art><SunBuddy watch ticklish /></div>
           <div className="practice-hero-voice"><Voice name="practice" /></div>
         </div>
 
