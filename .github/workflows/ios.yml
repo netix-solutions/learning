@@ -77,4 +77,6 @@ jobs:
       - working-directory: mobile/ios/App
         run: |
           set -o pipefail
-          xcodebuild build -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO | tail -60
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/App.xcarchive" CODE_SIGNING_ALLOWED=NO | tail -60
+          # The TestFlight upload needs these filled in.
+          /usr/libexec/PlistBuddy -c "Print :ApplicationProperties:CFBundleIdentifier" "$RUNNER_TEMP/App.xcarchive/Info.plist"

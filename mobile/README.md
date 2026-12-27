@@ -35,9 +35,13 @@ Without a Mac, the "iPhone and iPad app" check on GitHub builds the app and runs
 
 ## Before the first submission
 
-1. An Apple Developer Program membership. An organization account (Netix Solutions, LLC) also needs a D-U-N-S number.
-2. The app record in App Store Connect with the bundle ID `app.sunsharp`. It can never change after the first upload.
-3. Signing, a TestFlight build, and a try on a real iPhone and iPad.
-4. The store page: words, pictures, age rating, privacy answers, and a demo parent and child login for Apple's reviewer.
+1. Register the bundle ID `app.sunsharp` in the Apple developer account, then create the app record in App Store Connect with it. It can never change after the first upload.
+2. In App Store Connect, under Users and Access, Integrations, make a team API key with the **Admin** role (a lower role can't use Apple's cloud signing).
+3. Add four Actions secrets to this GitHub repository. Never commit them; the repository is public.
+   - `APPLE_TEAM_ID`: the ten-character Team ID
+   - `APP_STORE_KEY_ID` and `APP_STORE_ISSUER_ID`: shown beside the key
+   - `APP_STORE_KEY`: the whole text of the downloaded `.p8` file
+4. Run "Send the app to TestFlight" from the Actions tab, on `main`. It uploads a build for testing and submits nothing for review. Then try it on a real iPhone and iPad.
+5. The store page: words, pictures, age rating, privacy answers, and a demo parent and child login for Apple's reviewer.
 
 Privacy answers must match `ios/App/App/PrivacyInfo.xcprivacy`: name, email, phone number, user ID and product interaction, all linked to the account, used only to run the app, never for tracking.
