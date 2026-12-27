@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { childEmail, childPassword } from "@/lib/auth";
 import { kidCodeUrl } from "@/lib/kid-code";
+import { isNativeRequest } from "@/lib/native-request";
 import { sendEmail } from "@/lib/email";
 import { welcomeEmail } from "@/lib/email-templates";
 
@@ -227,7 +228,7 @@ export async function signInChild(
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/");
+  redirect((await isNativeRequest()) ? "/welcome" : "/");
 }
 
 /**

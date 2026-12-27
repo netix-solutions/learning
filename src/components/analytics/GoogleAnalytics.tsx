@@ -2,21 +2,26 @@
 
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { isNativeApp } from "@/lib/native-app";
 import { GA_ID, isAnalyticsExcluded, gaPageview } from "@/lib/gtag";
 
 // Dedup across mounts/route-change effects so a given URL is only counted once.
 let lastUrl: string | null = null;
 
+const neverChanges = () => () => {};
+
 /**
  * Loads gtag.js and sends manual SPA page_views — but ONLY on adult surfaces.
  * On kid/admin routes this renders nothing (gtag.js never loads, no cookie, no
- * hits). See lib/gtag.ts for the privacy rationale.
+ * hits), and nowhere inside the iPhone and iPad app. See lib/gtag.ts for the privacy rationale.
  */
 export function GoogleAnalytics() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const excluded = !pathname || isAnalyticsExcluded(pathname);
+  // Assume the app until the browser says otherwise, so the page the server sends never carries the script.
+  const native = useSyncExternalStore(neverChanges, isNativeApp, () => true);
+  const excluded = native || !pathname || isAnalyticsExcluded(pathname);
 
   useEffect(() => {
     if (!GA_ID || excluded || !pathname) return;

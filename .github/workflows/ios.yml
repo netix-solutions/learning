@@ -1,0 +1,80 @@
+name: iPhone and iPad app
+
+on:
+  pull_request:
+    paths: ["mobile/**", "src/lib/native-app.ts", "src/components/native/**", "src/app/welcome/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test on ${{ matrix.device }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    env:
+      # A made-up family on a stand-in database. Nothing here reaches the real one.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54999
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test
+      SUPABASE_SERVICE_ROLE_KEY: test
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      SUNSHARP_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci
+      - run: npm ci
+        working-directory: mobile
+      - run: npx next build
+      - run: npm run sync
+        working-directory: mobile
+      - name: Start the website
+        run: |
+          node mobile/tests/stand-in-supabase.mjs > stand-in.log 2>&1 &
+          node mobile/tests/website-switch.mjs > website.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:3000/offline.html > /dev/null && exit 0; sleep 1; done
+          cat website.log; exit 1
+      - name: Run the app
+        working-directory: mobile/ios/App
+        run: |
+          # Test builds only: let the app open the local website, which has no https.
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" App/Info.plist
+          ID=$(xcrun simctl list devices available -j | jq -r --arg d "${{ matrix.device }}" '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith($d))][0].udid')
+          xcrun simctl list devices available | grep "$ID"
+          set -o pipefail
+          xcodebuild test -project App.xcodeproj -scheme App -destination "id=$ID" -resultBundlePath "$RUNNER_TEMP/result.xcresult" CODE_SIGNING_ALLOWED=NO | grep -vE "^    (cd|export|/Applications|builtin)" | tail -400
+      - name: Collect pictures
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path pictures || true
+          cat website.log stand-in.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.device }}
+          path: pictures
+          if-no-files-found: ignore
+
+  release-build:
+    name: Build for a real device
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci
+        working-directory: mobile
+      - run: npm run sync
+        working-directory: mobile
+      - working-directory: mobile/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild build -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO | tail -60

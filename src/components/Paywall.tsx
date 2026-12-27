@@ -7,6 +7,7 @@ import { SignOutButton } from "@/components/SignOutButton";
 import { Dialog } from "@/components/app/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { Sun } from "@/components/ui/Art";
+import { NoPlanInApp } from "@/components/native/NoPlanInApp";
 import { SupportCallout } from "@/components/SupportCallout";
 
 /**
@@ -22,14 +23,22 @@ import { SupportCallout } from "@/components/SupportCallout";
  * `show` is implicit. The parent variant self-suppresses on /parent/billing so
  * the page they need in order to subscribe always stays reachable.
  */
-export function Paywall({ role }: { role: "parent" | "student" }) {
+export function Paywall({ role, native = false }: { role: "parent" | "student"; native?: boolean }) {
   const pathname = usePathname();
-  if (role === "parent" && pathname?.startsWith("/parent/billing")) return null;
+  // The pages a parent still needs: checkout on the website, and closing the account everywhere.
+  if (role === "parent" && ["/parent/billing", "/parent/account"].some((path) => pathname?.startsWith(path))) return null;
 
   return (
     <Dialog titleId="paywall-title">
         <Sun className="p-dialog-art" />
-        {role === "parent" ? (
+        {role === "parent" && native ? (
+          <>
+            <h2 id="paywall-title">SunSharp is paused</h2>
+            <NoPlanInApp />
+            <Link href="/parent/account" className="p-button mb-4 w-full">Your account</Link>
+            <SignOutButton />
+          </>
+        ) : role === "parent" ? (
           <>
             <h2 id="paywall-title">Your free trial has ended</h2>
             <p>

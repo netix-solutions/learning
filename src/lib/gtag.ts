@@ -1,3 +1,5 @@
+import { isNativeApp } from "@/lib/native-app";
+
 // Google Analytics 4 (gtag) helpers.
 //
 // Privacy-by-design: SunSharp is a children's app, so analytics is scoped to
@@ -28,7 +30,8 @@ type GtagWindow = {
  * so calls queue and flush once it does (it only loads on adult routes).
  */
 function push(...args: unknown[]) {
-  if (typeof window === "undefined" || !GA_ID) return;
+  // Never inside the iPhone and iPad app: Apple does not allow it in apps for kids.
+  if (typeof window === "undefined" || !GA_ID || isNativeApp()) return;
   const w = window as unknown as GtagWindow;
   w.dataLayer = w.dataLayer || [];
   w.gtag =

@@ -11,6 +11,7 @@ import { ScreenMotion } from "@/components/app/ScreenMotion";
 import { StudentNavigation } from "@/components/StudentNavigation";
 import { ClickSound } from "@/components/ClickSound";
 import { BackgroundMusic } from "@/components/BackgroundMusic";
+import { NativeApp } from "@/components/native/NativeApp";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 
 // Lexend was drawn to make reading easier, so it carries everything, titles included.
@@ -82,6 +83,7 @@ export default function RootLayout({
         <AppFooter />
         <ClickSound />
         <BackgroundMusic />
+        <NativeApp />
         <ServiceWorkerRegister />
         <Suspense fallback={null}>
           <GoogleAnalytics />

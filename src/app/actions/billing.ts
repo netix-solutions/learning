@@ -4,9 +4,13 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isNativeRequest } from "@/lib/native-request";
 import { getStripe } from "@/lib/stripe";
 import { setSubscriptionCancel } from "@/lib/billing-info";
 import { TRIAL_DAYS, MAX_KIDS } from "@/lib/billing";
+
+/** Paying with Stripe or a code is for the website. Apple does not allow it inside the app. */
+const WEB_ONLY = { error: "Plans can't be changed in the app." };
 
 function appUrl() {
   return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -113,6 +117,7 @@ async function ensureCustomer(
 export async function startCheckout(
   seats?: number,
 ): Promise<{ error: string } | undefined> {
+  if (await isNativeRequest()) return WEB_ONLY;
   const auth = await requireParent();
   if ("error" in auth) return { error: auth.error };
 
@@ -157,6 +162,7 @@ export async function startCheckout(
 
 /** Open the Stripe Billing Portal so a parent can manage/cancel their plan. */
 export async function openBillingPortal(): Promise<{ error: string } | undefined> {
+  if (await isNativeRequest()) return WEB_ONLY;
   const auth = await requireParent();
   if ("error" in auth) return { error: auth.error };
 
@@ -219,6 +225,7 @@ export type RedeemResult =
  * checkout (the caller surfaces that distinction).
  */
 export async function redeemCoupon(code: string): Promise<RedeemResult> {
+  if (await isNativeRequest()) return WEB_ONLY;
   const auth = await requireParent();
   if ("error" in auth) return { error: auth.error };
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -136,6 +137,7 @@ export default async function BillingPage() {
                 Billing is managed securely by Stripe. Payment lives on your parent
                 account only.
               </p>
+              <p><Link href="/parent/account" className="p-link">Delete my account</Link></p>
               <LegalLinks />
             </section>
         </PagedFlow>

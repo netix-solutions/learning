@@ -1,0 +1,23 @@
+{
+  "name": "sunsharp-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The SunSharp app for iPhone and iPad",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "npm run build && cap sync ios",
+    "open": "npm run sync && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.2.1",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.1",
+    "@capacitor/local-notifications": "9.0.1",
+    "@capacitor/splash-screen": "9.0.3",
+    "@fontsource-variable/lexend": "6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}

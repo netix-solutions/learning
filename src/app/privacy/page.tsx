@@ -114,7 +114,20 @@ export default function PrivacyPolicy() {
           data (such as pages visited and account signups) with Google. We
           deliberately do <strong>not</strong> run analytics on children&rsquo;s
           pages — no information about a child&rsquo;s activity is collected by or
-          sent to Google.
+          sent to Google. Analytics never runs in the SunSharp app for iPhone and iPad.
+        </li>
+      </ul>
+
+      <h3>The iPhone and iPad app</h3>
+      <ul>
+        <li>
+          <strong>Camera.</strong> Used only to read a sign-in code from a
+          parent&rsquo;s screen. The picture is read on the device and is never saved
+          or sent.
+        </li>
+        <li>
+          <strong>Reminders and offline practice.</strong> The reminder time a parent
+          picks, and the stars earned while practicing offline, stay on the device.
         </li>
       </ul>
 
