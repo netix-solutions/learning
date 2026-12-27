@@ -3,6 +3,7 @@ import { AvatarChanger } from "@/components/AvatarChanger";
 import { GradeWelcome } from "@/components/GradeWelcome";
 import { GridPager } from "@/components/app/GridPager";
 import { RecordedNarration } from "@/components/LessonNarration";
+import { PreKHome } from "@/components/prek/PreKHome";
 import { Icon } from "@/components/ui/Icon";
 import { SubjectArt, Token } from "@/components/ui/Art";
 import { SunBuddy } from "@/components/ui/SunBuddy";
@@ -35,6 +36,7 @@ function SubjectTile({ subject }: { subject: Subject }) {
 
 /** The kid's home screen: one board that fills any display, with nothing below the fold. */
 export function HomeBoard({ name, avatar, grade, subjects, tokens }: { name: string; avatar?: string; grade: Grade | null; subjects: Subject[]; tokens?: number }) {
+  if (grade === "PK") return <PreKHome name={name} avatar={avatar} subjects={subjects} />;
   const experience = experienceFor(grade);
   const rank = (subject: Subject) => (CORE.includes(subject.id) ? CORE.indexOf(subject.id) : CORE.length);
   const ordered = [...subjects].sort((a, b) => rank(a) - rank(b));

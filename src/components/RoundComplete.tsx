@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { PreKRoundComplete } from "@/components/prek/PreKRoundComplete";
 import { CountUp } from "@/components/app/CountUp";
 import { FitBox } from "@/components/app/FitBox";
 import { Icon } from "@/components/ui/Icon";
@@ -13,7 +14,12 @@ import { playSound } from "@/lib/sound";
 import type { Grade } from "@/lib/types";
 
 /** The end of a round: what they did, counted up star by star, and where to go next. */
-export function RoundComplete({ grade, total, correct, preview, onAgain }: { grade: Grade; total: number; correct: number; preview: boolean; onAgain: () => void }) {
+type Props = { grade: Grade; total: number; correct: number; preview: boolean; onAgain: () => void };
+export function RoundComplete(props: Props) {
+  return props.grade === "PK" ? <PreKRoundComplete total={props.total} preview={props.preview} onAgain={props.onAgain} /> : <Results {...props} />;
+}
+
+function Results({ grade, total, correct, preview, onAgain }: Props) {
   // Each star rings as it lands (the delay matches .round-complete-stars), a little higher every time.
   useEffect(() => {
     if (prefersStill()) return;

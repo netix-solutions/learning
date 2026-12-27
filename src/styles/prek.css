@@ -1,0 +1,261 @@
+/*
+ * Pre-K: screens for children who can't read yet. Pictures carry the meaning, the
+ * voice carries the words, and every target is big enough for a small finger.
+ */
+.prek-emoji { display: inline-block; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-weight: 400; line-height: 1.12; }
+.prek-drawing { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ---- The question ---- */
+.prek-card { display: grid; gap: 26px; padding: 30px 34px 34px; }
+.prek-ask { display: flex; align-items: center; gap: 22px; margin: 0; }
+.prek-ask h1 { flex: 1; min-width: 0; font-size: 32px; font-weight: 700; line-height: 1.25; letter-spacing: -.025em; text-wrap: balance; }
+.prek-say { position: relative; flex: none; width: 116px; height: 116px; border-radius: 99px; background: var(--brand-pale); transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+.prek-say:active { transform: scale(.93); }
+.prek-say-sun { width: 100%; height: 100%; transform: scale(1.06); }
+.prek-say > .prek-say-badge { position: absolute; right: -8px; bottom: -4px; display: grid; place-items: center; width: 50px; height: 50px; border: 4px solid #fff; border-radius: 99px; background: var(--action); color: #fff; }
+.prek-say[data-talking=true] .prek-say-sun { animation: prek-talk .5s ease-in-out infinite alternate; }
+@keyframes prek-talk { from { transform: scale(1.03) rotate(-3deg); } to { transform: scale(1.12) rotate(3deg); } }
+
+.prek-show { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; padding: 18px; border-radius: 28px; background: var(--wash); font-size: 76px; }
+.prek-show[data-count="1"] { font-size: 112px; }
+.prek-show[data-count="5"] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; }
+.prek-show:is([data-count="6"], [data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"]) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; width: 100%; max-width: 620px; margin-inline: auto; font-size: 62px; }
+.prek-show > button { position: relative; display: grid; place-items: center; min-width: 92px; min-height: 92px; border-radius: 24px; transition: transform .16s cubic-bezier(.3, 1.6, .5, 1), background-color .16s ease; }
+.prek-show > button[data-on=true] { background: #ffefb5; transform: scale(1.06); }
+.prek-count { position: absolute; right: -6px; top: -8px; display: grid; place-items: center; min-width: 40px; height: 40px; border-radius: 99px; background: var(--action); color: #fff; font-size: 24px; font-weight: 700; }
+.prek-gap { display: grid; place-items: center; width: 84px; height: 84px; border: 5px dashed var(--action); border-radius: 24px; color: var(--action); font-size: 46px; font-weight: 700; }
+.prek-scene { display: grid; place-items: center; width: 150px; height: 150px; }
+.prek-show:is([data-count="4"], [data-count="5"]) > .prek-scene { width: 104px; height: 104px; }
+.prek-sign { display: grid; place-items: center; width: 88%; height: 88%; border-radius: 26px; background: #fff; font-size: 92px; font-weight: 700; line-height: 1; }
+
+/* ---- Answers ---- */
+.prek-screen .prek-choices { gap: 16px; margin: 0; }
+.prek-choices[data-layout=side] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.prek-choices[data-layout=side]:is([data-count="2"], [data-count="4"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.prek-choices[data-layout=rows] { grid-template-columns: 1fr; }
+.prek-screen .prek-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 212px; padding: 14px 8px; border-radius: 32px; font-size: 104px; text-align: center; }
+.prek-screen [data-layout=rows] .prek-tile { min-height: 116px; font-size: 62px; }
+.prek-tile .prek-pictures { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+.prek-tile .prek-pictures:is([data-count="2"], [data-count="3"]) { font-size: .6em; }
+[data-layout=rows] .prek-tile .prek-pictures { font-size: 1em; }
+.prek-tile > .prek-drawing { width: min(150px, 84%); height: 150px; }
+.prek-screen [data-layout=rows] .prek-tile > .prek-drawing { width: min(420px, 92%); height: 84px; }
+.prek-symbol { font-size: 108px; font-weight: 700; line-height: 1; }
+.prek-caption { font-size: 25px; font-weight: 700; line-height: 1.15; }
+.prek-sized { font-size: calc(1.12em * var(--scale)); }
+.prek-gone { position: relative; }
+.prek-gone > span { opacity: .3; }
+.prek-gone > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.prek-shadow { filter: brightness(0) opacity(.82); }
+.prek-tile[data-heard=true] { background: #ffefb5; transform: translateY(-6px) scale(1.03); }
+.prek-tile.is-right .prek-sign, .prek-tile.is-right .prek-symbol { color: inherit; }
+/* The green tick would hide a green shape, so a right answer is a green frame. */
+:is(.prek-screen, .prek-lesson, .prek-book-check) .prek-tile.is-right { background: #cdf4dc; color: var(--color-emerald-900); box-shadow: inset 0 0 0 7px var(--color-emerald-600); }
+:is(.prek-screen, .prek-lesson, .prek-book-check) .prek-tile.is-wrong { opacity: .5; }
+:is(.prek-screen, .prek-lesson, .prek-book-check) .prek-tile.is-quiet { opacity: .32; }
+.prek-check { position: absolute; right: 12px; top: 12px; padding: 4px; border-radius: 99px; background: var(--color-emerald-600); color: #fff; }
+:is(.prek-screen, .prek-lesson, .prek-book-check) .prek-choices > .answer-tile.prek-look:not(.answer-correct) { animation: prek-look .9s ease-in-out .3s infinite alternate; }
+@keyframes prek-look { to { transform: scale(1.05); } }
+
+.prek-notice { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 26px; background: #ffefb5; font-size: 18px; font-weight: 600; }
+.prek-notice > p { flex: 1; }
+.prek-notice > .btn-pop { width: 84px; min-height: 72px; padding: 0; border-radius: 26px; background: var(--action); color: #fff; }
+
+/* ---- After an answer ---- */
+.prek-screen .quiz-dock-inner { flex-direction: row; align-items: center; gap: 18px; }
+.prek-round { display: grid; place-items: center; flex: none; width: 76px; height: 76px; border-radius: 99px; background: #fff; }
+.prek-because { margin-top: 4px; font-size: 18px; line-height: 1.35; }
+.prek-next { flex: none; width: 124px; min-height: 92px; padding: 0; border-radius: 30px; background: var(--action); color: #fff; animation: prek-next 1s ease-in-out 1.4s infinite alternate; }
+@keyframes prek-next { to { transform: translateX(7px); } }
+
+/* ---- The end of a round ---- */
+.prek-complete .round-complete-stars > span { width: 66px; height: 66px; border-radius: 22px; }
+.prek-doors { display: grid; grid-template-columns: 1fr 1.3fr 1fr; align-items: end; gap: 16px; margin-top: 30px; }
+.prek-doors > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 142px; padding: 14px 16px; border-radius: 32px; background: #fff; color: var(--ink); font-size: 20px; font-weight: 700; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+.prek-doors > *:active { transform: scale(.95); }
+.prek-doors > .is-main { min-height: 176px; background: var(--action); color: #fff; font-size: 24px; }
+
+/* ---- Lessons and books ---- */
+.prek-guide.prek-guide { flex: none; width: 76px !important; height: 76px !important; border-radius: 99px; background: var(--action); color: #fff; }
+.prek-lesson { display: grid; gap: 24px; }
+.prek-lesson .prek-ask h3 { flex: 1; font-size: 26px; font-weight: 700; line-height: 1.3; letter-spacing: -.02em; }
+.prek-lesson-row { display: flex; align-items: stretch; justify-content: center; gap: 16px; font-size: 128px; }
+.prek-lesson-row > span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-width: 0; min-height: 220px; flex: 0 1 260px; padding: 18px 10px; border-radius: 32px; background: var(--wash); }
+.prek-lesson-row:is([data-count="3"], [data-count="4"]) { font-size: 92px; }
+.prek-lesson-row .prek-caption { font-size: 34px; }
+.prek-lesson .prek-choices, .prek-book-check .prek-choices { gap: 16px; margin: 0; }
+.prek-lesson .prek-tile, .prek-book-check .prek-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 200px; padding: 14px 8px; border-radius: 32px; font-size: 96px; text-align: center; }
+.prek-lessons .lesson-lab p:not([role]) { display: none; }
+.prek-lessons .lab-counter { min-height: 128px; border-radius: 26px; }
+.prek-lessons .lab-counter .text-4xl { font-size: 56px; line-height: 1.1; }
+.prek-lesson-sun { width: 220px; height: 220px; margin: 0 auto; }
+.prek-lesson-done { text-align: center; font-size: 40px; font-weight: 700; color: var(--color-emerald-700); }
+.prek-lesson-actions.prek-lesson-actions > .btn-pop { display: grid; place-items: center; flex: none; min-width: 124px; min-height: 84px; border-radius: 30px; }
+.prek-lesson-actions > .bg-slate-100 { margin-right: auto; }
+.prek-lessons .lesson-list strong + span { display: none; }
+.prek-lessons .lesson-panel-heading > div:first-child > button { display: none; }
+.prek-lessons .lesson-steps > li { height: 8px; padding: 0; }
+.prek-lessons .lesson-steps > li > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.prek-book-check { width: min(860px, 100%); margin: auto; border-radius: 36px; background: #fff; }
+.prek-book-check h1 { outline: none; }
+.prek-book-actions { display: flex; justify-content: center; }
+.prek-book-actions > .prek-next { min-height: 84px; border-radius: 30px; }
+.prek-back-to-page { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 0 28px; border-radius: 28px; background: #e9ecfa; font-size: 20px; font-weight: 700; }
+.book-reader-prek :is(.book-timer, .book-type-control, .book-library-link > span, .book-page-navigation > button > span, .book-paper-foot, .book-illustration > span) { display: none; }
+.book-reader-prek .book-page-navigation > button { min-width: 124px; min-height: 76px; border-radius: 28px; font-size: 0; }
+.book-reader-prek .book-page-navigation svg { width: 40px; height: 40px; }
+.book-reader-prek .book-prose { font-size: calc(var(--reading-text-size) * 1.35); font-weight: 700; }
+.book-reader-prek .book-page-title > button { width: 64px; height: 64px; border-radius: 99px; background: var(--action); color: #fff; }
+@media (orientation: portrait) { .book-reader-prek .book-spread { grid-template: minmax(0, 1.7fr) minmax(0, 1fr) / minmax(0, 1fr); } }
+.book-reader-prek .book-complete > p { display: none; }
+.reading-library[data-grade=PK] :is(.reading-filters > input, .reading-filters > a, .reading-filters > select:nth-of-type(2), .reading-book p, .reading-bar h1 > span) { display: none; }
+.reading-library[data-grade=PK] .reading-book h2 { padding-bottom: 12px; }
+
+/* ---- Home ---- */
+.prek-board { display: grid; flex: 1; gap: 16px; min-height: 0; grid-template: "hello" auto "play" minmax(0, 1.2fr) "tiles" minmax(0, 1fr) "more" auto / minmax(0, 1fr); }
+.prek-play { grid-area: play; position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: 40px; background: var(--brand); container-type: size; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+.prek-play:active { transform: scale(.97); }
+.prek-play-sun { grid-area: 1 / 1; width: min(92cqw, 104cqh); height: min(92cqw, 104cqh); translate: 0 -8cqh; }
+.prek-play > .prek-play-word { grid-area: 1 / 1; align-self: end; display: flex; align-items: center; gap: 12px; margin-bottom: min(20px, 5cqh); padding: min(14px, 4cqh) 34px min(14px, 4cqh) 26px; border-radius: 99px; background: var(--action); color: #fff; font-size: clamp(22px, 13cqh, 40px); font-weight: 700; line-height: 1.1; z-index: 1; }
+.prek-play-word > svg { width: 1em; height: 1em; }
+.prek-tiles { grid-area: tiles; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; min-height: 0; }
+.prek-door { position: relative; min-width: 0; min-height: 0; border-radius: 34px; background: var(--subject); container-type: size; }
+.prek-door > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(8px, 3cqh); height: 100%; border-radius: inherit; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+.prek-door > a:active { transform: scale(.95); }
+.prek-door-art { width: min(84cqw, 70cqh); height: min(84cqw, 70cqh); }
+.prek-door h2 { font-size: clamp(16px, min(16cqw, 15cqh), 32px); font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
+.prek-blocks { display: flex; align-items: center; justify-content: center; height: min(84cqw, 66cqh); font-size: min(27cqw, 32cqh); }
+.prek-blocks > b { display: grid; place-items: center; width: 1.12em; height: 1.2em; margin-inline: -.05em; border-radius: .26em; background: #fff; color: var(--action); font-weight: 700; line-height: 1; rotate: -8deg; }
+.prek-blocks > b:nth-child(2) { z-index: 1; background: var(--ink); color: #fff; rotate: 4deg; translate: 0 -.22em; }
+.prek-blocks > b:nth-child(3) { color: var(--coral-deep); rotate: 9deg; }
+.prek-home .prek-door-voice { position: absolute; right: 8px; top: 8px; background: #ffffffa6; color: var(--ink); }
+@container (max-width: 150px) or (max-height: 150px) { .prek-home .prek-door-voice { display: none; } }
+.prek-more { grid-area: more; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.prek-more > a { display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 0; min-height: 92px; padding: 8px 12px; border-radius: 30px; background: #fff; font-size: 21px; font-weight: 700; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+.prek-more > a:active { transform: scale(.95); }
+.prek-more-art { width: 72px; height: 72px; }
+.prek-more-icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 22px; background: var(--coral); }
+
+@media (min-width: 761px) and (min-aspect-ratio: 1/1) {
+  .prek-board { grid-template: "hello hello" auto "play tiles" minmax(0, 1fr) "play more" auto / minmax(0, 1fr) minmax(0, 1.15fr); }
+  .prek-more > a { flex-direction: column; gap: 4px; }
+}
+/* With height to spare the doors stack, so each is wide with a big picture. */
+@media (min-width: 761px) and (min-height: 521px) and (min-aspect-ratio: 1/1) {
+  .prek-tiles { grid-template: repeat(3, minmax(0, 1fr)) / minmax(0, 1fr); }
+  .prek-door > a { flex-direction: row; justify-content: flex-start; gap: 5cqw; padding-inline: 6cqw; }
+  .prek-door-art { width: min(34cqw, 86cqh); height: min(34cqw, 86cqh); }
+  .prek-blocks { width: min(34cqw, 86cqh); height: auto; font-size: min(11cqw, 30cqh); }
+  .prek-door h2 { font-size: clamp(20px, min(11cqw, 26cqh), 46px); }
+}
+@media (max-width: 767px) {
+  .prek-card { gap: 18px; padding: 18px 16px 20px; }
+  .prek-ask { gap: 18px; }
+  .prek-ask h1 { font-size: 23px; }
+  .prek-say { width: 84px; height: 84px; }
+  .prek-say > .prek-say-badge { width: 42px; height: 42px; }
+  .prek-show { gap: 6px 8px; padding: 12px 8px; font-size: 50px; }
+  .prek-show[data-count="1"] { font-size: 84px; }
+  .prek-show:is([data-count="6"], [data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"]) { font-size: 42px; }
+  .prek-show[data-count="5"] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; }
+  .prek-show > button { min-width: 54px; min-height: 64px; }
+  .prek-count { min-width: 32px; height: 32px; font-size: 19px; }
+  .prek-gap { width: 52px; height: 52px; font-size: 32px; }
+  .prek-sign { font-size: 72px; }
+  .prek-tile > .prek-sized { font-size: calc(.92em * var(--scale)); }
+  .prek-scene { width: 116px; height: 116px; }
+  .prek-show:is([data-count="3"], [data-count="4"], [data-count="5"]) > .prek-scene { width: 58px; height: 64px; }
+  .prek-screen .prek-choices { gap: 10px; }
+  .prek-screen .prek-tile { min-height: 158px; padding: 10px 4px; border-radius: 26px; font-size: 70px; }
+  .prek-screen [data-layout=rows] .prek-tile { min-height: 92px; font-size: 44px; }
+  .prek-tile > .prek-drawing { height: 100px; }
+  .prek-screen [data-layout=rows] .prek-tile > .prek-drawing { height: 64px; }
+  .prek-symbol { font-size: 78px; }
+  .prek-caption { font-size: 18px; letter-spacing: -.03em; }
+  .prek-tile:has(> .prek-caption) { padding-inline: 1px; }
+  .prek-check { right: 6px; top: 6px; }
+  .prek-round { width: 60px; height: 60px; }
+  .prek-because { font-size: 15px; }
+  .prek-next { width: 96px; min-height: 76px; }
+  .prek-guide.prek-guide { width: 58px !important; height: 58px !important; }
+  .prek-lesson { gap: 16px; }
+  .prek-lesson .prek-ask { gap: 14px; }
+  .prek-lesson .prek-ask h3 { font-size: 20px; }
+  .prek-lesson-row { gap: 10px; font-size: 84px; }
+  .prek-lesson-row > span { min-height: 150px; border-radius: 26px; }
+  .prek-lesson-row:is([data-count="3"], [data-count="4"]) { gap: 6px; font-size: 52px; }
+  .prek-lesson-row .prek-caption { font-size: 24px; }
+  .prek-lesson .prek-choices, .prek-book-check .prek-choices { gap: 8px; }
+  .prek-lesson .prek-tile, .prek-book-check .prek-tile { min-height: 144px; padding: 10px 2px; border-radius: 24px; font-size: 60px; }
+  .prek-lesson-sun { width: 150px; height: 150px; }
+  .prek-lesson-actions.prek-lesson-actions > .btn-pop { min-width: 104px; min-height: 68px; border-radius: 24px; }
+  .prek-doors { gap: 10px; }
+  .prek-doors > * { min-height: 116px; padding: 10px 6px; border-radius: 26px; font-size: 16px; }
+  .prek-doors > .is-main { min-height: 146px; font-size: 19px; }
+  .prek-complete .round-complete-stars > span { width: 58px; height: 58px; }
+  .prek-board { gap: 12px; }
+  .prek-tiles, .prek-more { gap: 10px; }
+  .prek-door { border-radius: 26px; }
+  .prek-more > a { flex-direction: column; gap: 4px; min-height: 86px; padding: 8px 4px; border-radius: 24px; font-size: 15px; }
+  .prek-more-art { width: 48px; height: 48px; }
+  .prek-more > a > img { width: 42px; height: 42px; }
+  .prek-more-icon { width: 42px; height: 42px; border-radius: 15px; }
+}
+/* A phone held sideways. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .prek-screen .quiz-card.prek-card, .prek-card.prek-book-check { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 14px 20px; padding: 16px 18px; }
+  .prek-card > .prek-choices { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  .prek-card > .prek-ask:has(+ .prek-choices) { align-self: center; }
+  .prek-ask h1 { font-size: 21px; }
+  .prek-ask { gap: 14px; }
+  .prek-say { width: 72px; height: 72px; }
+  .prek-say > .prek-say-badge { width: 36px; height: 36px; border-width: 3px; }
+  .prek-screen .prek-tile { min-height: 140px; padding: 8px 4px; font-size: 66px; }
+  .prek-tile > .prek-sized { font-size: calc(1em * var(--scale)); }
+  .prek-tile > .prek-drawing { height: 96px; }
+  .prek-symbol { font-size: 76px; }
+  .prek-caption { font-size: 18px; }
+  .prek-show { gap: 4px 8px; padding: 10px; font-size: 48px; }
+  .prek-show[data-count="1"] { font-size: 84px; }
+  .prek-show:is([data-count="6"], [data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"]) { font-size: 38px; }
+  .prek-show[data-count="5"] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; justify-items: center; font-size: 42px; }
+  .prek-show[data-count="5"] > .prek-gap { width: 42px; height: 42px; }
+  .prek-show[data-count="5"] > .prek-scene { width: 48px; }
+  .prek-show > button { min-width: 48px; min-height: 52px; }
+  .prek-scene { width: 104px; height: 104px; }
+  .prek-show:is([data-count="3"], [data-count="4"], [data-count="5"]) > .prek-scene { width: 58px; height: 58px; }
+  .prek-sign { font-size: 64px; }
+  .prek-gap { width: 48px; height: 48px; font-size: 28px; }
+  .prek-screen [data-layout=rows] .prek-tile { min-height: 74px; font-size: 36px; }
+  .prek-lesson-row { font-size: 72px; }
+  .prek-lesson-row > span { min-height: 120px; padding: 8px; }
+  .prek-lesson .prek-tile, .prek-book-check .prek-tile { min-height: 120px; font-size: 56px; }
+  .prek-book-check { width: 100%; }
+  .prek-book-actions { justify-content: flex-start; }
+  .prek-back-to-page { min-height: 52px; padding: 0 18px; font-size: 17px; }
+  .prek-lesson-actions.prek-lesson-actions > .btn-pop { min-height: 50px; }
+  .book-reader-prek .book-page-navigation > button { min-height: 46px; }
+  .prek-round { width: 54px; height: 54px; }
+  .prek-next { width: 96px; min-height: 56px; }
+  .prek-board { gap: 10px; }
+  .prek-board > .home-greeting { display: none; }
+  .prek-more > a { min-height: 58px; font-size: 15px; }
+  .prek-more-art, .prek-more-icon { width: 42px; height: 42px; }
+  .prek-more > a > img { width: 38px; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prek-say[data-talking=true] .prek-say-sun, :is(.prek-screen, .prek-lesson, .prek-book-check) .prek-choices > .answer-tile.prek-look:not(.answer-correct), .prek-next { animation: none; }
+  .prek-say, .prek-show > button, .prek-door > a, .prek-play, .prek-more > a, .prek-doors > * { transition: none; }
+}
+
+/* The doors land one after another, like the other grades' home. The movement is in play.css. */
+@media (prefers-reduced-motion: no-preference) {
+  .prek-play, .prek-door, .prek-more > a { --n: 0; animation: land .62s var(--glide) backwards; animation-delay: calc(.06s + var(--n) * .06s); }
+  .prek-door { --n: 2; }
+  .prek-door:nth-child(2) { --n: 3; }
+  .prek-door:nth-child(3) { --n: 4; }
+  .prek-more > a { --n: 5; }
+  .prek-more > a:nth-child(2) { --n: 6; }
+  .prek-more > a:nth-child(3) { --n: 7; }
+  .prek-door-art { animation: idle-bob 3.6s ease-in-out infinite; }
+}

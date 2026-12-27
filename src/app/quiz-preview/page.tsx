@@ -3,6 +3,7 @@ import { PracticeClient, type PracticePreview } from '@/app/practice/[subject]/P
 import type { Grade, PracticeQuestion, SubmittedAnswer } from '@/lib/types';
 import {mathProgressionQuestions} from '../../../scripts/math-progression-content.mjs';
 import {questionUpgradeRows} from '../../../scripts/generate-question-upgrade.mjs';
+import {prekRows} from '../../../scripts/generate-prek-upgrade.mjs';
 import {QUESTION_VISUAL_SAMPLES} from '../../../scripts/question-visual-samples.mjs';
 import {numberLineQuestions} from '../../../scripts/number-line-content.mjs';
 import {READING_STORIES} from '@/lib/content/reading-stories';
@@ -32,6 +33,12 @@ export default async function Page({searchParams}: {searchParams: Promise<{grade
   } else if(scenario==='visuals'){
     // One question for each kind of picture. show=<number> starts further down the list.
     for(const [i,q] of QUESTION_VISUAL_SAMPLES.slice(Number(show)||0).entries())add({...q,id:`visual-${i}`,kind:'mcq',standard:null,xp:0} as PracticeQuestion,q.answer_index,'');
+  } else if(scenario==='prek'){
+    // Pre-K questions. show=<number> starts further down the list, show=<skill> picks one skill.
+    if(grade!=='PK')notFound();
+    const rows=prekRows();
+    const picked=/^\d+$/.test(show)?rows.slice(Number(show)):rows.filter(q=>q.skill===show);
+    for(const [i,q] of (picked.length?picked:rows).slice(0,6).entries())add({...q,id:`prek-${i}`,standard:null} as unknown as PracticeQuestion,q.answer_index,q.explanation);
   } else if(scenario==='upgrade'){
     // The longest prompts of the December 2026 upgrade, one kind or subject at a time.
     const bank=questionUpgradeRows().filter(q=>q.grade===grade&&(show==='tap'?q.kind!=='mcq':q.kind==='mcq'&&q.subject_id===show)).sort((a,b)=>b.prompt.length+(b.choices??[]).join('').length-a.prompt.length-(a.choices??[]).join('').length);

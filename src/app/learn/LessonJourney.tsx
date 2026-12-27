@@ -6,7 +6,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { Lesson } from "@/lib/lessons";
 import { suggestedLessonIndex } from "@/lib/lesson-sequence";
-import { LessonNarration } from "@/components/LessonNarration";
+import { LessonNarration, playNarration } from "@/components/LessonNarration";
+import { PreKLessonAsk, PreKLessonEnd, PreKLessonStep } from "@/components/prek/PreKLesson";
+import { narrationFor, narrationId, type NarrationSlot } from "@/lib/lesson-narration";
 import { FitBox } from "@/components/app/FitBox";
 import { ActivityTracker } from "@/components/ActivityTracker";
 import { MathLab } from "@/components/lessons/MathLab";
@@ -118,11 +120,12 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
     setLoadNonce(n => n + 1); setLabReady(false); setSupportUsed(false);
     setStep(0); setStage("teach"); setChoice(null); setChecked(false);
   }
-  async function submit() {
-    if (choice === null) return;
+  async function submit(picked = choice) {
+    if (picked === null) return;
     stop();
+    setChoice(picked);
     justAnswered.current = true;
-    if (await persist("answer", stage, step, choice)) setChecked(true);
+    if (await persist("answer", stage, step, picked)) setChecked(true);
     else justAnswered.current = false;
   }
   async function finish() {
@@ -149,6 +152,19 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
     const box = document.querySelector(".lesson-page .bg-emerald-100[role=status]")?.getBoundingClientRect();
     burst({ x: box ? box.left + box.width / 2 : innerWidth / 2, y: box ? box.top + box.height / 2 : innerHeight / 2, count: 34 });
   }, [checked, isCorrect, stage]);
+  // Pre-K children can't read the page, so each step says itself as it opens.
+  const preK = lesson?.grade === "PK";
+  const waiting = trackActivity && run?.lesson_id !== lesson?.id;
+  const finished = trackActivity ? !!run?.completed_at : !!lesson && completed.includes(lesson.id);
+  useEffect(() => {
+    if (!preK || waiting || !lesson || (stage === "reflect" && finished)) return;
+    const timer = setTimeout(() => {
+      if (stage === "explore") { const lab = mathLabFor(lesson.id); if (lab) playNarration(`${lesson.id}:explore`, lab.instruction); return; }
+      const slot: NarrationSlot = stage === "teach" ? `step-${step}` as NarrationSlot : stage === "reflect" ? "reflect" : checked ? `${stage}-feedback` : stage;
+      playNarration(narrationId(lesson, slot), narrationFor(lesson, slot));
+    }, checked ? 700 : 350);
+    return () => clearTimeout(timer);
+  }, [preK, waiting, finished, lesson, stage, step, checked]);
   if (!lesson) return <main className="app-screen kid-page items-center justify-center gap-4 text-center"><h1 className="headline text-3xl">No lessons available yet.</h1><Link href="/home" className="btn-pop bg-sky-700 px-6 text-white">Back home</Link></main>;
   const loading = trackActivity && run?.lesson_id !== lesson.id;
   const currentDone = trackActivity ? !!run?.completed_at : completed.includes(lesson.id);
@@ -169,7 +185,7 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
       {trackActivity && !loading && !currentDone && <ActivityTracker />}
       <main data-grade={lesson.grade} className="app-screen grade-home lesson-page kid-page">
         <h1 className="sr-only">Lessons</h1>
-        <div className="lesson-layout" data-started={!intro && !loading}>
+        <div className={`lesson-layout ${preK ? "prek-lessons" : ""}`} data-started={!intro && !loading}>
           <nav aria-label="Choose a lesson" className="lesson-list">
             {lessons.map((item, i) => (
               <button key={item.id} ref={i === lessonIndex ? currentTab : undefined} data-subject={item.subject} disabled={busy} onClick={() => selectLesson(i)} aria-current={i === lessonIndex ? "step" : undefined}>
@@ -197,7 +213,7 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
               <FitBox min={0.5} max={1.3} className="lesson-stage">
                 <div key={`${lesson.id}-${stage}`} className="lesson-stage-in">
                   {saveError && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 font-semibold text-amber-950">{saveError}</p>}
-                  {intro && <div className="lesson-goal">
+                  {intro && !preK && <div className="lesson-goal">
                     <p>{lesson.goal}</p>
                     {lesson.preparation && <p className="lesson-goal-note">{lesson.preparation}</p>}
                     {prerequisites.length > 0 && <div className="lesson-goal-note">
@@ -205,7 +221,8 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
                       {prerequisites.map(item => <button key={item.id} type="button" onClick={() => selectLesson(lessons.indexOf(item))} className="ml-2 inline-flex min-h-11 items-center gap-2 rounded-2xl bg-slate-100 px-4 font-semibold">{item.title}{completed.includes(item.id) && <Icon name="check" size={20} />}</button>)}
                     </div>}
                   </div>}
-                  {stage === "teach" && <>
+                  {stage === "teach" && preK && <PreKLessonStep lesson={lesson} step={step} />}
+                  {stage === "teach" && !preK && <>
                     <div className="lesson-example" aria-label="Worked example">
                       {lesson.model.slice(0, step + 1).map((line, i) => <div key={`${lesson.id}-${i}`} className={`lesson-reveal ${lesson.subject === "reading" ? "font-medium" : "font-bold"}`}>{line}</div>)}
                     </div>
@@ -218,7 +235,8 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
                     <MathLab key={lesson.id} lessonId={lesson.id} onComplete={() => { setLabReady(true); void persist("checkpoint", "explore", step, undefined, true); }} />
                     <p role="status" className="mt-3 text-center text-base text-slate-600 empty:hidden">{labReady && "You made the idea work. Now try a question."}</p>
                   </>}
-                  {(stage === "guided" || stage === "transfer") && <>
+                  {(stage === "guided" || stage === "transfer") && preK && <PreKLessonAsk lesson={lesson} stage={stage} checked={checked} choice={choice} answer={question.answer} explanation={savedCheck?.explanation ?? question.explanation} busy={busy} onPick={i => void submit(i)} onNext={() => void go(stage === "guided" ? "transfer" : "reflect")} />}
+                  {(stage === "guided" || stage === "transfer") && !preK && <>
                     <p className="mb-2 text-sm font-bold text-sky-700">{stage === "guided" ? "Use what we just learned. Help is welcome." : "A different question. Try it yourself first."}</p>
                     <div className="flex items-start gap-3">
                       <h3 className="flex-1 text-xl font-bold leading-relaxed">{question.prompt}</h3>
@@ -238,7 +256,8 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
                       <LessonNarration lesson={lesson} slot={`${stage}-feedback`} />
                     </div>}
                   </>}
-                  {stage === "reflect" && <>
+                  {stage === "reflect" && preK && <PreKLessonEnd lesson={lesson} done={currentDone} />}
+                  {stage === "reflect" && !preK && <>
                     <div className="flex items-start gap-4 rounded-3xl bg-amber-100 p-6">
                       <div className="flex-1">
                         <h3 className="text-2xl font-bold">Make the idea your own</h3>
@@ -252,7 +271,20 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
                   </>}
                 </div>
               </FitBox>
-              <div className="lesson-actions">
+              {preK ? <div className="lesson-actions prek-lesson-actions">
+                {(step > 0 || stage !== "teach") && <button type="button" aria-label="Go back" className={quiet} onClick={() => {
+                  if (stage === "teach") void go("teach", step - 1);
+                  else if (stage === "guided" || stage === "transfer") seeAgain();
+                  else void go("teach", 0);
+                }}><Icon name="left" size={36} /></button>}
+                {stage === "teach" && <button type="button" aria-label="Next" className={main} onClick={() => void go(step < 2 ? "teach" : hasLab ? "explore" : "guided", step < 2 ? step + 1 : step)}><Icon name="right" size={44} /></button>}
+                {stage === "explore" && <button type="button" aria-label="Next" disabled={!labReady} className={main} onClick={() => void go("guided")}><Icon name="right" size={44} /></button>}
+                {(stage === "guided" || stage === "transfer") && checked && <button type="button" aria-label="Next" className={main} onClick={() => void go(stage === "guided" ? "transfer" : "reflect")}><Icon name="right" size={44} /></button>}
+                {stage === "reflect" && !currentDone && <button type="button" aria-label="All done" className={`${main} !bg-emerald-600`} onClick={() => void finish()}><Icon name="check" size={44} /></button>}
+                {stage === "reflect" && currentDone && (!allComplete && suggestedNext !== lessonIndex
+                  ? <button type="button" aria-label="Next lesson" className={main} onClick={() => selectLesson(suggestedNext)}><Icon name="right" size={44} /></button>
+                  : <Link href="/home" aria-label="Home" className={main} onClick={stop}><Icon name="home" size={40} /></Link>)}
+              </div> : <div className="lesson-actions">
                 {stage === "teach" && <>
                   {step > 0 && <button onClick={() => go("teach", step - 1)} className={quiet}><Icon name="left" size={20} /> Previous</button>}
                   <button onClick={() => go(step < 2 ? "teach" : hasLab ? "explore" : "guided", step < 2 ? step + 1 : step)} className={main}>{step < 2 ? "Next step" : hasLab ? "Explore it" : "Let’s try together"}</button>
@@ -260,7 +292,7 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
                 {stage === "explore" && <button disabled={!labReady} onClick={() => go("guided")} className={main}>Let’s try together</button>}
                 {(stage === "guided" || stage === "transfer") && <>
                   <button onClick={seeAgain} className={quiet}>See it again</button>
-                  {!checked ? <button disabled={choice === null} onClick={submit} className={main}>Check my thinking</button>
+                  {!checked ? <button disabled={choice === null} onClick={() => void submit()} className={main}>Check my thinking</button>
                     : <button onClick={() => go(stage === "guided" ? "transfer" : "reflect")} className={main}>{stage === "guided" ? "Try a new question" : "Explain the idea"}</button>}
                 </>}
                 {stage === "reflect" && <>
@@ -270,7 +302,7 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
                     : <Link href="/rewards" onClick={stop} className={main}>My rewards</Link>}
                 </>}
                 {busy && <p role="status" className="sr-only">Saving your step…</p>}
-              </div>
+              </div>}
             </fieldset>
           </section>}
         </div>

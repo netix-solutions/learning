@@ -91,6 +91,18 @@ await waitStatus('playing');
 assert.equal(player.speechState().status,'playing');
 assert.equal(systemVoiceCalls,0);
 player.stop();
+
+// Several clips in a row, as a Pre-K question and its spoken answers use.
+fetchImpl=async()=>new Response(new Blob(['mock mp3'],{type:'audio/mpeg'}),{headers:{'content-type':'audio/mpeg'}});
+const heard=[];
+player.speakInTurn('turn',['Which one rhymes?','Hat.','Dog.'],part=>heard.push(part));
+await waitStatus('playing');
+audios.at(-1).onended(); await settle(); audios.at(-1).onended(); await settle();
+assert.equal(heard.join(),'0,1,2','Each clip is announced as it starts');
+assert.equal(player.speechState().status,'playing');
+audios.at(-1).onended();
+assert.equal(player.speechState().status,'idle');
+assert.equal(audios.length,1,'One audio element is reused, so an iPad keeps it unlocked');
 assert.equal(forSpeech('3 × 4 = 12'), '3 times 4 equals 12');
 assert.equal(forSpeech('7 ___ 17'), '7 blank 17');
 assert.equal(forSpeech('1/2 ≠ 1/3'), '1 over 2 is not equal to 1 over 3');
