@@ -90,6 +90,11 @@ jobs:
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path pictures/tests || true
           cat website.log || true
           cat machine.log || true
+          # Anything that crashed, and where.
+          for report in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -12); do
+            echo "crash: $(basename "$report")"
+            case "$report" in *WebKit*|*/App-*) head -c 200000 "$report" | grep -m 14 -E '"(symbol|type|indicator|procPath)"' ;; esac
+          done || true
           tail -150 stand-in.log || true
       - uses: actions/upload-artifact@v4
         if: always()

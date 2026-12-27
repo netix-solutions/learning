@@ -20,6 +20,7 @@ function newQuestion() {
 export function NativeApp() {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [question, setQuestion] = useState({ a: 13, b: 6 });
   const [answer, setAnswer] = useState("");
@@ -48,6 +49,8 @@ export function NativeApp() {
       setWrong(false);
       ask();
       dialog.current?.showModal();
+      // Not the answer box: on an iPhone that opens the keyboard over the buttons.
+      title.current?.focus();
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
@@ -68,9 +71,9 @@ export function NativeApp() {
   }
 
   return (
-    <dialog ref={dialog} aria-labelledby="gate-title" className="app-dialog">
+    <dialog ref={dialog} aria-labelledby="gate-title" className="app-dialog gate-dialog">
       <div className="app-dialog-card text-center">
-        <h2 id="gate-title" className="headline text-3xl">Grown-ups only</h2>
+        <h2 id="gate-title" ref={title} tabIndex={-1} className="headline text-3xl outline-none">Grown-ups only</h2>
         <p className="mt-2 text-base">Answer this to keep going.</p>
         <form onSubmit={submit} className="mt-4 space-y-3">
           <label htmlFor="gate-answer" className="block text-2xl font-bold">{question.a} × {question.b} = ?</label>

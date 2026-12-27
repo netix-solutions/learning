@@ -1,3 +1,4 @@
+import Vision
 import XCTest
 
 /// Runs the real app against a local copy of the website (see .github/workflows/ios.yml).
@@ -46,12 +47,21 @@ final class AppUITests: XCTestCase {
 
     private func tap(_ words: String) {
         let element = item(words)
-        XCTAssert(element.waitForExistence(timeout: wait), "Never saw “\(words)”. On screen: \(onScreen())")
+        XCTAssert(element.waitForExistence(timeout: wait), "Never saw “\(words)”. On screen: \(onScreen()). In the picture: \(inPicture())")
         element.tap()
     }
 
     private func see(_ words: String) {
-        XCTAssert(item(words).waitForExistence(timeout: wait), "Never saw “\(words)”. On screen: \(onScreen())")
+        XCTAssert(item(words).waitForExistence(timeout: wait), "Never saw “\(words)”. On screen: \(onScreen()). In the picture: \(inPicture())")
+    }
+
+    /// The words that can be read in a screenshot. If these are there and `onScreen()`
+    /// has none, the page is fine and only the test can't see into it.
+    private func inPicture() -> String {
+        guard let picture = XCUIScreen.main.screenshot().image.cgImage else { return "no picture" }
+        let request = VNRecognizeTextRequest()
+        do { try VNImageRequestHandler(cgImage: picture).perform([request]) } catch { return "unreadable: \(error)" }
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " | ")
     }
 
     private func website(_ command: String) throws {
@@ -115,7 +125,10 @@ final class AppUITests: XCTestCase {
         tap("Turn on")
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
         XCTAssert(allow.waitForExistence(timeout: wait), "iOS never asked about notifications")
+        // While the question is still sliding in, a tap goes to the page behind it.
+        sleep(3)
         allow.tap()
+        XCTAssert(allow.waitForNonExistence(timeout: wait), "The notification question stayed open")
         see("We'll remind you every day")
         shot("8-reminder")
 
