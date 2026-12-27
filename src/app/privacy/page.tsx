@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicy() {
   return (
-    <LegalPage title="Privacy Policy" effectiveDate="June 14, 2026">
+    <LegalPage title="Privacy Policy" effectiveDate="December 27, 2026">
       <p>
         This Privacy Policy explains how <strong>Netix Solutions, LLC</strong> (
         &ldquo;Netix,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;),
@@ -68,7 +68,8 @@ export default function PrivacyPolicy() {
       <h2>2. Information We Collect</h2>
       <h3>Information parents provide</h3>
       <ul>
-        <li>Parent email address and an encrypted password (used for account access).</li>
+        <li>Parent name, email address and an encrypted password (used for account access).</li>
+        <li>A parent&rsquo;s cell number, if they choose to give one (used to help with the account).</li>
         <li>
           Information used to set up a child profile: a username, a 4-digit PIN, a
           display name or first name, and grade level.

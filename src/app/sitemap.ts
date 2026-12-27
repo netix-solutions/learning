@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/`, priority: 1, changeFrequency: "weekly" },
     { url: `${BASE}/pricing`, priority: 0.9, changeFrequency: "weekly" },
     { url: `${BASE}/about`, priority: 0.8, changeFrequency: "monthly" },
+    { url: `${BASE}/support`, priority: 0.5, changeFrequency: "monthly" },
     { url: `${BASE}/signup`, priority: 0.8, changeFrequency: "monthly" },
     { url: `${BASE}/login`, priority: 0.3, changeFrequency: "yearly" },
     { url: `${BASE}/kids`, priority: 0.3, changeFrequency: "yearly" },

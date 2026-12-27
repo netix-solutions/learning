@@ -4,7 +4,6 @@ import {
   SUPPORT_PHONE,
   SUPPORT_PHONE_TEL,
   SUPPORT_EMAIL,
-  SUPPORT_URL,
 } from "@/lib/contact";
 
 /** App-wide footer for public and parent pages. */
@@ -24,7 +23,7 @@ export function SiteFooter() {
             <h2>Support, 24/7</h2>
             <a href={`tel:${SUPPORT_PHONE_TEL}`} className="footer-phone">{SUPPORT_PHONE}</a>
             <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-            <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">Help center</a>
+            <Link href="/support">Help center</Link>
           </div>
           <div>
             <h2>Explore</h2>

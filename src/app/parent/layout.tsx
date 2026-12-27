@@ -28,7 +28,8 @@ export default async function ParentLayout({
     const ent = await getParentEntitlement(user.id);
     locked = ent.reason === "locked";
     const phone = (user.user_metadata as { phone?: string } | null)?.phone;
-    needsPhone = !phone?.trim();
+    // An empty number means they were asked and chose not to give one.
+    needsPhone = phone === undefined;
   }
 
   return (

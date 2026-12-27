@@ -42,9 +42,9 @@ export async function signUpParent(
 
   if (!name) return { error: "Please enter your name." };
   if (!email) return { error: "Please enter your email." };
-  // Collected so support can find a family by the number they call in from.
-  if (phone.replace(/\D/g, "").length < 10)
-    return { error: "Please enter a valid cell phone number." };
+  // Optional. Support uses it to find a family by the number they call from.
+  if (phone && phone.replace(/\D/g, "").length < 10)
+    return { error: "Please check that phone number, or leave it empty." };
   if (password.length < 8)
     return { error: "Password must be at least 8 characters." };
 
@@ -67,14 +67,16 @@ export async function signUpParent(
 /**
  * Save (or update) the signed-in parent's cell phone into their auth metadata.
  * Used by the sign-in prompt for parents who created accounts before we asked
- * for a number. updateUser merges into user_metadata, preserving role/name.
+ * for a number. "Not now" saves an empty number, so they are asked only once.
+ * updateUser merges into user_metadata, preserving role/name.
  */
 export async function saveParentPhone(
   _prev: PhoneState,
   formData: FormData,
 ): Promise<PhoneState> {
-  const phone = String(formData.get("phone") ?? "").trim();
-  if (phone.replace(/\D/g, "").length < 10)
+  const declined = formData.has("declined");
+  const phone = declined ? "" : String(formData.get("phone") ?? "").trim();
+  if (!declined && phone.replace(/\D/g, "").length < 10)
     return { error: "Please enter a valid cell phone number.", saved: false };
 
   const supabase = await createClient();
