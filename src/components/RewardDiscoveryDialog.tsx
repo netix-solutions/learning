@@ -10,6 +10,7 @@ const THEMES = {
   train: { color: '#5cd3ff', action: 'All aboard!' },
   dinosaurs: { color: '#66e3a4', action: 'A new adventure!' },
   bakery: { color: '#ff9cc2', action: 'Fresh for your shelf!' },
+  characters: { color: '#b9a5ff', action: 'This is your picture now!' },
 };
 export function RewardDiscoveryDialog({ discovery, onClose, onVisit }: { discovery: RewardDiscovery; onClose: () => void; onVisit: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -24,7 +25,7 @@ export function RewardDiscoveryDialog({ discovery, onClose, onVisit }: { discove
   return <dialog ref={dialog} onCancel={onClose} aria-labelledby="reward-discovery-title" aria-describedby="reward-discovery-description" className="app-dialog reward-discovery-dialog"><FitBox hug min={0.5} className="dialog-fit" innerClassName="reward-discovery-inner">
     <div className="reward-discovery-stage relative isolate overflow-hidden" style={{ backgroundColor: theme.color }}>
       <p className="headline relative px-4 pt-7 text-center text-4xl">{discovery.firstOfKind ? 'New discovery!' : 'Another favorite!'}</p>
-      <div className="reward-discovery-art relative mx-auto h-40 w-[85%] sm:h-48"><Image src={discovery.image} alt="" fill priority sizes="380px" className="object-contain" /></div>
+      <div className="reward-discovery-art relative mx-auto h-40 w-[85%] sm:h-48"><Image src={discovery.image} alt="" fill priority unoptimized={discovery.theme === 'characters'} sizes="380px" className="object-contain" /></div>
       <p className="relative pb-5 text-center text-lg font-semibold">{theme.action}</p>
     </div>
     <div className="p-5 text-center sm:p-6">

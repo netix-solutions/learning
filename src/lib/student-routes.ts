@@ -1,7 +1,7 @@
 /** Shared route rules keep the child shell consistent across real and QA screens. */
 const CHILD_ROUTES = [
   '/reading', '/book-preview', '/home', '/home-preview', '/learn', '/learn-preview', '/practice', '/quiz-preview',
-  '/rewards', '/garden', '/train', '/train-preview', '/dinosaurs', '/bakery',
+  '/rewards', '/garden', '/train', '/train-preview', '/dinosaurs', '/bakery', '/characters',
   '/interaction-preview', '/math-preview', '/math-layout-preview', '/reading-preview', '/science-preview',
 ];
 export function isStudentRoute(path: string | null) {
@@ -15,6 +15,6 @@ export function isAppRoute(path: string | null) {
 export function studentTab(path: string) {
   if (path.startsWith('/reading') || path === '/book-preview' || path.startsWith('/practice') || path === '/quiz-preview' || path.includes('math-') || path === '/reading-preview' || path === '/science-preview' || path === '/interaction-preview') return 'practice';
   if (path.startsWith('/learn')) return 'learn';
-  if (['/rewards','/garden','/train','/train-preview','/dinosaurs','/bakery'].includes(path)) return 'rewards';
+  if (['/rewards','/garden','/train','/train-preview','/dinosaurs','/bakery','/characters'].includes(path)) return 'rewards';
   return 'home';
 }

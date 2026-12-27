@@ -15,7 +15,7 @@ type ShopItemRow = {
   slug: string;
   name: string;
   image_url: string;
-  price: number;
+  token_price: number;
   active: boolean;
   created_at: string;
   owners: { count: number }[];
@@ -27,18 +27,18 @@ export default async function AdminShopPage() {
   const admin = createAdminClient();
   const { data } = await admin
     .from("shop_items")
-    .select("id, slug, name, image_url, price, active, created_at, owners:item_purchases(count)")
-    .order("sort")
-    .order("price");
+    .select("id, slug, name, image_url, token_price, active, created_at, owners:item_purchases(count)")
+    .order("token_price")
+    .order("sort");
   const items = (data ?? []) as ShopItemRow[];
 
   return (
     <AdminShell active="shop">
       <h1 className="font-display text-3xl font-bold text-slate-800">
-        Avatar Shop
+        Character Shop
       </h1>
       <p className="mt-1 text-slate-500">
-        Kids spend earned points here. {items.length} items in the catalog.
+        Kids spend their reward tokens here. {items.length} items in the catalog.
       </p>
 
       {/* AI item studio */}
@@ -79,7 +79,7 @@ export default async function AdminShopPage() {
                 <p className="text-xs text-slate-400">{item.slug}</p>
               </div>
               <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-700">
-                ⭐ {item.price}
+                {item.token_price} tokens
               </span>
               <span className="w-20 text-center text-sm font-semibold text-slate-500">
                 {item.owners?.[0]?.count ?? 0} owned

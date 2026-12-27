@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { chooseRewardTheme, getMyTrain } from '@/app/actions/train';
 import { LearningBakery } from '@/components/LearningBakery';
+import { LearningCharacters } from '@/components/LearningCharacters';
 import { LearningGarden } from '@/components/LearningGarden';
 import { LearningDinosaurs } from '@/components/LearningDinosaurs';
 import { LearningTrain } from '@/components/LearningTrain';
@@ -17,6 +18,7 @@ const WORLDS: { theme: RewardTheme; label: string; art: string }[] = [
  { theme:'train', label:'Train', art:'/images/train/engine.webp' },
  { theme:'dinosaurs', label:'Dinosaurs', art:'/images/dinosaurs/triceratops.webp' },
  { theme:'bakery', label:'Bakery', art:'/images/bakery/cupcake.webp' },
+ { theme:'characters', label:'Characters', art:'/shop/astro-cat.png' },
 ];
 const subscribe = () => () => {};
 export function LearningRewards({grade,initialGarden=null,initialTrain,preview=false}:{grade:Grade|null;initialGarden?:GardenProgress|null;initialTrain?:TrainState;preview?:boolean}) {
@@ -54,6 +56,7 @@ export function LearningRewards({grade,initialGarden=null,initialTrain,preview=f
  {train?.theme==='train'&&<LearningTrain key={train.theme} initial={train} grade={grade} preview={preview} onChange={update}/>}
  {train?.theme==='dinosaurs'&&<LearningDinosaurs initial={train} preview={preview} onChange={update}/>}
  {train?.theme==='bakery'&&<LearningBakery initial={train} preview={preview} onChange={update}/>}
+ {train?.theme==='characters'&&<LearningCharacters initial={train} preview={preview} onChange={update}/>}
  {train?.theme==='garden'&&<LearningGarden grade={grade} initial={initialGarden}/>}
  {discovery&&<RewardDiscoveryDialog key={discovery.purchaseId} discovery={discovery} onClose={closeDiscovery} onVisit={visitCollection}/>}
  </div>;

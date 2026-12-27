@@ -22,3 +22,7 @@ export async function chooseTrainEngine(engine: string){return call('choose_trai
 
 export async function sellReward(kind: string, purchase: string){return call("sell_reward",{p_kind:kind,p_purchase:purchase});}
 export async function moveReward(kind: string, purchase: string, direction: number){return call("move_reward",{p_kind:kind,p_purchase:purchase,p_direction:direction});}
+
+export async function buyCharacter(character: string){return call('buy_character',{p_character:character});}
+/** Wear a character the child owns, or their first picture when there is none. */
+export async function wearCharacter(character: string | null){return call('wear_character',{p_character:character});}

@@ -47,8 +47,8 @@ export function EarnTokens() {
 }
 
 export type ShopItem = { id: string; name: string; art: ReactNode; owned: boolean; price: string; button: string; buttonLabel: string; disabled: boolean; active?: boolean; onBuy: () => void; controls?: ReactNode };
-export function RewardShop({ label, items }: { label: string; items: ShopItem[] }) {
-  return <GridPager className="reward-shop" label={label} minWidth={122} minHeight={150} maxHeight={330} maxCols={6} aspect={0.82} gap={10} items={items.map(item => ({ key: item.id, node:
+export function RewardShop({ label, items, minHeight = 150, maxRows }: { label: string; items: ShopItem[]; minHeight?: number; maxRows?: number }) {
+  return <GridPager className="reward-shop" label={label} minWidth={122} minHeight={minHeight} maxHeight={330} maxCols={6} maxRows={maxRows} aspect={0.82} gap={10} items={items.map(item => ({ key: item.id, node:
     <div className={`shop-card ${item.active ? 'is-active' : ''}`}>
       <div className="shop-art"><RewardReveal owned={item.owned}>{item.art}</RewardReveal>{item.controls}</div>
       <h3>{item.name}</h3>

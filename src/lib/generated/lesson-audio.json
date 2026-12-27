@@ -2300,6 +2300,14 @@
       "bytes": 152599,
       "sha256": "8a32ddf0bc586a353dd3f72ab5de51b99765084d8ad422488396a1fb4d40475f"
     },
+    "home:characters": {
+      "id": "home:characters",
+      "text": "Welcome to the character shop! Every question you try earns one token. Finishing a lesson earns five tokens. Mistakes count too. Choose a character and tap Buy character. It becomes your picture right away, and it is yours to keep. Tap My characters to switch whenever you like, or to go back to your first picture. All reward shops use the same tokens, so you can choose what to collect next. Characters you have not collected yet are lightly covered in the shop.",
+      "fingerprint": "c78f1cde6d970df9513e5af2360cc678bc32bf906a672abb80426bbed50dc449",
+      "url": "/audio/lessons/c78f1cde6d970df9513e5af2360cc678bc32bf906a672abb80426bbed50dc449.mp3",
+      "bytes": 550067,
+      "sha256": "5482ecab5436d81e11d19639157e11ebad9e2cada6d4aeef59248aa47c0b0d1d"
+    },
     "bakery:play": {
       "id": "bakery:play",
       "text": "Welcome to your little bakery! Look at the picture order. Tap treats on your shelf to put them on your tray. Tap a treat on your tray to put it back. When your tray matches the pictures, tap Serve order. Take your time! This is pretend play. Your treats and tokens stay yours.",

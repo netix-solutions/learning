@@ -32,9 +32,9 @@ export async function POST(req: Request) {
   const name = (body.name ?? "").trim();
   const subject = (body.subject ?? "").trim();
   const price = Math.round(Number(body.price));
-  if (!name || !subject || !Number.isFinite(price) || price < 0) {
+  if (!name || !subject || !Number.isFinite(price) || price < 1) {
     return Response.json(
-      { error: "Need a name, a character description, and a price ≥ 0." },
+      { error: "Need a name, a character description, and a price of at least 1 token." },
       { status: 400 },
     );
   }
@@ -70,7 +70,9 @@ export async function POST(req: Request) {
       slug,
       name,
       image_url: publicUrl,
-      price,
+      token_price: price,
+      // The retired points shop still reads this column; 20 points matched one token.
+      price: price * 20,
       // New items go live immediately; retire from the same admin page.
       active: true,
     })
