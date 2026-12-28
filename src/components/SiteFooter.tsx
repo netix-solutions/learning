@@ -15,8 +15,7 @@ export function SiteFooter() {
           <div className="max-w-sm">
             <BrandLogo href="/" onDark />
             <p className="mt-4 text-[17px] leading-relaxed">
-              Little practice. Big discoveries. Playful K–5 learning in math, reading
-              &amp; science.
+              Math, reading and science practice for <span className="whitespace-nowrap">Pre-K</span> to grade 5.
             </p>
           </div>
           <div>

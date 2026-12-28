@@ -52,7 +52,7 @@ export async function openFront(host: HTMLElement, around: HTMLElement[], { step
   const look = () => {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
-    const frame = { width, height, top: 0, card: null, dock: null, sunTaken: false, pose: pose() };
+    const frame = { width, height, top: 0, card: null, dock: null, sunTaken: true, pose: pose() };
     const key = JSON.stringify(frame) + level;
     if (key === seen) return;
     seen = key;

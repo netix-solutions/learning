@@ -8,17 +8,17 @@ import { isBillingOn } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: "Pricing — SunSharp",
-  description: "One plan for the whole family, with every subject, the 3D world and the parent dashboard included.",
+  description: "One plan for the whole family: every subject from Pre-K to grade 5, lessons after a mistake, and a dashboard that shows parents what to help with.",
   alternates: { canonical: "/pricing" },
 };
 
 const INCLUDED: { icon: IconName; title: string; desc: string }[] = [
   { icon: "book", title: "Every subject", desc: "Math, reading and science from Pre-K to grade 5, with geography, history, civics and economics from kindergarten up." },
-  { icon: "target", title: "Questions that fit", desc: "Practice moves up or down with your child, and a miss turns into a short lesson." },
-  { icon: "sound", title: "Read aloud", desc: "A friendly voice reads questions for children who are still learning to read." },
-  { icon: "world", title: "The whole 3D world", desc: "Seven lands to open and explore, with treasure chests, rides and toy friends." },
+  { icon: "target", title: "Questions that fit", desc: "Practice moves up or down with your child, and a wrong answer turns into a short lesson." },
   { icon: "chart", title: "The parent dashboard", desc: "See progress by subject and skill, and what to practice together next." },
   { icon: "clock", title: "Goals and emails", desc: "Set days and minutes for each child. We email you when a goal is met or about to slip." },
+  { icon: "sound", title: "Read aloud", desc: "A friendly voice reads questions for children who are still learning to read." },
+  { icon: "world", title: "The whole 3D world", desc: "Seven lands to explore, with rides and treasure chests. Practice earns the time to play." },
 ];
 
 export default async function PricingPage() {
@@ -57,7 +57,7 @@ export default async function PricingPage() {
         <div className="faq-list faq-list-white">{faqs.map(({ q, a }) => <details key={q}><summary>{q}<Icon name="plus" size={26} /></summary><p>{a}</p></details>)}</div>
       </div></section>
 
-      <Dusk title="Ready when they are." cta={offer.cta} offer={offer.short} />
+      <Dusk title="Start with one good question." cta={offer.cta} offer={offer.short} />
     </main>
   </>;
 }

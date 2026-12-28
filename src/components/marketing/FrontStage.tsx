@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { Icon } from "@/components/ui/Icon";
 import { TrailPips } from "@/components/world/TrailPips";
 import { atStep, CHEST_EVERY, findAt, LANDS } from "@/lib/journey";
@@ -27,7 +26,7 @@ const KEYS: Record<string, [number, number]> = { ArrowUp: [0, 1], ArrowDown: [0,
 /** `ask` a question, `trip` along the trail, `chest` opening, and then the visitor may `roam`. */
 type Phase = "ask" | "trip" | "chest" | "roam";
 
-/** The top of the front page: the real 3D world, with real questions that move a toy through it. */
+/** The child's side to try on the front page: the real 3D world, with real questions that move a toy through it. */
 export function FrontStage({ picture, children, cta }: { picture: ReactNode; children: ReactNode; cta: string }) {
   const stage = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -68,19 +67,18 @@ export function FrontStage({ picture, children, cta }: { picture: ReactNode; chi
   useEffect(() => {
     let left = false;
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    // The words and the picture come first. The world is fetched when the page has nothing else to do.
+    // The picture comes first. The world is fetched when the visitor comes near it.
     const begin = () => {
-      if (left) return;
       import("@/lib/park/front").then(({ openFront }) => openFront(host.current!, [words.current!, dock.current!], {
         steps: START, avatar: "fox", buddy: "bunny", pose,
         onFind: (find) => setFound(!!find),
         onLost: () => { world.current = null; setLive(false); setPhase((now) => (now === "roam" ? "ask" : now)); },
       })).then((opened) => { if (left) opened.close(); else { world.current = opened; setLive(true); } }).catch(() => { /* No graphics chip: the picture stays. */ });
     };
-    const idle = () => { if ("requestIdleCallback" in window) requestIdleCallback(begin, { timeout: 1500 }); else setTimeout(begin, 200); };
-    if (document.readyState === "complete") idle(); else addEventListener("load", idle, { once: true });
+    const near = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { near.disconnect(); begin(); } }, { rootMargin: "120% 0px" });
+    near.observe(host.current!);
     preloadSounds("correct", "wrong", "hop", "chest", "star");
-    return () => { left = true; removeEventListener("load", idle); world.current?.close(); world.current = null; };
+    return () => { left = true; near.disconnect(); world.current?.close(); world.current = null; };
   }, [pose]);
 
   async function choose(choice: number) {
@@ -116,14 +114,13 @@ export function FrontStage({ picture, children, cta }: { picture: ReactNode; chi
     event.preventDefault();
     world.current?.drive(...(down ? KEYS[event.key] : [0, 0] as [number, number]));
   };
-  return <section ref={stage} className="front" data-phase={phase} data-live={live || undefined} data-silent-click aria-labelledby="landing-title">
+  return <section ref={stage} className="front" data-phase={phase} data-live={live || undefined} data-silent-click aria-labelledby="try-heading">
     <div className="front-scene">
       {picture}
       <div ref={host} className="front-world" {...(roaming ? { role: "application", tabIndex: 0, "aria-label": `${LANDS[0].name}. Use the arrow keys to walk, or tap where to go.` } : { "aria-hidden": true })}
         onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); world.current?.tap(event.clientX - box.left, event.clientY - box.top); }}
         onKeyDown={(event) => drive(event, true)} onKeyUp={(event) => drive(event, false)} onBlur={() => world.current?.drive(0, 0)} />
     </div>
-    <MarketingNav over />
     <div ref={words} className="front-words wrap">{children}</div>
     <div role="status" className="front-find">{found && <p><Icon name="gift" size={34} /><span>You found a treasure!<strong>{TREASURE}</strong></span></p>}</div>
     <div ref={dock} className="front-dock">
