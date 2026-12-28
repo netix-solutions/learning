@@ -26,7 +26,7 @@ const speechModule={speechState:()=>speech,subscribe(fn){speechListeners.add(fn)
 class Events { events=new Map();addEventListener(n,fn){if(!this.events.has(n))this.events.set(n,new Set());this.events.get(n).add(fn);}removeEventListener(n,fn){this.events.get(n)?.delete(fn);}emit(n){this.events.get(n)?.forEach(fn=>fn());} }
 const doc=new Events();doc.hidden=false;const win=new Events();
 let starts=0,stops=0,fetches=0,fail=false,time=1000;const gains=[];
-class Context {
+class Context extends Events {
  state='suspended';currentTime=0;destination={};
  resume(){this.state='running';return Promise.resolve();}
  decodeAudioData(){return Promise.resolve({});}
@@ -49,14 +49,14 @@ const audio=new Audio();const refs=[];const effects=[];let cursor=0,queue=[],pat
 const react={useRef(initial){const i=cursor++;return refs[i]??(refs[i]={current:initial});},useSyncExternalStore(_s,get){return get();},useEffect(fn,deps){const i=cursor++;if(!effects[i]||deps.some((d,j)=>d!==effects[i].deps[j]))queue.push(()=>{effects[i]?.cleanup?.();effects[i]={deps,cleanup:fn()};});}};
 const bg=module('src/components/BackgroundMusic.tsx',name=>({'react':react,'react/jsx-runtime':{jsx(_type,props){props.ref.current=audio;return null;}},'next/navigation':{usePathname:()=>path},'@/lib/audio-settings':settingsModule,'@/lib/music':music,'@/lib/journey':journey,'@/lib/park/cues':cues3d,'@/lib/sound':sound,'@/lib/speech':speechModule}[name]),{window:win,document:doc});
 function render(){cursor=0;queue=[];bg.BackgroundMusic();queue.forEach(fn=>fn());}
-render();assert.equal(audio.src,'/music/home.m4a');assert.equal(audio.paused,false);assert.equal(gains.at(-1).gain.value,.12);
-speech={status:'playing'};speechListeners.forEach(fn=>fn());assert.equal(gains.at(-1).gain.value,.012,'Narration ducks music');
-speech={status:'idle'};speechListeners.forEach(fn=>fn());assert.equal(gains.at(-1).gain.value,.12);
+render();assert.equal(audio.src,'/music/home.m4a');assert.equal(audio.paused,false);assert.equal(gains.at(-1).gain.value,.42);
+speech={status:'playing'};speechListeners.forEach(fn=>fn());assert.equal(gains.at(-1).gain.value,.045,'Narration ducks music');
+speech={status:'idle'};speechListeners.forEach(fn=>fn());assert.equal(gains.at(-1).gain.value,.42);
 assert(audio.loop,'The tune goes round');
 settings={...settings,music:false};render();assert(audio.paused);win.emit('pointerdown');await settle();assert(audio.paused,'Muted player stays stopped after gestures');
 settings={...settings,music:true};path='/world';here=3;render();assert.equal(audio.src,'/music/dinos.m4a');
 doc.hidden=true;doc.emit('visibilitychange');assert(audio.paused);doc.hidden=false;doc.emit('visibilitychange');assert(!audio.paused);
-path='/practice/daily';render();assert.equal(audio.src,'/music/dinos.m4a');assert.equal(gains.at(-1).gain.value,.055);
+path='/practice/daily';render();assert.equal(audio.src,'/music/dinos.m4a');assert.equal(gains.at(-1).gain.value,.24);
 path='/parent';render();assert(audio.paused);win.emit('keydown');await settle();assert(audio.paused,'Parent pages remain quiet');
 for(const effect of effects)effect?.cleanup?.();assert.equal(speechListeners.size,0);
 console.log(`Audio: ${assets.length} listed files, first-play decoding, mute, retries, debounce, a tune for every land, narration ducking, quiet practice and lifecycle cleanup passed.`);

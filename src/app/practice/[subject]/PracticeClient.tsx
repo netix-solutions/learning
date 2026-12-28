@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { experienceFor, mixedRoundCounts } from "@/lib/grade-experience";
 import Link from "next/link";
 import { AudioControls } from "@/components/AudioControls";
+import { MusicSwitch } from "@/components/MusicSwitch";
 import { Icon } from "@/components/ui/Icon";
 import { SubjectArt, Sun } from "@/components/ui/Art";
 import { createClient } from "@/lib/supabase/client";
@@ -512,6 +513,7 @@ export function PracticeClient({
             {/* Every question a Pre-K child tries is a star. */}
             {questions.map((question, i) => <span key={question.id} className="progress-stop" data-state={marks[i] === undefined ? "ahead" : "right"} style={{ left: `${((i + 1) / questions.length) * 100}%` }}>{marks[i] !== undefined && <Icon name="star" size={14} />}</span>)}
           </div>
+          <MusicSwitch />
           <AudioControls />
         </header>}
         notice={(unsavedAnswer !== null && !result) || transitionError ? <div role="alert" className="prek-notice">
@@ -555,6 +557,7 @@ export function PracticeClient({
           >
             Read to me
           </button>
+          <MusicSwitch />
           <AudioControls />
         </header>
 

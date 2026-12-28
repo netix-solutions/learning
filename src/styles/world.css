@@ -10,6 +10,7 @@ body:has(.world-screen) .student-navigation { display: none; }
 
 .world-top { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left)); pointer-events: none; }
 .world-top > * { pointer-events: auto; }
+.world-sound { display: flex; gap: 10px; }
 .world-name { min-width: 0; padding: 9px 22px; overflow: hidden; border-radius: 18px; background: #fff; font-size: clamp(18px, 2.4vw, 24px); font-weight: 700; letter-spacing: -.025em; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 
 .world-note-place { position: absolute; z-index: 3; top: calc(78px + env(safe-area-inset-top)); left: 16px; right: 16px; display: grid; justify-items: center; pointer-events: none; }
@@ -80,7 +81,9 @@ body:has(.world-screen) .student-navigation { display: none; }
 .round-finds > span { display: flex; align-items: center; gap: 7px; padding: 7px 15px 7px 10px; border-radius: 16px; background: #ffe58a; font-size: 16px; font-weight: 700; }
 
 @media (max-width: 560px) {
-  .world-top { padding-inline: 12px; }
+  .world-top { gap: 8px; padding-inline: 12px; }
+  .world-sound { gap: 8px; }
+  .world-name { padding: 5px 13px; font-size: 17px; line-height: 1.1; text-align: center; white-space: normal; }
   .world-dock { gap: 8px; padding-inline: 10px; }
   .world-door { width: 82px; border-radius: 23px; font-size: 15px; }
   .world-go { flex: 1; min-width: 0; padding-inline: 10px; }

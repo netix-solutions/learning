@@ -11,6 +11,8 @@ body:has(.practice-screen) .student-navigation, body:has(.practice-state) .stude
 
 .practice-top { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 1180px; margin: 0 auto; padding: 14px 24px; }
 .practice-tool { display: grid; place-items: center; min-width: 48px; min-height: 48px; border-radius: 16px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 700; }
+.music-switch { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 14px; white-space: nowrap; }
+.music-switch[aria-pressed="false"] { color: var(--color-slate-500); }
 .practice-autoread { padding: 0 16px; white-space: nowrap; background: #ffffff80; }
 .practice-autoread.is-on { background: var(--action); color: #fff; }
 .practice-progress { flex: 1; min-width: 0; height: 18px; border-radius: 99px; background: #ffffff8c; }
@@ -156,6 +158,8 @@ body:has(.round-complete) { padding: env(safe-area-inset-top) env(safe-area-inse
 @media (max-width: 767px) {
   .practice-top { gap: 8px; padding: 10px 14px; }
   .practice-autoread { padding: 0 12px; font-size: 14px; }
+  .music-switch { padding: 0; }
+  .music-switch > span { display: none; }
   .practice-stage { justify-content: flex-start; padding: 2px 12px 14px; }
   .quiz-card { padding: 20px 18px 22px; border-radius: 30px; }
   .practice-screen .quiz-prompt { font-size: 23px; }
@@ -180,8 +184,12 @@ body:has(.round-complete) { padding: env(safe-area-inset-top) env(safe-area-inse
 }
 @media (max-width: 420px) {
   .practice-top .audio-controls { display: block; }
+  .practice-top .practice-tool { min-width: 44px; }
+  .practice-top .audio-controls > summary { width: 44px; }
   .practice-autoread { max-width: 74px; line-height: 1.1; white-space: normal; text-align: center; font-size: 13px; }
 }
+/* The smallest phones have no room for every button. The sound settings are still on Home. */
+@media (max-width: 360px) { .practice-top:has(.practice-autoread) .audio-controls { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .answer-tile, .practice-progress > div { transition: none; }
   .answer-tile:active:not(:disabled) { transform: none; }

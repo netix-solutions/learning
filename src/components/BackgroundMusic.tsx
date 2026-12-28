@@ -8,6 +8,12 @@ import { hereAtStart, hereNow, onJourney } from '@/lib/park/cues';
 import { getAudioContext } from '@/lib/sound';
 import { speechState, subscribe as subscribeSpeech } from '@/lib/speech';
 
+/**
+ * How loud the music is, from 0 to 1. It has to be heard on a phone's own speaker, and still
+ * stay under a voice, the sound effects and a child's thinking.
+ */
+const LOUD = { play: 0.42, question: 0.24, voice: 0.045 };
+
 /** One player survives navigation. A Web Audio gain controls iOS volume too. */
 export function BackgroundMusic() {
   const path = usePathname();
@@ -44,7 +50,7 @@ export function BackgroundMusic() {
     gain = connection.gain;
     const mix = () => {
       const speaking = ['loading', 'playing'].includes(speechState().status);
-      gain!.gain.setTargetAtTime(speaking ? 0.012 : quiet ? 0.055 : 0.12, context.currentTime, 0.12);
+      gain!.gain.setTargetAtTime(speaking ? LOUD.voice : quiet ? LOUD.question : LOUD.play, context.currentTime, 0.12);
     };
     const start = () => {
       if (disposed || document.hidden) return;
@@ -53,7 +59,11 @@ export function BackgroundMusic() {
       mix();
       void audio.play().catch(() => { /* A later gesture can retry. */ });
     };
-    const gesture = () => { void context.resume().then(start).catch(() => {}); };
+    // Phones and iPads count the end of a tap as the go-ahead for sound, computers the start of a click.
+    const gesture = () => {
+      if (!audio.paused && context.state === 'running') return;
+      void context.resume().then(start).catch(() => {});
+    };
     const visibility = () => { if (document.hidden) audio.pause(); else start(); };
     const load = () => {
       const src = `/music/${track}.m4a`;
@@ -63,16 +73,18 @@ export function BackgroundMusic() {
     };
     const unsubscribe = subscribeSpeech(mix);
     mix(); load();
-    window.addEventListener('pointerdown', gesture);
-    window.addEventListener('keydown', gesture);
+    // A sound effect, or the return from a phone call, may wake the sound without a tap here.
+    context.addEventListener('statechange', start);
+    GESTURES.forEach((name) => window.addEventListener(name, gesture));
     document.addEventListener('visibilitychange', visibility);
     return () => {
       disposed = true; audio.pause(); unsubscribe();
-      window.removeEventListener('pointerdown', gesture);
-      window.removeEventListener('keydown', gesture);
+      context.removeEventListener('statechange', start);
+      GESTURES.forEach((name) => window.removeEventListener(name, gesture));
       document.removeEventListener('visibilitychange', visibility);
     };
   }, [track, settings.music, quiet, reading]);
   return <audio ref={player} preload="none" aria-hidden="true" data-background-music />;
 }
+const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
 const connections = new WeakMap<HTMLAudioElement, { source: MediaElementAudioSourceNode; gain: GainNode }>();
