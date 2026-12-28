@@ -1,5 +1,5 @@
 import { prefersStill } from "@/lib/particles";
-import { figureFor, findAt, LANDS, placeAt } from "@/lib/journey";
+import { companions, figureFor, findAt, placeAt } from "@/lib/journey";
 import { arrived, journeyNow, onJourney, onParkCue, parkCue, parkState, setTraveler, setVisiting, showFind, WITHOUT_WORLD } from "./cues";
 import { Park, type ParkFrame } from "./park";
 import { Roam, type RoamEvent } from "./roam";
@@ -33,9 +33,7 @@ function giveUp() {
 
 function start(small: boolean) {
   const { steps, avatar } = journeyNow();
-  const own = figureFor(avatar);
-  const buddy = LANDS[placeAt(steps).land].buddy.figure;
-  const opening = Park.open(small, steps, [own, buddy === own ? "robo-buddy" : buddy]);
+  const opening = Park.open(small, steps, [figureFor(avatar), ...companions(journeyNow())]);
   opening.then((park) => park.canvas.addEventListener("webglcontextlost", () => { if (kept === opening) giveUp(); }), () => {});
   return opening;
 }
@@ -106,7 +104,7 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
   shut = () => { close(); onReady?.(false); };
   kept.then(async (park) => {
     const { steps, avatar } = journeyNow();
-    await park.hero.become(figureFor(avatar));
+    await Promise.all([park.hero.become(figureFor(avatar)), park.bring(companions(journeyNow()))]);
     if (steps !== park.steps || placeAt(steps).land !== park.realm.land) await park.jumpTo(steps);
     if (closed) return;
     scene = park;
@@ -187,7 +185,11 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
     if (!prefersStill()) void scene.iris(true);
   }
 
-  const dressed = onJourney(() => { if (shown) void scene.hero.become(figureFor(journeyNow().avatar)); });
+  const dressed = onJourney(() => {
+    if (!shown) return;
+    void scene.hero.become(figureFor(journeyNow().avatar));
+    void scene.bring(companions(journeyNow())).then((changed) => { if (changed && still && !closed) rest(); });
+  });
   const quiet = onParkCue((cue) => {
     if (!shown || roam) return;
     dress();

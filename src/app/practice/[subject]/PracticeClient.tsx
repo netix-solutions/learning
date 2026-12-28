@@ -67,6 +67,7 @@ export type PracticePreview = {question: PracticeQuestion; result: AttemptResult
 /** Two answers fit side by side on a phone only when no word would have to break. */
 const fitsHalfRow = (choice: string) => choice.length <= 24 && choice.split(/\s+/).every(word => word.length <= 6);
 
+const NOBODY: string[] = [];
 export function PracticeClient({
   subject,
   grade,
@@ -75,6 +76,7 @@ export function PracticeClient({
   skill,
   progress: arrivedAt = START,
   avatar = "fox",
+  friends = NOBODY,
 }: {
   subject: Subject;
   grade: Grade;
@@ -84,6 +86,8 @@ export function PracticeClient({
   /** How far along the trail this child is, and which figure walks it. */
   progress?: Progress;
   avatar?: string;
+  /** Pictures of the friends who walk along. */
+  friends?: string[];
 }) {
   const samples=process.env.NODE_ENV==='development'?preview:undefined;
   const experience = experienceFor(grade);
@@ -153,7 +157,7 @@ export function PracticeClient({
       });
   }, [samples]);
 
-  useEffect(() => { beginJourney(studentId, arrivedAt, avatar); }, [studentId, arrivedAt, avatar]);
+  useEffect(() => { beginJourney(studentId, arrivedAt, avatar, friends); }, [studentId, arrivedAt, avatar, friends]);
 
   function clearCoach() { setCoach(null); setLesson(null); setTries([]); }
 

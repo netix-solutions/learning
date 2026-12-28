@@ -1,5 +1,5 @@
 import {
-  Color, DirectionalLight, Fog, HemisphereLight, type InstancedMesh, Matrix4, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Ray,
+  Color, DirectionalLight, Fog, HemisphereLight, type InstancedMesh, Matrix4, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Ray,
   Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Mesh, type ShaderMaterial, type Object3D,
 } from "three";
 import { chestsOpen, findAt, LAND_STEPS, LANDS, placeAt, type Find, type SkyTime } from "@/lib/journey";
@@ -54,7 +54,9 @@ export class Park {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(FOV, 1, 0.3, 420);
   readonly hero = new Toy(0);
-  readonly buddy = new Toy(2.4);
+  /** The friends the child brought along, if any. */
+  friends: Toy[] = [];
+  private invited = "";
   realm!: Realm;
   /** Set while the child walks around freely instead of practicing. */
   roam: Roam | null = null;
@@ -67,7 +69,7 @@ export class Park {
   private skyLight = new HemisphereLight("#ffffff", "#a6cf78", 1);
   private sunLight = new DirectionalLight("#fff0cc", 3);
   /** Comes from the child's side, so faces are never in the dark. */
-  private faceLight = new DirectionalLight("#fff8ee", 0.85);
+  private faceLight = new DirectionalLight("#fff8ee", 0.4);
   private fog = new Fog("#c3efff", 48, 190);
   private ahead: { land: number; time: SkyTime; realm: Promise<Realm>; ready: Realm | null } | null = null;
   private sun!: Sun;
@@ -89,6 +91,8 @@ export class Park {
   private horizon = 0.36;
   private spots = [new Vector2(0.2, 0.9), new Vector2(0.8, 0.9)];
   private spotSize = 1;
+  /** The toys share one strip under the card. */
+  private row = false;
   private sunAt = new Vector3(0.5, 0.2, 0);
   private sunGoal = new Vector3(0.5, 0.2, 0);
   private glee = 0;
@@ -108,11 +112,11 @@ export class Park {
   private hurry = 1;
 
   /** Builds a world without ever holding the page up for long. */
-  static async open(small: boolean, steps: number, figures: [string, string], land?: number) {
+  static async open(small: boolean, steps: number, [own, ...friends]: string[], land?: number) {
     const park = new Park(document.createElement("canvas"), small);
     park.steps = steps;
     const place = placeAt(steps);
-    const [realm] = await Promise.all([Realm.open(land ?? place.land, place.sky, small, park.lights), park.hero.become(figures[0]), park.buddy.become(figures[1]), park.sun.ready]);
+    const [realm] = await Promise.all([Realm.open(land ?? place.land, place.sky, small, park.lights), park.hero.become(own), park.bring(friends), park.sun.ready]);
     park.enter(realm);
     await park.renderer.compileAsync(park.scene, park.camera);
     return park;
@@ -122,8 +126,8 @@ export class Park {
     // Throws where there is no real graphics chip. Those devices keep the plain colored screen.
     this.renderer = new WebGLRenderer({ canvas, antialias: true, failIfMajorPerformanceCaveat: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = SRGBColorSpace;
-    this.renderer.toneMapping = NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.2;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     // Only the things that never move cast shadows, so one drawing of them is enough.
@@ -131,13 +135,13 @@ export class Park {
     this.lights = new PMREMGenerator(this.renderer);
     this.scene.fog = this.fog;
     const light = this.sunLight;
-    light.position.set(26, 52, 20);
+    light.position.set(30, 40, 24);
     light.castShadow = true;
-    light.shadow.mapSize.setScalar(small ? 2048 : 3072);
+    light.shadow.mapSize.setScalar(2048);
     Object.assign(light.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 5, far: 130 });
     light.shadow.bias = -0.0005;
     light.shadow.normalBias = 0.05;
-    light.shadow.radius = 2.5;
+    light.shadow.radius = 2;
     this.sun = new Sun();
     this.bow.renderOrder = 1;
     this.faceLight.position.set(-3, 5, 4);
@@ -147,7 +151,41 @@ export class Park {
     this.flock = birds(wings, 7);
     this.flock.visible = false;
     for (let i = 0; i < 7; i++) this.flock.setColorAt(i, PETALS[1]);
-    this.scene.add(this.skyLight, light, this.flock, sparks.mesh, this.hero.root, this.buddy.root, this.camera);
+    this.scene.add(this.skyLight, light, this.flock, sparks.mesh, this.hero.root, this.camera);
+  }
+
+  /* ---- Friends ---- */
+  /** The child's character first, then everyone who came along. */
+  get everyone() { return [this.hero, ...this.friends]; }
+  /** Makes these the friends who walk along. Settles with true once somebody new came or somebody left. */
+  async bring(names: string[]) {
+    const key = names.join();
+    if (key === this.invited) return false;
+    this.invited = key;
+    const next = names.map((name, i) => this.friends.find((f) => f.name === name) ?? new Toy(2.4 + i * 1.7));
+    await Promise.all(next.map((toy, i) => toy.become(names[i])));
+    const fresh = next.filter((toy) => !this.friends.includes(toy));
+    // Somebody else was chosen in the meantime.
+    if (this.invited !== key) { fresh.forEach((toy) => toy.dispose()); return false; }
+    this.friends.forEach((toy) => { if (!next.includes(toy)) toy.dispose(); });
+    this.friends = next;
+    fresh.forEach((toy) => this.scene.add(toy.root));
+    this.roam?.meet(fresh);
+    this.lively = 5;
+    return true;
+  }
+  /** Where a toy stands on the screen, and how much of the full size it has there. */
+  private spot(i: number): [number, number, number] {
+    const [own, other] = this.spots;
+    if (i < 2) return [this.spots[i].x, this.spots[i].y, 1];
+    // In the strip under a card everyone stands in one row.
+    if (this.row) return [own.x + ((other.x - own.x) * (i - 1)) / this.friends.length, own.y, 1];
+    const { width: w, height: h, card, pose } = this.frame;
+    const side = i % 2 ? 1 : -1;
+    const near = i % 2 ? other : own;
+    // Beside a card there is only room behind the one in front.
+    if (this.stage === "round" && (card || pose)) return [near.x + (side * this.spotSize * 0.2) / w, near.y - (this.spotSize * 0.72) / h, 0.8];
+    return [near.x - side * 0.1, near.y - 0.09, 1];
   }
 
   /* ---- Lands ---- */
@@ -159,14 +197,14 @@ export class Park {
     this.planted = 0;
     this.scene.add(realm.group);
     this.scene.environment = realm.env;
-    this.scene.environmentIntensity = realm.light.night ? 0.7 : 0.55;
+    this.scene.environmentIntensity = realm.light.night ? 0.7 : 0.6;
     this.fog.color.set(realm.light.look.fog);
     [this.fog.near, this.fog.far] = realm.light.night ? [55, 230] : [48, 190];
     this.skyLight.color.set(realm.light.look.shade[0]);
     this.skyLight.groundColor.set(realm.light.look.shade[1]);
-    this.skyLight.intensity = realm.light.skyPower * 1.75;
+    this.skyLight.intensity = realm.light.skyPower * 0.85;
     this.sunLight.color.set(realm.light.sun);
-    this.sunLight.intensity = realm.light.sunPower;
+    this.sunLight.intensity = realm.light.sunPower * 1.75;
     this.renderer.shadowMap.needsUpdate = true;
     this.realm.unlock(chestsOpen(this.steps, realm.land));
     if (before) { this.scene.remove(before.group); before.dispose(); }
@@ -219,8 +257,9 @@ export class Park {
     this.compose();
   }
 
-  /** Puts the horizon, the sun and the two friends where the page leaves room for them. */
+  /** Puts the horizon, the sun and the toys where the page leaves room for them. */
   private compose() {
+    this.row = false;
     const { width: w, height: h, card, dock, top, sunTaken } = this.frame;
     const floor = dock ?? h;
     if (this.roam) {
@@ -256,7 +295,8 @@ export class Park {
     // With open sky over the card the hills show just above it. Otherwise the view opens at the sides.
     this.horizon = above > 90 ? Math.min(0.42, (card.top - above * 0.2) / h) : side > 70 ? 0.44 : Math.max(0.14, (card.top + 20) / h);
 
-    if (below > 58 && below * 0.72 > side) {
+    this.row = below > 58 && below * 0.72 > side;
+    if (this.row) {
       const feet = (card.bottom + below * 0.88) / h;
       const inset = Math.max(0.15, Math.min(0.26, 90 / w));
       this.spots[0].set(inset, feet);
@@ -282,7 +322,7 @@ export class Park {
 
   cue(cue: ParkCue) {
     this.lively = 5;
-    const friends = [this.hero, this.buddy];
+    const friends = this.everyone;
     if (cue.type === "gather") {
       this.stage = "gather";
       this.bowGoal = 0;
@@ -304,7 +344,7 @@ export class Park {
       this.streak = cue.type === "right" ? cue.streak : 1;
       friends.forEach((f) => f.watch(0));
       this.hero.jump(3, true);
-      this.buddy.jump(4);
+      this.friends.forEach((f) => f.jump(4));
       this.sun.feel("joy", 3.2, 1.3);
       this.glee = 1;
       this.joyLeft = 3.5;
@@ -370,7 +410,7 @@ export class Park {
       yaw.setFromAxisAngle(UP, heading);
       if (over) { yaw.multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), over)); place.y += (this.hero.tall * this.hero.size * (1 - Math.cos(over))) / 2; }
       this.hero.carry(place, yaw, 1 + 0.16 * Math.sin(part * Math.PI) - 0.14 * Math.max(0, 1 - part * 7));
-      this.buddy.goTo(Math.sin(angle - 0.085) * (PATH + 0.9), Math.cos(angle - 0.085) * (PATH + 0.9));
+      this.friends.forEach((f, i) => { const back = angle - trail(i); const r = PATH + (i % 2 ? -0.9 : 0.9); f.goTo(Math.sin(back) * r, Math.cos(back) * r); });
       this.angle = start + (a - start) * lag;
     };
     const land = () => {
@@ -378,7 +418,7 @@ export class Park {
       this.hero.letGo(this.hero.at.x, this.hero.at.z, a + 0.4);
       hop = -1;
     };
-    legs.push({ seconds: 0.3, start: () => { lines.a = this.near2(Math.atan2(this.hero.at.x, this.hero.at.z)); lines.r = Math.hypot(this.hero.at.x, this.hero.at.z); this.hero.rest(false); this.buddy.rest(false); } });
+    legs.push({ seconds: 0.3, start: () => { lines.a = this.near2(Math.atan2(this.hero.at.x, this.hero.at.z)); lines.r = Math.hypot(this.hero.at.x, this.hero.at.z); this.everyone.forEach((f) => f.rest(false)); } });
 
     if (find?.kind === "land") {
       const next = placeAt(steps);
@@ -390,11 +430,10 @@ export class Park {
       legs.push({ seconds: 2.7, start: () => {
         this.steps = steps;
         this.enterAhead();
-        void this.buddy.become(this.buddyFor(next.land));
         this.angle = 0;
         this.hero.letGo(Math.sin(-0.02) * PATH, Math.cos(-0.02) * PATH, 0.3);
-        this.buddy.letGo(Math.sin(0.09) * PATH, Math.cos(0.09) * PATH, 0);
-        this.hero.jump(3, true); this.buddy.jump(4);
+        this.friends.forEach((f, i) => { const a = i === 1 ? -0.13 : i ? 0.18 : 0.09; f.letGo(Math.sin(a) * PATH, Math.cos(a) * PATH, 0); f.jump(4); });
+        this.hero.jump(3, true);
         this.near = 0.35; this.swing = 0;
         this.onFind(find);
         this.bowGoal = 1; this.bowLeft = 6; this.flockLeft = 5; this.glee = 1; this.joyLeft = 4; this.party = 4;
@@ -408,25 +447,25 @@ export class Park {
         const chest = this.realm.chests[find.chest - 1];
         const front = chest.root.position.clone().add(new Vector3(0, 0.9, 0));
         legs.push({ seconds: 0.55, start: () => { this.steps = steps; land(); this.hero.jump(1); chest.shake(); } });
-        legs.push({ seconds: 1.05, start: () => { chest.want = 1; playSound("chest"); sparks.burst(front, PARTY, 90, 7.5, 0.13); this.glee = 1; this.joyLeft = 3; this.party = 3; this.hero.jump(2, true); this.buddy.jump(2); this.sun.feel("joy", 3, 1); if (find.kind === "tokens") this.onFind(find); } });
+        legs.push({ seconds: 1.05, start: () => { chest.want = 1; playSound("chest"); sparks.burst(front, PARTY, 90, 7.5, 0.13); this.glee = 1; this.joyLeft = 3; this.party = 3; this.hero.jump(2, true); this.friends.forEach((f) => f.jump(2)); this.sun.feel("joy", 3, 1); if (find.kind === "tokens") this.onFind(find); } });
         if (find.kind === "treasure") {
           const gift = this.realm.site.treasures[find.chest - 1];
           const at = treasureAt(find.chest - 1);
           legs.push({ seconds: 2.7, start: () => { this.onFind(find); gift.visible = true; }, run: (t) => {
             // The view turns around, and there stands the new toy.
             this.swing = smooth(0, 0.22, t) * (1 - smooth(0.86, 1, t));
-            // Behind the turning view, the two friends come over to look at it.
+            // Behind the turning view, the toys come over to look at it.
             if (t > 0.09 && t < 0.9 && !this.crossed) {
               this.crossed = true;
               const a = Math.atan2(at.x, at.z);
               this.hero.snap(Math.sin(a + 0.062) * 36.4, Math.cos(a + 0.062) * 36.4, a + Math.PI);
-              this.buddy.snap(Math.sin(a - 0.062) * 36.4, Math.cos(a - 0.062) * 36.4, a + Math.PI);
-              this.hero.jump(3, true); this.buddy.jump(4);
+              this.friends.forEach((f, i) => { const b = a + (i ? (i % 2 ? 0.125 : -0.125) : -0.062); const r = i ? 37.6 : 36.4; f.snap(Math.sin(b) * r, Math.cos(b) * r, a + Math.PI); f.jump(4); });
+              this.hero.jump(3, true);
             }
             if (t > 0.93 && this.crossed) {
               this.crossed = false;
               const a = Math.atan2(at.x, at.z);
-              this.hero.snap(Math.sin(a) * PATH, Math.cos(a) * PATH, a); this.buddy.snap(Math.sin(a - 0.085) * PATH, Math.cos(a - 0.085) * PATH, a);
+              this.hero.snap(Math.sin(a) * PATH, Math.cos(a) * PATH, a); this.friends.forEach((f, i) => f.snap(Math.sin(a - trail(i)) * PATH, Math.cos(a - trail(i)) * PATH, a));
             }
             const s = Math.min(1, Math.max(0, t * 3.2 - 0.35));
             const grown = s >= 1 ? 1 : Math.max(0.001, 1 - Math.exp(-6 * s) * Math.cos(s * 12));
@@ -436,7 +475,7 @@ export class Park {
           } });
           legs.push({ seconds: 0, start: () => { this.popped = this.crossed = false; this.swing = 0; gift.position.set(0, 0, 0); gift.scale.setScalar(1); } });
         } else legs.push({ seconds: 0.9 });
-      } else legs.push({ seconds: 0.35, start: () => { this.steps = steps; land(); this.hero.jump(1); this.buddy.jump(1); sparks.burst(this.hero.at.clone().setY(this.hero.at.y + 0.3), PARTY, big ? 40 : 16, 4, 0.09); } });
+      } else legs.push({ seconds: 0.35, start: () => { this.steps = steps; land(); this.everyone.forEach((f) => f.jump(1)); sparks.burst(this.hero.at.clone().setY(this.hero.at.y + 0.3), PARTY, big ? 40 : 16, 4, 0.09); } });
     }
     this.legs = legs;
     this.legTime = -1;
@@ -446,7 +485,6 @@ export class Park {
   }
   private popped = false;
   private crossed = false;
-  private buddyFor(land: number) { const own = LANDS[land].buddy.figure; return own === this.hero.name ? "robo-buddy" : own; }
   /** A tap during a trip makes it quick. */
   hasten() { if (!this.legs.length) return false; this.hurry = 3.5; return true; }
 
@@ -480,7 +518,6 @@ export class Park {
     if (place.land !== this.realm.land || place.sky !== before.sky) {
       await this.prepare(place.land, place.sky).realm;
       this.enterAhead();
-      await this.buddy.become(this.buddyFor(place.land));
     } else this.realm.unlock(chestsOpen(steps, place.land));
     this.settle({ stage: this.stage, index: 0 });
   }
@@ -494,7 +531,8 @@ export class Park {
     this.plant(at, 0);
     playSound("pop", 0.9 + Math.random() * 0.4);
     sparks.burst(at.clone().setY(at.y + 0.3), PARTY, 8, 3, 0.07);
-    (x < this.frame.width / 2 ? this.hero : this.buddy).jump(1);
+    // Whoever stands nearest is glad about it.
+    this.everyone.reduce((a, b) => (b.at.distanceTo(at) < a.at.distanceTo(at) ? b : a)).jump(1);
     this.glee = Math.max(this.glee, 0.4);
     return true;
   }
@@ -513,7 +551,7 @@ export class Park {
       } else y = 0.68 + this.random() * 0.28;
       const at = this.ground(x, y);
       // Friends keep a clear spot to stand on.
-      if (at && [this.hero, this.buddy].every((f) => f.at.distanceTo(at) > 0.62)) this.plant(at, i * 0.05);
+      if (at && this.everyone.every((f) => f.at.distanceTo(at) > 0.62)) this.plant(at, i * 0.05);
     }
   }
   plant(at: Vector3, wait: number) {
@@ -573,7 +611,7 @@ export class Park {
     if (this.roam) { this.roam.land(); return; }
     this.view(1, true);
     this.view(1, true);
-    [this.hero, this.buddy].forEach((f, i) => { const at = this.ground(this.spots[i].x, this.spots[i].y); if (at) f.snap(at.x, at.z, this.angle); });
+    this.everyone.forEach((f, i) => { const [x, y] = this.spot(i); const at = this.ground(x, y); if (at) f.snap(at.x, at.z, this.angle); });
   }
 
   /* ---- The view ---- */
@@ -663,17 +701,18 @@ export class Park {
   private company(dt: number) {
     const eye = this.camera.position;
     this.camera.getWorldDirection(ahead);
-    if (!this.roam) [this.hero, this.buddy].forEach((friend, i) => {
+    if (!this.roam) this.everyone.forEach((friend, i) => {
       if (this.legs.length) friend.size = damp(friend.size, 1.3, 5, dt);
       else {
-        const at = this.ground(this.spots[i].x, this.spots[i].y);
+        const [x, y, part] = this.spot(i);
+        const at = this.ground(x, y);
         if (at) {
           friend.goTo(at.x, at.z);
           // Big enough to see, small enough to stay clear of the card.
           const depth = at.clone().sub(eye).dot(ahead);
           const perMeter = this.frame.height / (Math.tan((FOV * Math.PI) / 360) * 2 * depth);
           const want = this.stage === "round" && (this.frame.card || this.frame.pose) ? this.spotSize / (friend.tall * perMeter) : this.spotSize;
-          friend.size = damp(friend.size, Math.min(2, Math.max(0.35, want)), 4, dt);
+          friend.size = damp(friend.size, Math.min(2, Math.max(0.35, want * part)), 4, dt);
         }
       }
       friend.update(dt, this.time, eye, this.stage === "finish");
@@ -732,6 +771,8 @@ export class Park {
     this.renderer.forceContextLoss();
   }
 }
+/** How far behind the child each friend hops along, as a turn of the circle. */
+const trail = (i: number) => 0.085 + i * 0.05;
 const putAt = new Matrix4();
 const turnTo = new Quaternion();
 const scaleTo = new Vector3();

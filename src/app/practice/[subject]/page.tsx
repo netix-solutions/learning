@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
+import { getFriendsAlong } from "@/app/actions/toys";
 import { getMyJourney } from "@/app/actions/journey";
 import { getStudentEntitlement } from "@/lib/entitlement";
 import { PracticeLocked } from "@/components/PracticeLocked";
@@ -19,7 +20,7 @@ export default async function PracticePage({
   if (profile?.role !== "student" || !profile.grade) redirect("/parent");
 
   // Paywall (no-op while BILLING_ENABLED is off — entitlement defaults to true).
-  const [entitlement, progress] = await Promise.all([getStudentEntitlement(user.id), getMyJourney()]);
+  const [entitlement, progress, friends] = await Promise.all([getStudentEntitlement(user.id), getMyJourney(), getFriendsAlong()]);
   if (!entitlement.entitled) return <PracticeLocked />;
 
   let meta: Subject;
@@ -37,5 +38,5 @@ export default async function PracticePage({
 
   const { game } = await searchParams;
   const skill = subject === 'math' && game === 'numberline' && ['1', '2'].includes(profile.grade) ? `${profile.grade}.numberline` : undefined;
-  return <PracticeClient key={`${user.id}:${profile.grade}:${skill ?? 'mixed'}`} studentId={user.id} subject={meta} grade={profile.grade} skill={skill} progress={progress} avatar={profile.avatar} />;
+  return <PracticeClient key={`${user.id}:${profile.grade}:${skill ?? 'mixed'}`} studentId={user.id} subject={meta} grade={profile.grade} skill={skill} progress={progress} avatar={profile.avatar} friends={friends} />;
 }

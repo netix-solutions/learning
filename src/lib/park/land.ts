@@ -1,5 +1,6 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, type Matrix4, Matrix4 as M4, Mesh, MeshStandardMaterial, Vector3 } from "three";
-import { TAU, type Triple } from "./kit";
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, type Matrix4, Matrix4 as M4, Mesh, MeshLambertMaterial, Vector3 } from "three";
+import { BUMP, matte, TAU, type Triple } from "./kit";
+import { DIRT, GRASS, pictures } from "./surface";
 
 /** The park is a round walk: a pond in the middle, a path around it, hills all around. */
 export const PATH = 25;
@@ -54,18 +55,18 @@ export function buildLand(look: Look, solids: { x: number; z: number; r: number 
   for (let r = 0; r < 8; r += 4) rings.push(r);
   for (let r = 8; r < 13; r += 0.6) rings.push(r);
   for (let r = 13; r < 23; r += 1.6) rings.push(r);
-  rings.push(23.25, 23.45, 23.65, 24.4, PATH, 25.7, 26.35, 26.55, 26.75);
+  rings.push(23, 23.4, 23.8, 24.4, PATH, 25.6, 26.2, 26.6, 27);
   for (let r = 28; r < 46; r += 2) rings.push(r);
   for (let r = 46; r < 140; r *= 1.06) rings.push(r);
   const around = 144;
   const place = new Float32Array(rings.length * (around + 1) * 3);
   const colors = new Float32Array(place.length);
+  /** 1 on the path, 0 on the grass. */
+  const trodden = new Float32Array(place.length / 3);
   const index: number[] = [];
   const grass = new Color(look.grass);
   const light = new Color(look.light);
   const far = new Color(look.far);
-  const sand = new Color(look.path);
-  const edge = new Color(look.edge);
   const shore = new Color(look.shore);
   const color = new Color();
   rings.forEach((ring, i) => {
@@ -78,8 +79,8 @@ export function buildLand(look: Look, solids: { x: number; z: number; r: number 
       place.set([x, height(x, z), z], n);
       color.copy(grass).lerp(light, 0.5 + 0.5 * Math.sin(x * 0.21) * Math.sin(z * 0.19 + 1));
       color.lerp(far, smooth(44, 90, ring) * (0.55 + 0.45 * Math.sin(a * 11 + ring * 0.1)));
-      if (ring > 23.4 && ring < 26.6) color.copy(ring < 23.5 || ring > 26.5 ? edge : sand);
       if (ring < 11.5) color.copy(shore).lerp(grass, smooth(10.4, 11.4, ring));
+      trodden[n / 3] = ring < 12 ? 1 - smooth(10.4, 11.4, ring) : smooth(22.9, 23.9, ring) * (1 - smooth(26.1, 27.1, ring));
       colors.set([color.r, color.g, color.b], n);
       if (i && j) {
         const d = i * (around + 1) + j;
@@ -91,29 +92,40 @@ export function buildLand(look: Look, solids: { x: number; z: number; r: number 
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(place, 3));
   geometry.setAttribute("color", new BufferAttribute(colors, 3));
+  geometry.setAttribute("trodden", new BufferAttribute(trodden, 1));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+  const material = new MeshLambertMaterial({ vertexColors: true });
+  // Sand, snow and moon dust have no blades in them.
+  const cover = look.blades ? GRASS : DIRT;
   const soil = { value: footing(solids) };
-  // Grain up close, broad patches farther off, and soft shade where things meet the ground.
+  const sand = new Color(look.path);
+  const edge = new Color(look.edge).lerp(sand, 0.4);
+  // Blades and pebbles up close, broad patches farther off, a ragged edge along the path, and soft shade where things meet the ground.
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.parkFooting = soil;
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 parkGround;").replace("#include <begin_vertex>", "#include <begin_vertex>\nparkGround = position.xz;");
-    shader.fragmentShader = shader.fragmentShader
+    Object.assign(shader.uniforms, { parkFooting: soil, parkSkins: pictures.skins, parkSand: { value: sand }, parkEdge: { value: edge } });
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float trodden;\nvarying float parkTrodden;\nvarying vec2 parkGround;").replace("#include <begin_vertex>", "#include <begin_vertex>\nparkGround = position.xz; parkTrodden = trodden;");
+    shader.fragmentShader = matte(shader.fragmentShader)
       .replace("#include <common>", `#include <common>
         varying vec2 parkGround;
+        varying float parkTrodden;
         uniform sampler2D parkFooting;
-        float parkHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-        float parkNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(parkHash(i), parkHash(i + vec2(1.0, 0.0)), f.x), mix(parkHash(i + vec2(0.0, 1.0)), parkHash(i + vec2(1.0)), f.x), f.y); }
-        float parkRough(vec2 p) { return parkNoise(p * 1.9) * 0.5 + parkNoise(p * 5.3 + 7.0) * 0.32 + parkNoise(p * 17.0) * 0.18; }`)
+        uniform mediump sampler2DArray parkSkins;
+        uniform vec3 parkSand;
+        uniform vec3 parkEdge;
+        ${BUMP}`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-        float parkFade = 1.0 / (1.0 + vViewPosition.z * 0.045);
-        diffuseColor.rgb *= 0.8 + 0.16 * parkNoise(parkGround * 0.35) + 0.28 * mix(0.5, parkRough(parkGround), parkFade);
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.4, 0.42, 0.52), texture2D(parkFooting, parkGround / ${FOOTING * 2}.0 + 0.5).r);`)
+        vec4 parkBroad = texture(parkSkins, vec3(parkGround * 0.047, ${cover}.0));
+        vec4 parkFine = texture(parkSkins, vec3(parkGround * 0.41, ${cover}.0));
+        vec4 parkDust = texture(parkSkins, vec3(parkGround * 0.33, ${DIRT}.0));
+        float parkWay = smoothstep(0.32, 0.62, parkTrodden + (parkFine.r - 0.5) * 0.5 + (parkBroad.r - 0.5) * 0.5);
+        vec3 parkGreen = diffuseColor.rgb * (0.42 + parkFine.r * 0.72 + (parkBroad.r - 0.5) * 0.9);
+        parkGreen = mix(parkGreen, parkGreen * vec3(1.5, 1.12, 0.75), parkBroad.a * 0.8);
+        vec3 parkDry = (parkGround.x * parkGround.x + parkGround.y * parkGround.y < 200.0 ? diffuseColor.rgb : mix(parkEdge * 0.8, parkSand, smoothstep(0.5, 1.0, parkTrodden))) * (0.3 + parkDust.r * 1.25);
+        diffuseColor.rgb = mix(parkGreen, parkDry, parkWay);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.32, 0.4), texture2D(parkFooting, parkGround / ${FOOTING * 2}.0 + 0.5).r);`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-        float parkHere = parkRough(parkGround);
-        vec2 parkTilt = vec2(parkRough(parkGround + vec2(0.03, 0.0)) - parkHere, parkRough(parkGround + vec2(0.0, 0.03)) - parkHere) * 4.0 * parkFade;
-        normal = normalize(normal - (viewMatrix * vec4(parkTilt.x, 0.0, parkTilt.y, 0.0)).xyz);`);
+        normal = parkBump(normal, -vViewPosition, parkGround, (mix(parkFine.gb, parkDust.gb, parkWay) * 2.0 - 1.0) * 1.1 / (1.0 + vViewPosition.z * 0.06));`);
   };
   const land = new Mesh(geometry, material);
   land.receiveShadow = true;
