@@ -12,13 +12,14 @@ import { OpenChildButton } from "@/components/OpenChildButton";
 import { KidQrButton } from "@/components/KidQrButton";
 import { AddChildForm } from "@/components/forms/AddChildForm";
 import { TrialOnboarding } from "@/components/billing/TrialOnboarding";
-import { NoPlanInApp } from "@/components/native/NoPlanInApp";
 import { isNativeRequest } from "@/lib/native-request";
 import { getParentEntitlement } from "@/lib/entitlement";
-import { priceForKids, formatCents } from "@/lib/billing";
+import { priceForKids, formatCents, restOfYearCents } from "@/lib/billing";
 import { gradeLabel, type ChildOverview } from "@/lib/types";
 
-export default async function ParentDashboard() {
+/** /parent?add=1 opens on "Add a child". */
+export default async function ParentDashboard({ searchParams }: PageProps<"/parent">) {
+  const adding = (await searchParams).add === "1";
   const { user, profile, supabase } = await getSessionProfile();
   if (!user) redirect("/login");
   if (profile?.role !== "parent") redirect("/home");
@@ -37,16 +38,13 @@ export default async function ParentDashboard() {
         <ParentHeader />
         <main className="app-screen wrap parent-page">
           <FitBox min={0.5}>
-          <h1>Welcome, {profile.display_name}!</h1>
-          {native ? <NoPlanInApp /> : (
-            <>
-              <p className="parent-lede">
-                One quick step to start your free trial. Then you&apos;ll set up your
-                kids&apos; logins.
-              </p>
-              <TrialOnboarding />
-            </>
-          )}
+          <h1>{ent.codeEnded ? "Your free code has ended" : `Welcome, ${profile.display_name}!`}</h1>
+          <p className="parent-lede">
+            {ent.kids > 0
+              ? "Start your free trial to keep going. Everything your kids earned is saved."
+              : "One quick step to start your free trial. Then you’ll set up your kids’ logins."}
+          </p>
+          <TrialOnboarding kidsOnAccount={ent.kids} />
           </FitBox>
         </main>
       </>
@@ -56,20 +54,32 @@ export default async function ParentDashboard() {
   const planLabel = !ent.billingEnabled
     ? "Free for a limited time"
     : ent.reason === "grandfathered"
-      ? "Founding family · free"
+      ? "Early family, free"
       : ent.reason === "coupon"
         ? "Free with code"
         : ent.reason === "trialing"
           ? "Free trial active"
           : ent.reason === "subscribed"
-            ? `${formatCents(priceForKids(Math.max(1, ent.kids)))}/mo`
+            ? `${formatCents(priceForKids(Math.max(1, ent.kids)))} a year`
             : "Subscribe to unlock";
+
+  // Say what another child costs before it is added.
+  const nextYearly = `${formatCents(priceForKids(ent.kids + 1))} a year`;
+  const addCost =
+    ent.kids === 0
+      ? null
+      : ent.reason === "trialing"
+        ? `Nothing to pay today. With one more child, your plan is ${nextYearly} after the trial.`
+        : ent.reason === "subscribed"
+          ? `Adding a child charges your card ${formatCents(restOfYearCents(ent.trialEndsAt))} now, for the rest of this year. Your plan then renews at ${nextYearly}.`
+          : null;
 
   return (
     <>
       <ParentHeader current="family" />
       <main className="app-screen wrap parent-page">
         <FamilyBoard
+          adding={adding}
           heading={
             <>
               <h1>Hi, {profile.display_name}!</h1>
@@ -90,7 +100,7 @@ export default async function ParentDashboard() {
                   </div>
                 </div>
               )}
-              <AddChildPanel />
+              <AddChildPanel cost={addCost} />
             </section>
           }
           cards={children.map((c) => ({ key: c.id, node: <ChildCard child={c} /> }))}
@@ -133,14 +143,14 @@ function ChildCard({ child: c }: { child: ChildOverview }) {
   );
 }
 
-function AddChildPanel() {
+function AddChildPanel({ cost }: { cost: string | null }) {
   return (
     <div className="add-child-body">
       <p>
         You manage your child&apos;s login. They sign in with just a username and PIN,
         no email needed.
       </p>
-      <AddChildForm />
+      <AddChildForm cost={cost} />
     </div>
   );
 }

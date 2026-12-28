@@ -1,30 +1,32 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isBillingOn } from "@/lib/settings";
+import { isNativeRequest } from "@/lib/native-request";
+import { getBillingSettings, isBillingOn } from "@/lib/settings";
 
 // Single source of truth for "is this account allowed to use the paid app?".
 // Everything funnels through here so the gating POLICY is a one-place change.
 //
 // Policy (decided with the product owner):
-//   • BILLING_ENABLED=false  → everyone is entitled (app is free). Default.
-//   • Grandfathering         → parent accounts created before BILLING_LAUNCH_AT
-//                              are free forever.
-//   • Free trial             → the trial is a STRIPE trial, created via Checkout
-//                              at signup (card on file). There is NO card-free
-//                              auto-trial: a new account is NOT entitled until it
-//                              completes Stripe Checkout. This makes starting the
-//                              trial mandatory for every new signup.
-//   • Otherwise              → entitled while the Stripe subscription is active
-//                              or trialing.
-//   • What's gated           → kids' practice (enforced server-side at the
-//                              practice route) plus a blocking paywall overlay on
-//                              /home, and on /parent ONLY once a trial has lapsed.
-//                              New accounts mid-onboarding ("needs_subscription")
-//                              keep /parent usable so they can add their kids
-//                              before being funnelled into Checkout.
+//   • Billing off            → everyone is entitled (the app is free).
+//   • iPhone and iPad app    → always free, whatever the account's plan is. It
+//                              shows no prices, and Apple allows no other
+//                              payment than its own there.
+//   • Early families         → accounts made before charging started stay free
+//                              (app_settings.free_before).
+//   • Free codes             → free with no end date, until the operator expires
+//                              the code. That ends it for everyone who used it.
+//   • Free trial             → a STRIPE trial with a card on file, started in
+//                              Checkout. There is no card-free trial.
+//   • Otherwise              → entitled while the Stripe plan is active or trialing.
+//   • What's gated           → kids' practice, lessons and books (server-side),
+//                              plus a paywall over /home, and over /parent once a
+//                              plan has lapsed. A new account without a plan yet
+//                              ("needs_subscription") gets the start-your-trial
+//                              step on /parent instead.
 
 export type EntitlementReason =
   | "billing_off"
+  | "app" // inside the iPhone and iPad app, which is free
   | "grandfathered"
   | "coupon" // an active "free" coupon comps this account (up to its kid cap)
   | "subscribed"
@@ -40,6 +42,8 @@ export type Entitlement = {
   seats: number; // kids covered by the subscription
   kids: number; // kids currently on the account
   trialEndsAt: string | null; // ISO end of the active trial/period, if any
+  codeKids: number | null; // with a free code: how many kids it covers (null = any)
+  codeEnded: boolean; // a free code used to cover this account and no longer does
 };
 
 async function kidCount(parentId: string): Promise<number> {
@@ -51,66 +55,53 @@ async function kidCount(parentId: string): Promise<number> {
   return count ?? 0;
 }
 
-function isGrandfathered(createdAt: string | null | undefined): boolean {
-  const launch = process.env.BILLING_LAUNCH_AT;
-  if (!launch || !createdAt) return false;
-  return new Date(createdAt).getTime() < new Date(launch).getTime();
-}
+/** Stripe renews on the minute but its news can lag; don't lock a paying family out meanwhile. */
+const RENEWAL_GRACE_MS = 3 * 86_400_000;
 
 /**
- * The kid cap of the best ACTIVE "free" coupon this parent has redeemed, or null
- * if none. `Infinity` means an uncapped comp. A comp only entitles while the
- * account's kid count is within the cap (see getParentEntitlement).
+ * What this parent's free codes do now: how many kids the best working one
+ * covers (Infinity = any number, null = no working code), and whether they ever
+ * used one.
  */
-async function freeCompCap(parentId: string): Promise<number | null> {
-  const admin = createAdminClient();
-  const { data } = await admin
+async function freeCodeFor(parentId: string): Promise<{ cap: number | null; used: boolean }> {
+  const { data } = await createAdminClient()
     .from("coupon_redemptions")
-    .select("coupons!inner(kind, max_kids, active)")
+    .select("coupons!inner(kind, max_kids, active, expires_at)")
     .eq("parent_id", parentId)
-    .eq("coupons.kind", "free")
-    .eq("coupons.active", true);
+    .eq("coupons.kind", "free");
 
-  if (!data || data.length === 0) return null;
-
-  let cap = 0;
-  for (const row of data) {
+  let cap: number | null = null;
+  for (const row of data ?? []) {
     // The embedded to-one relation may type as object or array; handle both.
-    const c = Array.isArray(row.coupons) ? row.coupons[0] : row.coupons;
-    const maxKids = (c as { max_kids: number | null } | null)?.max_kids;
-    if (maxKids == null) return Number.POSITIVE_INFINITY;
-    cap = Math.max(cap, maxKids);
+    const code = (Array.isArray(row.coupons) ? row.coupons[0] : row.coupons) as
+      | { max_kids: number | null; active: boolean; expires_at: string | null }
+      | null;
+    if (!code?.active || (code.expires_at && new Date(code.expires_at).getTime() < Date.now())) continue;
+    cap = Math.max(cap ?? 0, code.max_kids ?? Number.POSITIVE_INFINITY);
   }
-  return cap;
+  return { cap, used: !!data?.length };
 }
 
 /** Entitlement for a PARENT account. */
 export async function getParentEntitlement(parentId: string): Promise<Entitlement> {
   const kids = await kidCount(parentId);
+  const free = { entitled: true, billingEnabled: true, seats: kids, kids, trialEndsAt: null, codeKids: null, codeEnded: false };
 
-  if (!(await isBillingOn())) {
-    return { entitled: true, billingEnabled: false, reason: "billing_off", status: "free", seats: kids, kids, trialEndsAt: null };
-  }
+  const { billingOn, freeBefore } = await getBillingSettings();
+  if (!billingOn) return { ...free, billingEnabled: false, reason: "billing_off", status: "free" };
+  if (await isNativeRequest()) return { ...free, reason: "app", status: "free" };
 
   const admin = createAdminClient();
-
-  // Grandfathered accounts (signed up before launch) stay free forever.
-  const { data: prof } = await admin
-    .from("profiles")
-    .select("created_at")
-    .eq("id", parentId)
-    .single();
-  if (isGrandfathered(prof?.created_at)) {
-    return { entitled: true, billingEnabled: true, reason: "grandfathered", status: "grandfathered", seats: kids, kids, trialEndsAt: null };
+  if (freeBefore) {
+    const { data: prof } = await admin.from("profiles").select("created_at").eq("id", parentId).single();
+    if (prof?.created_at && new Date(prof.created_at).getTime() < new Date(freeBefore).getTime())
+      return { ...free, reason: "grandfathered", status: "grandfathered" };
   }
 
-  // A "free" coupon comps the account — checked BEFORE Stripe so it beats a
-  // lapsed subscription. It only entitles while kids are within the coupon's
-  // cap; beyond that we fall through to normal billing.
-  const cap = await freeCompCap(parentId);
-  if (cap != null && kids <= cap) {
-    return { entitled: true, billingEnabled: true, reason: "coupon", status: "coupon", seats: kids, kids, trialEndsAt: null };
-  }
+  // A working free code beats a lapsed plan, while the kids are within its limit.
+  const code = await freeCodeFor(parentId);
+  if (code.cap != null && kids <= code.cap)
+    return { ...free, reason: "coupon", status: "coupon", codeKids: Number.isFinite(code.cap) ? code.cap : null };
 
   const { data: sub } = await admin
     .from("subscriptions")
@@ -119,56 +110,35 @@ export async function getParentEntitlement(parentId: string): Promise<Entitlemen
     .maybeSingle();
 
   const status = sub?.status ?? "free";
-  const activeStatus = status === "active" || status === "trialing";
-  const notExpired =
-    !sub?.current_period_end || new Date(sub.current_period_end).getTime() > Date.now();
-  const subEntitled = activeStatus && notExpired;
-
-  // The only path to a trial is Stripe Checkout — there is no card-free
-  // auto-trial. A brand-new account that has never created a Stripe subscription
-  // is mid-onboarding ("needs_subscription"); an account whose subscription has
-  // since lapsed is "locked" (gets the blocking paywall).
-  const hasRealSub = !!sub?.stripe_subscription_id;
-  const entitled = subEntitled;
-  const reason: EntitlementReason = subEntitled
-    ? status === "trialing"
-      ? "trialing"
-      : "subscribed"
-    : hasRealSub
-      ? "locked"
-      : "needs_subscription";
-
-  // Surface when the current paid/trial window ends, so the UI can nudge.
-  const trialEndsAt =
-    subEntitled && sub?.current_period_end
-      ? new Date(sub.current_period_end).toISOString()
-      : null;
+  const running = status === "active" || status === "trialing";
+  const inTime = !sub?.current_period_end || new Date(sub.current_period_end).getTime() + RENEWAL_GRACE_MS > Date.now();
+  const entitled = running && inTime;
 
   return {
     entitled,
     billingEnabled: true,
-    reason,
+    reason: entitled
+      ? status === "trialing" ? "trialing" : "subscribed"
+      : sub?.stripe_subscription_id ? "locked" : "needs_subscription",
     status,
     seats: sub?.seats ?? 0,
     kids,
-    trialEndsAt,
+    trialEndsAt: entitled && sub?.current_period_end ? new Date(sub.current_period_end).toISOString() : null,
+    codeKids: null,
+    codeEnded: code.used,
   };
 }
 
 /** Entitlement for a STUDENT — entitled if ANY linked parent is entitled. */
 export async function getStudentEntitlement(studentId: string): Promise<Entitlement> {
-  if (!(await isBillingOn())) {
-    return { entitled: true, billingEnabled: false, reason: "billing_off", status: "free", seats: 0, kids: 0, trialEndsAt: null };
-  }
-  const admin = createAdminClient();
-  const { data: links } = await admin
-    .from("parent_child")
-    .select("parent_id")
-    .eq("child_id", studentId);
+  const none = { seats: 0, kids: 0, trialEndsAt: null, codeKids: null, codeEnded: false };
+  if (!(await isBillingOn())) return { ...none, entitled: true, billingEnabled: false, reason: "billing_off", status: "free" };
+  if (await isNativeRequest()) return { ...none, entitled: true, billingEnabled: true, reason: "app", status: "free" };
 
+  const { data: links } = await createAdminClient().from("parent_child").select("parent_id").eq("child_id", studentId);
   for (const link of links ?? []) {
     const e = await getParentEntitlement(link.parent_id as string);
     if (e.entitled) return e;
   }
-  return { entitled: false, billingEnabled: true, reason: "locked", status: "locked", seats: 0, kids: 0, trialEndsAt: null };
+  return { ...none, entitled: false, billingEnabled: true, reason: "locked", status: "locked" };
 }

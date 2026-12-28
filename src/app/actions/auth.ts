@@ -6,7 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { childEmail, childPassword } from "@/lib/auth";
 import { kidCodeUrl } from "@/lib/kid-code";
+import { createCheckoutUrl } from "@/lib/checkout";
+import { applyCode, checkCode } from "@/lib/codes";
 import { isNativeRequest } from "@/lib/native-request";
+import { isBillingOn } from "@/lib/settings";
 import { sendEmail } from "@/lib/email";
 import { welcomeEmail } from "@/lib/email-templates";
 
@@ -48,8 +51,16 @@ export async function signUpParent(
   if (password.length < 8)
     return { error: "Password must be at least 8 characters." };
 
+  // On the website the same form picks the number of kids and takes a code.
+  const paid = !(await isNativeRequest()) && (await isBillingOn());
+  const code = paid ? String(formData.get("code") ?? "").trim() : "";
+  if (code) {
+    const problem = await checkCode(code);
+    if (problem) return { error: problem };
+  }
+
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: { data: { role: "parent", display_name: name, phone } },
@@ -59,6 +70,17 @@ export async function signUpParent(
 
   // Branded welcome email — best effort; never blocks or fails signup.
   await sendEmail({ to: email, ...welcomeEmail({ name }) }).catch(() => {});
+
+  // Straight on to the card, unless a free code makes that unnecessary. If
+  // either step fails, /parent offers it again.
+  if (paid && data.user) {
+    const applied = code ? await applyCode(code, data.user.id) : null;
+    const free = applied && !("error" in applied) && applied.kind === "free";
+    if (!free && !(applied && "error" in applied)) {
+      const checkout = await createCheckoutUrl({ id: data.user.id, email, name }, formData.get("kids"), { justSignedUp: true });
+      if ("url" in checkout) redirect(checkout.url);
+    }
+  }
 
   // ?welcome=1 lets the client fire the GA sign_up conversion on landing.
   redirect("/parent?welcome=1");

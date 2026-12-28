@@ -47,7 +47,7 @@ export function BillingToggle({ enabled }: { enabled: boolean }) {
           </h3>
           <p className="mt-1 text-sm text-slate-500">
             {on
-              ? "Sales pricing is shown and new families must start a paid trial."
+              ? "New families start a 7-day trial with a card. Families from before charging began, and the iPhone and iPad app, stay free."
               : 'The whole app is free and the site reads "free for a limited time."'}
           </p>
         </div>

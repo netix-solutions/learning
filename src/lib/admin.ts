@@ -20,15 +20,13 @@ import type { Grade, Role } from "@/lib/types";
 export const ADMIN_COOKIE = "ss_admin";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 
-// Credentials default to the values requested for this build so the dashboard
-// works out-of-the-box, but are overridable via env for the live deploy.
+// Never give these a default: this repository is public. Without a password set
+// in the environment, nobody can sign in.
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "email@netixsolutions.com";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "NetixSolutions2026!";
-// Signing secret for the session cookie. Falls back to the password so the
-// cookie can't be forged without knowing the credentials, but SHOULD be set to
-// an independent random value in production.
-const ADMIN_SECRET =
-  process.env.ADMIN_SECRET ?? `ss-admin-${ADMIN_PASSWORD}`;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "";
+// Signs the session cookie. ADMIN_SECRET may be left out; changing the password
+// then signs every admin out.
+const ADMIN_SECRET = ADMIN_PASSWORD && `${process.env.ADMIN_SECRET ?? "ss-admin"}-${ADMIN_PASSWORD}`;
 
 /** Constant-time string compare that won't throw on length mismatch. */
 function safeEqual(a: string, b: string) {
@@ -45,6 +43,7 @@ function safeEqual(a: string, b: string) {
 /** True only if the email + password match the configured admin credentials. */
 export function verifyAdminCredentials(email: string, password: string) {
   return (
+    !!ADMIN_PASSWORD &&
     safeEqual(email.trim().toLowerCase(), ADMIN_EMAIL.toLowerCase()) &&
     safeEqual(password, ADMIN_PASSWORD)
   );
@@ -62,7 +61,7 @@ export function createAdminToken(now = Date.now()) {
 
 /** Validate a session token: correct signature AND not past its expiry. */
 export function verifyAdminToken(token: string | undefined, now = Date.now()) {
-  if (!token) return false;
+  if (!token || !ADMIN_SECRET) return false;
   const dot = token.lastIndexOf(".");
   if (dot <= 0) return false;
   const exp = token.slice(0, dot);
@@ -464,7 +463,8 @@ export type AdminCoupon = {
   trialDays: number | null;
   active: boolean;
   maxRedemptions: number | null;
-  redeemedCount: number;
+  /** Accounts using it today (a deleted account no longer counts). */
+  families: number;
   expiresAt: string | null;
   createdAt: string;
 };
@@ -475,7 +475,7 @@ export async function getAdminCoupons(): Promise<AdminCoupon[]> {
   const { data } = await db
     .from("coupons")
     .select(
-      "code, kind, description, max_kids, trial_days, active, max_redemptions, redeemed_count, expires_at, created_at",
+      "code, kind, description, max_kids, trial_days, active, max_redemptions, expires_at, created_at, coupon_redemptions(count)",
     )
     .order("created_at", { ascending: false });
 
@@ -487,7 +487,7 @@ export async function getAdminCoupons(): Promise<AdminCoupon[]> {
     trialDays: r.trial_days,
     active: r.active,
     maxRedemptions: r.max_redemptions,
-    redeemedCount: r.redeemed_count,
+    families: (r.coupon_redemptions as unknown as { count: number }[] | null)?.[0]?.count ?? 0,
     expiresAt: r.expires_at,
     createdAt: r.created_at,
   }));

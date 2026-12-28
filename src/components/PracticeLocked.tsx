@@ -13,8 +13,7 @@ export function PracticeLocked() {
         Ask a grown-up to unlock SunSharp
       </h1>
       <p className="mt-3 text-lg">
-        A parent needs an active subscription so you can keep playing and
-        learning. Your progress is saved!
+        A grown-up can turn it back on from their account. Your progress is saved!
       </p>
       <Link
         href="/home"
