@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ActivityTracker } from "@/components/ActivityTracker";
 import { AudioControls } from "@/components/AudioControls";
+import { MusicSwitch } from "@/components/MusicSwitch";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/ui/Icon";
 import { LandMap } from "@/components/world/LandMap";
@@ -102,7 +103,7 @@ export function WorldScreen({ studentId = "preview", steps, avatar, grade, toys,
     <header className="world-top">
       <Link href="/home" aria-label="Home" title="Home" className="practice-tool"><Icon name="home" size={26} /></Link>
       <p className="world-name" aria-hidden="true">{land.name}</p>
-      <AudioControls />
+      <div className="world-sound"><MusicSwitch /><AudioControls /></div>
     </header>
     <div role="status" className="world-note-place">
       {works === null ? <p className="world-note">Opening {LANDS[own].name}…</p>
