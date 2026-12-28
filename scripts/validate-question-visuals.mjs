@@ -14,6 +14,7 @@ import { TOPIC_RULES, topicVisual } from "../src/lib/question-visuals/topics.ts"
 import { biggerBankRows } from "./generate-bigger-bank.mjs";
 import { buildMorePractice } from "./generate-more-practice.mjs";
 import { questionUpgradeRows, readBank } from "./generate-question-upgrade.mjs";
+import { thousandsMoreRows } from "./generate-thousands-more.mjs";
 import { QUESTION_VISUAL_SAMPLES } from "./question-visual-samples.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -21,7 +22,7 @@ const bank = [
   ...readBank(new URL("supabase/seeds/questions.sql", root)),
   ...questionUpgradeRows().filter((q) => q.kind === "mcq"),
   ...buildMorePractice().filter((q) => q.kind === "mcq"),
-  ...biggerBankRows().filter((q) => q.grade !== "PK"),
+  ...[...biggerBankRows(), ...thousandsMoreRows()].filter((q) => q.grade !== "PK"),
 ];
 
 // Each rule must still be the one that draws at least one question.
