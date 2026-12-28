@@ -106,6 +106,9 @@ body:has(.app-screen) > :is(.connection-notice, .speech-notice) { position: fixe
 .picture-dialog h2 { font-size: 24px; font-weight: 700; letter-spacing: -.035em; line-height: 1.12; }
 .picture-dialog > header button { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; background: #e9ecfa; }
 .picture-dialog > [role=alert] { flex: none; margin-top: 8px; text-align: center; font-weight: 600; }
+.app-dialog.picture-dialog.is-short { width: min(620px, calc(100vw - 24px)); height: min(440px, calc(100dvh - 16px)); }
+.picture-more { flex: none; margin-top: 8px; text-align: center; font-size: 15px; font-weight: 500; }
+.picture-more.btn-pop { align-self: center; padding: 10px 20px; background: var(--action); color: #fff; font-size: 17px; font-weight: 600; }
 .picture-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 5px; border-radius: 20px; background: var(--wash); font-size: 14px; font-weight: 600; line-height: 1.15; transition: transform .14s ease; }
 .picture-choice:active:not(:disabled) { transform: scale(.95); }
 .picture-choice[aria-pressed=true] { background: var(--brand); }

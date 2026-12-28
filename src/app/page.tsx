@@ -66,7 +66,7 @@ export default async function Home() {
   const faqs = [
     { q: 'Who is SunSharp for?', a: 'SunSharp is designed for children in Pre-K through fifth grade. A parent chooses each child’s grade, and children practice grade-level skills in math, reading, science, and more.' },
     { q: 'Do kids and parents use the same login?', a: 'No. Parents use an email and password to manage the family and see progress. Kids use the username and PIN their parent creates to open their own practice and world.' },
-    { q: 'What if my child gets an answer wrong?', a: 'Trying is part of learning. Children can use hints and explanations, explore a related lesson, and keep practicing. A miss they work out counts just as much as a first right answer.' },
+    { q: 'What if my child gets an answer wrong?', a: 'Trying is part of learning. Children can use hints and explanations, explore a related lesson, and keep practicing. A miss they work out counts too, for half as much as getting it right the first time.' },
     { q: 'Can we use it on an iPad or phone?', a: 'Yes. SunSharp works in the browser on tablets, phones, and laptops. You can also add it to your home screen for an app-like experience. An internet connection is recommended for the full experience.' },
     { q: 'How much does it cost?', a: billingOn ? `${offer} The whole 3D world and the parent dashboard are included. See Pricing for the family plan and subscription details.` : 'SunSharp is free for a limited time, with no credit card required. You can explore the subjects, the 3D world, and the parent dashboard. See Pricing for details.' },
     { q: 'Are there ads or things kids need to pay for?', a: 'There are no ads. Kids open new lands and toys by practicing. Parents manage the family account and any subscription; children do not need a payment card.' },
@@ -74,13 +74,13 @@ export default async function Home() {
   return <main>
     <FrontStage cta={cta} picture={<ScenePicture first wide={frontWide} tall={frontTall} />}>
       <h1 id="landing-title">A little practice. <span>A big adventure.</span></h1>
-      <p>Real math, reading and science for <span>Pre-K</span> to grade 5. Every right answer moves your child’s toy through a 3D world.</p>
+      <p>Real math, reading and science for <span>Pre-K</span> to grade 5. Right answers move your child’s toy through a 3D world.</p>
       <Link href="/signup" className="cta">{cta}<Icon name="right" size={24} /></Link>
     </FrontStage>
 
     <LandTrail pictures={lands.map(([wide, tall]) => <ScenePicture key={wide.src} wide={wide} tall={tall} />)}>
       <h2 id="lands-heading">One trail through seven lands.</h2>
-      <p>A chest opens every three right answers. A new land opens every twelve.</p>
+      <p>In grade 2, a chest takes about 9 right answers and a new land about 36. The next land waits until most answers are right the first time.</p>
     </LandTrail>
 
     <div data-silent-click>
@@ -96,7 +96,7 @@ export default async function Home() {
 
       <section className="toy-crowd" aria-labelledby="toys-heading">
         <ScenePicture wide={toysWide} tall={toysTall} alt="Toy characters gathered in Sunny Park: a panda, an astronaut, a wizard, a dragon, a robot and many more" />
-        <div className="wrap"><h2 id="toys-heading">Who will they be?</h2><p>Kids pick the toy that walks the trail. 35 are free from the start, and 29 more are waiting in the toy shop, for tokens they earn by practicing.</p></div>
+        <div className="wrap"><h2 id="toys-heading">Who will they be?</h2><p>Kids pick the toy that walks the trail. Four are free from the start, and 60 more are waiting in the toy shop, for tokens they earn with right answers.</p></div>
       </section>
 
       <section className="band band-white" aria-labelledby="parents-heading"><div className="wrap parent-split">

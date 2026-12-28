@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 const STEPS = [
   { title: "Grown-ups set it up", desc: "A parent creates the account and adds each child with a fun username and 4-digit PIN — no email or personal info from kids." },
-  { title: "Kids practice & play", desc: "Short, game-like rounds in math, reading, and science. Every right answer moves them along a trail through a 3D world." },
+  { title: "Kids practice & play", desc: "Short, game-like rounds in math, reading, and science. Right answers move them along a trail through a 3D world." },
   { title: "You watch them grow", desc: "Your dashboard shows progress by subject and skill, alongside grade-level goals — so you always know how they're doing." },
 ];
 

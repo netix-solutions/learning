@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { childEmail, childPassword, getSessionProfile } from "@/lib/auth";
 import { syncSubscriptionSeats } from "@/lib/billing-sync";
-import { AVATARS, DEFAULT_AVATAR, GRADES, type Grade } from "@/lib/types";
+import { DEFAULT_AVATAR, FREE_AVATARS, GRADES, type Grade } from "@/lib/types";
 
 export type ChildFormState = {
   error: string | null;
@@ -61,7 +61,7 @@ export async function createChild(
   if (!/^\d{4}$/.test(pin))
     return { error: "PIN must be exactly 4 digits.", success: null };
 
-  const safeAvatar = AVATARS.includes(avatar) ? avatar : DEFAULT_AVATAR;
+  const safeAvatar = FREE_AVATARS.includes(avatar) ? avatar : DEFAULT_AVATAR;
   const admin = createAdminClient();
 
   const { data, error } = await admin.auth.admin.createUser({
@@ -136,7 +136,7 @@ export async function removeChild(childId: string): Promise<{ error: string | nu
  * the shop are worn through the shop, which goes back to this picture later.
  */
 export async function changeAvatar(avatar: string, childId?: string): Promise<{ error: string | null }> {
-  if (!AVATARS.includes(avatar)) return { error: "Pick one of the pictures." };
+  if (!FREE_AVATARS.includes(avatar)) return { error: "Pick one of the pictures." };
   const failed = { error: "That picture could not be saved. Please try again." };
 
   if (childId === undefined) {

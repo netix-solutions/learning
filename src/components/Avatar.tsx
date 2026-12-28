@@ -62,6 +62,9 @@ export const AVATAR_IDS = AVATAR_DEFS.map((d) => d.id);
 
 export const DEFAULT_AVATAR = "fox";
 
+/** The pictures every child can use from the start. The others are bought in the toy shop with tokens. */
+export const FREE_AVATARS = ["fox", "dog", "cat", "bunny"];
+
 /** Avatars bought in the shop are stored as an image path/URL, not an id. */
 export function isImageAvatar(id: string) {
   return id.startsWith("/") || id.startsWith("http");

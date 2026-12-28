@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LandPicture } from "@/components/world/LandPicture";
 import { Icon } from "@/components/ui/Icon";
-import { LAND_STEPS, LANDS, type LandId } from "@/lib/journey";
+import { answersTo, atStep, LAND_STEPS, LANDS, type LandId } from "@/lib/journey";
 
 const COPY: Record<LandId, string> = {
   park: "Swings, a merry-go-round, a duck pond and balloons to ride.",
@@ -52,7 +52,7 @@ export function LandTrail({ pictures, children }: { pictures: ReactNode[]; child
       <div className="trail-words wrap">{children}</div>
       <div className="trail-dock wrap">
         <div className="trail-card" aria-live="polite">
-          <p className="trail-card-step">{here ? `Opens after ${here * LAND_STEPS} right answers` : "Open from the first question"}</p>
+          <p className="trail-card-step">{here ? `About ${answersTo(atStep(0), here * LAND_STEPS)} right answers in, for grade 2` : "Open from the first question"}</p>
           <h3>{land.name}</h3>
           <p>{COPY[land.id]}</p>
           <p className="trail-card-chests"><Icon name="gift" size={22} /><span><span className="sr-only">In its chests: </span>{land.treasures.join(", ")}</span></p>

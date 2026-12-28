@@ -1,4 +1,4 @@
-import { findAt, NEW_JOURNEY, placeAt, type Find, type Journey } from "@/lib/journey";
+import { findAt, NEW_JOURNEY, placeAt, STEP_POINTS, type Find, type Journey, type Progress } from "@/lib/journey";
 
 /**
  * How the screens tell the 3D world what just happened. They only send cues and
@@ -49,8 +49,10 @@ export function setJourney(next: Partial<Journey>) {
 }
 /** Puts the child on the trail where the server says they are. A saved step is never taken back on this device. */
 let walker = "";
-export function beginJourney(who: string, steps: number, avatar: string) {
-  setJourney({ steps: who === walker ? Math.max(steps, journey.steps) : steps, avatar });
+export function beginJourney(who: string, progress: Progress, avatar: string) {
+  const further = who === walker && journey.steps * STEP_POINTS + journey.part > progress.steps * STEP_POINTS + progress.part;
+  setJourney(further ? { avatar } : { ...progress, avatar });
+  ahead = null;
   walker = who;
   known.forEach((tell) => tell());
   known = [];
@@ -97,10 +99,24 @@ const PATIENCE = 14_000;
 /** How long a find stays up when there is no trip to watch. */
 export const WITHOUT_WORLD = 1900;
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+/** What the server counted last, when the child's character still has to walk there. */
+let ahead: Progress | null = null;
+/** The server counted an answer. The trail fills up now, and the character sets off with `walkOn()`. */
+export function learned(progress: Progress) {
+  if (progress.steps < journey.steps) return;
+  ahead = progress;
+  setJourney(progress.steps > journey.steps ? { part: STEP_POINTS, gate: null } : progress);
+}
+/** Walks to where the server says the child is. Often that is right here. */
+export async function walkOn() {
+  while (ahead && ahead.steps > journey.steps) await travel();
+  if (ahead) setJourney(ahead);
+  ahead = null;
+}
 /** One step along the trail. Settles when the child's character has arrived. The page stays clear until `arrived()`. */
-export async function travel() {
+async function travel() {
   const steps = journey.steps + 1;
-  setJourney({ steps });
+  setJourney({ steps, part: 0, gate: null });
   if (traveler || findAt(steps)) document.documentElement.dataset.traveling = "";
   if (traveler) await Promise.race([traveler(steps), wait(PATIENCE)]);
   else {
