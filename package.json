@@ -24,6 +24,8 @@
     "validate:more-practice": "node scripts/validate-more-practice.mjs",
     "generate:bigger-bank": "node scripts/generate-bigger-bank.mjs",
     "validate:bigger-bank": "node scripts/validate-bigger-bank.mjs",
+    "generate:thousands-more": "node scripts/generate-thousands-more.mjs",
+    "validate:thousands-more": "node scripts/validate-thousands-more.mjs",
     "validate:books": "node scripts/validate-books.mjs",
     "validate:question-visuals": "node scripts/validate-question-visuals.mjs",
     "validate:coach": "node scripts/validate-coach.mjs"

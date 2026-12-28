@@ -46,6 +46,7 @@ export const SKILL_TEACH: Record<string, SkillTeach> = {
   "2.measure": { title: "Measuring and comparing", tip: "Choose a unit that fits the object. To find how much longer, subtract the two lengths." },
   "2.data": { title: "Reading data", tip: "Find the number for each group first. How many more means subtract. In all means add." },
   "2.frac": { title: "Halves, thirds and fourths", tip: "The parts must be equal. 2 equal parts are halves, 3 are thirds, and 4 are fourths. More parts means smaller parts." },
+  "2.shape": { title: "Flat shapes", tip: "Count the sides and the corners. A shape keeps its name even when it is turned or tiny." },
   "3.muldiv": { title: "Multiply & divide", tip: "Multiplying is repeated adding: 7 × 6 means 7 groups of 6. Dividing splits into equal groups: 56 ÷ 8 asks how many 8s make 56." },
   "3.perim": { title: "Perimeter", tip: "Perimeter is the distance all the way around. Add up every side. For a rectangle: 2 × (length + width)." },
   "3.frac": { title: "Comparing fractions", tip: "With the same whole, a smaller bottom number means bigger pieces. 1/2 is bigger than 1/4." },
@@ -54,6 +55,7 @@ export const SKILL_TEACH: Record<string, SkillTeach> = {
   "3.time": { title: "How long did it take?", tip: "Count on from the start to the end. Jump to the next hour first, then add the minutes that are left." },
   "3.word": { title: "Word problems", tip: "Ask what each number stands for. Equal groups means multiply, sharing means divide. Do one step at a time." },
   "3.data": { title: "Graphs with a key", tip: "Read the key first. If each star stands for 5 books, multiply the number of stars by 5." },
+  "3.shape": { title: "Four-sided shapes and symmetry", tip: "Check two things: are the sides equal, and are the corners square? Fold a shape in your mind to see if the halves match." },
   "4.mul": { title: "Multiplying bigger numbers", tip: "Break the number apart. 23 × 4 → (20 × 4) + (3 × 4) = 80 + 12 = 92." },
   "4.frac": { title: "Equivalent fractions", tip: "Multiply (or divide) the top and bottom by the same number. 1/2 = 3/6 because both were multiplied by 3." },
   "4.place": { title: "Place value to thousands", tip: "Each place is 10× the one to its right: ones, tens, hundreds, thousands. In 6,420 the 6 means 6,000." },
@@ -63,6 +65,7 @@ export const SKILL_TEACH: Record<string, SkillTeach> = {
   "4.angle": { title: "Angles", tip: "A right angle is 90 degrees, like a square corner. Smaller is acute. Bigger is obtuse. A straight line is 180 degrees." },
   "4.fracadd": { title: "Add & subtract fractions", tip: "When the bottoms match, the pieces are the same size. Add or subtract the tops and keep the bottom." },
   "4.convert": { title: "Changing units", tip: "1 foot is 12 inches, 1 hour is 60 minutes, 1 meter is 100 centimeters. Multiply to change big units into small ones." },
+  "4.pattern": { title: "Patterns and rules", tip: "Look at how one number becomes the next. Then check that the same rule works for all of them." },
   "5.dec": { title: "Decimal math", tip: "Line up the dots, then add or subtract as usual: 0.40 + 0.35 = 0.75. Multiplying by 10 moves the dot one place right." },
   "5.frac": { title: "Adding fractions", tip: "Make the bottoms match first. 1/2 + 1/4 → change 1/2 to 2/4, then 2/4 + 1/4 = 3/4." },
   "5.order": { title: "Order of operations", tip: "Do multiplication and division before adding and subtracting. 3 + 4 × 2 → 4 × 2 = 8 first, then 3 + 8 = 11." },
@@ -72,6 +75,7 @@ export const SKILL_TEACH: Record<string, SkillTeach> = {
   "5.coord": { title: "Points on a grid", tip: "In (3, 5), go right 3 first, then up 5." },
   "5.data": { title: "Mean, mode and range", tip: "Mean: add them all, then divide by how many there are. Mode: the one you see most. Range: biggest minus smallest." },
   "5.convert": { title: "Changing units", tip: "Going to a smaller unit, multiply. Going to a bigger unit, divide. 2.5 meters is 250 centimeters." },
+  "5.shape": { title: "Sorting shapes and solids", tip: "Name a triangle by its sides or its angles. For a solid, count the flat faces first." },
 
   // ---- Reading ----
   "K.sound": { title: "Letter sounds & rhymes", tip: "Say the word slowly and listen to the sounds. Words rhyme when they end the same — cat and hat both end in “-at.”" },

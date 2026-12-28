@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { biggerBankRows } from "./generate-bigger-bank.mjs";
 import { prekRows, SOUND_FIXES } from "./generate-prek-upgrade.mjs";
+import { thousandsMoreRows } from "./generate-thousands-more.mjs";
 import { questionUpgradeRows } from "./generate-question-upgrade.mjs";
 import { PREK_QUESTIONS } from "./prek-content.mjs";
 import { pictureName, preKParts, preKQuestion, preKSpeech } from "../src/lib/prek.ts";
@@ -15,7 +16,7 @@ import { books as BOOKS } from "./books/catalog.mjs";
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const segments = (s) => [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(s)].map((x) => x.segment);
 const pics = (s) => segments(s).filter((g) => /\p{Extended_Pictographic}/u.test(g) && g !== "❓");
-const rows = [...prekRows(), ...biggerBankRows().filter((q) => q.grade === "PK")];
+const rows = [...prekRows(), ...[...biggerBankRows(), ...thousandsMoreRows()].filter((q) => q.grade === "PK")];
 const earlier = [...PREK_QUESTIONS.map((q) => ({ subject_id: q.subject, skill: q.skill, prompt: q.prompt, explanation: q.explanation, choices: q.choices, answer_index: q.choices.indexOf(q.answer), payload: null })), ...questionUpgradeRows().filter((q) => q.grade === "PK").map((q) => ({ ...q, prompt: new Map(SOUND_FIXES).get(q.prompt) ?? q.prompt }))];
 const problems = [];
 let solved = 0;
