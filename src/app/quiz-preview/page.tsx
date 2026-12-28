@@ -8,9 +8,9 @@ import {QUESTION_VISUAL_SAMPLES} from '../../../scripts/question-visual-samples.
 import {numberLineQuestions} from '../../../scripts/number-line-content.mjs';
 import {READING_STORIES} from '@/lib/content/reading-stories';
 import {SCIENCE_OBSERVATIONS} from '@/lib/content/science-observations';
-export default async function Page({searchParams}: {searchParams: Promise<{grade?: string; scenario?:string; show?:string}>}) {
+export default async function Page({searchParams}: {searchParams: Promise<{grade?: string; scenario?:string; show?:string; friends?:string}>}) {
   if(process.env.NODE_ENV === 'production') notFound();
-  const {grade = 'K',scenario='math',show='reading'} = await searchParams;
+  const {grade = 'K',scenario='math',show='reading',friends} = await searchParams;
   if(!['PK','K','1','2','3','4','5'].includes(grade)) notFound();
   const previews:PracticePreview=[];
   function add(question:PracticeQuestion,answer:SubmittedAnswer|{index:number},explanation:string){const correct=typeof answer==='object'&&'index' in answer?answer.index:answer;previews.push({question,result:{is_correct:true,correct,correct_index:typeof correct==='number'?correct:0,explanation,xp_earned:0,new_xp:0,new_streak:0,new_badges:[]}});}
@@ -54,5 +54,5 @@ export default async function Page({searchParams}: {searchParams: Promise<{grade
     const bank=mathProgressionQuestions().filter(q=>q.grade===grade&&(scenario==='math'?q.kind==='mcq'&&q.difficulty===3:q.kind===scenario));
     for(const [i,q] of bank.slice(0,4).entries())add({...q,id:`math-${i}`,choices:q.choices??[]} as PracticeQuestion,q.kind==='mcq'?q.answer_index:q.answer,q.explanation);
   }
-  return <PracticeClient grade={grade as Grade} preview={previews} studentId="isolated-quiz-preview" subject={{id:'daily',name:'Practice quizzes',emoji:'⭐',color:'blue',sort:0}} />;
+  return <PracticeClient friends={friends?.split(",")} grade={grade as Grade} preview={previews} studentId="isolated-quiz-preview" subject={{id:'daily',name:'Practice quizzes',emoji:'⭐',color:'blue',sort:0}} />;
 }
