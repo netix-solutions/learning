@@ -291,7 +291,10 @@ export function gate(site: Site, color: string) {
   const star = new Shape();
   for (let i = 0; i < 10; i++) { const [r, a] = [i % 2 ? 0.34 : 0.76, (i / 10) * TAU]; star[i ? "lineTo" : "moveTo"](Math.sin(a) * r, Math.cos(a) * r); }
   star.closePath();
-  kit.add(new ExtrudeGeometry(star, { depth: 0.16, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.07, bevelSegments: 2 }).translate(0, 0, -0.08).rotateY(Math.PI / 2), { color: "#ffc426", top: "#ffe07a", of: "enamel", at: [0, tall + wide + 0.85, 0] });
+  // On its own, so that the front page can keep it from behind the words.
+  const top = new Kit();
+  top.add(new ExtrudeGeometry(star, { depth: 0.16, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.07, bevelSegments: 2 }).translate(0, 0, -0.08).rotateY(Math.PI / 2), { color: "#ffc426", top: "#ffe07a", of: "enamel", at: [0, tall + wide + 0.85, 0] });
+  site.piece(top).name = "gate star";
   site.solids.push(...[-wide, wide].map((z) => { const p = site.world([0, 0, z]); return { x: p.x, z: p.z, r: 0.7 }; }));
 }
 
