@@ -2,9 +2,8 @@ import Link from 'next/link';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Icon } from '@/components/ui/Icon';
 
-/** `over` floats on the 3D world at the top of the front page. */
-export function MarketingNav({ over = false }: { over?: boolean }) {
-  return <nav aria-label="Main navigation" className={`marketing-nav${over ? ' is-over' : ''}`} data-silent-click>
+export function MarketingNav() {
+  return <nav aria-label="Main navigation" className="marketing-nav" data-silent-click>
     <div className="marketing-nav-inner wrap">
       <BrandLogo href="/" />
       <div className="marketing-nav-info"><Link href="/about">About</Link><Link href="/pricing">Pricing</Link></div>

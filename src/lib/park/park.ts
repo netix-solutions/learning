@@ -262,7 +262,7 @@ export class Park {
       this.horizon = w < h ? 0.36 : 0.34;
       const room = Math.min(w * 0.3, h * 0.24, 200);
       this.sunShown = !sunTaken;
-      this.sunGoal.set(w < h ? 0.76 : 0.72, (top + room * 0.56) / h, room / h);
+      this.sunGoal.set(w < h ? 0.76 : 0.72, sunTaken ? -0.3 : (top + room * 0.56) / h, room / h);
       return;
     }
     const { pose } = this.frame;
