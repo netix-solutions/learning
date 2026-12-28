@@ -57,6 +57,8 @@ export function beginJourney(who: string, progress: Progress, avatar: string, fr
   known.forEach((tell) => tell());
   known = [];
 }
+/** Who is playing on this device right now. */
+export const whoNow = () => walker;
 let known: (() => void)[] = [];
 /** Settles once a screen has said who is playing, so the world opens at the right place. */
 export const journeyKnown = () => new Promise<void>((done) => { if (walker) done(); else known.push(done); });

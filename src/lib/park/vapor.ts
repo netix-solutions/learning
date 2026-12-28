@@ -45,11 +45,11 @@ export class Steam {
 }
 
 /** Soft shadows for things that move, one meter square and lying flat. */
-export function shades(count: number) {
+export function shades(count: number, round = false) {
   const mesh = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new ShaderMaterial({
     transparent: true, depthWrite: false, side: DoubleSide,
     vertexShader: "varying vec2 at; void main() { at = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }",
-    fragmentShader: "varying vec2 at; void main() { vec2 edge = smoothstep(1.0, 0.45, abs(at)); gl_FragColor = vec4(0.03, 0.04, 0.06, edge.x * edge.y * 0.62); }",
+    fragmentShader: `varying vec2 at; void main() { ${round ? "float dark = smoothstep(1.0, 0.25, length(at));" : "vec2 edge = smoothstep(1.0, 0.45, abs(at)); float dark = edge.x * edge.y;"} gl_FragColor = vec4(0.03, 0.04, 0.06, dark * 0.6); }`,
   }), count);
   mesh.frustumCulled = false;
   mesh.renderOrder = 1;

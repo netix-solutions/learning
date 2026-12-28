@@ -1,9 +1,10 @@
-import { CircleGeometry, ConeGeometry, Matrix4, SphereGeometry } from "three";
+import { CircleGeometry, Color, ConeGeometry, Matrix4, Quaternion, SphereGeometry, Vector3 } from "three";
 import { playSound } from "@/lib/sound";
 import { belt, lamps, scatter } from "../build";
 import { Kit, TAU } from "../kit";
 import type { Look } from "../land";
 import type { Site } from "../site";
+import { made } from "../surface";
 
 const CREAM = "#fff8e8";
 const RED = "#ff5f57";
@@ -16,6 +17,10 @@ const SAND_TOP = "#ffe6a8";
 const WOOD = "#b98353";
 const WOOD_LIGHT = "#e4bb86";
 
+made("wood", WOOD, WOOD_LIGHT, "#a5713f", "#c58a52", "#9a5f2e", "#8a5230");
+made("enamel", RED, BLUE, TEAL, LEMON, PINK);
+made("sand", SAND, SAND_TOP, "#f0c983");
+
 export const look: Look = {
   grass: "#f7dc96", light: "#ffedb8", far: "#8fd673", path: "#e2b877", edge: "#fff3d3", shore: "#ffeec2",
   sky: ["#d6f8ff", "#4fd0ff", "#1f9df5"], fog: "#d2f6ff", shade: ["#f2fcff", "#ead49a"], sun: "#fff3d0",
@@ -27,10 +32,19 @@ export function palm(kit: Kit, random: () => number, place: Matrix4) {
   const lean = (random() - 0.5) * 1.6;
   const tall = 4.2 + random() * 1.6;
   let x = 0;
-  for (let i = 0; i < 6; i++) { const next = lean * ((i + 1) / 6) ** 1.6; kit.bar([x, (i / 6) * tall, 0], [next, ((i + 1) / 6) * tall, 0], 0.22 - i * 0.018, { color: i % 2 ? WOOD : "#a5713f" }); x = next; }
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU + random() * 0.4;
-    kit.ball({ color: "#1f9e57", top: "#7fe06a", at: [x + Math.sin(a) * 1.15, tall + 0.05, Math.cos(a) * 1.15], size: [0.32, 0.09, 1.35], turn: [0.42, a, 0], sway: 0.09 }, 9);
+  for (let i = 0; i < 6; i++) { const next = lean * ((i + 1) / 6) ** 1.6; kit.bar([x, (i / 6) * tall, 0], [next, ((i + 1) / 6) * tall, 0], 0.22 - i * 0.018, { color: i % 2 ? "#8a7052" : "#7d6448", of: "bark" }); x = next; }
+  // Each frond is two sheets of leaves, one rising from the crown and one hanging from its end.
+  const [low, high] = [new Color("#4b6b2c"), new Color("#a3b85a")];
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * TAU + random() * 0.4;
+    const up = i % 2 ? 0.5 : 0.95;
+    const way = new Vector3(Math.sin(a), 0, Math.cos(a));
+    const light = way.clone().multiplyScalar(0.5).setY(0.85).normalize();
+    const turn = (tilt: number) => new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), tilt));
+    const root = new Vector3(x, tall, 0);
+    const bend = root.clone().addScaledVector(way, Math.sin(Math.PI / 2 - up * 0.55) * 1.35).setY(tall + Math.cos(Math.PI / 2 - up * 0.55) * 1.35);
+    kit.leaf("fir", root, turn(Math.PI / 2 - up * 0.55), 1.05, 1.4, light, low, high, 0.02, false, false);
+    kit.leaf("fir", bend, turn(Math.PI / 2 + 0.55 + (i % 2) * 0.35), 1, 1.75, light, high, low, 0.05, false, false);
   }
   for (let i = 0; i < 3; i++) kit.ball({ color: "#7a4a24", top: "#a5713f", at: [x + Math.sin(i * 2.1) * 0.28, tall - 0.22, Math.cos(i * 2.1) * 0.28], size: 0.2 }, 8);
 }
@@ -60,7 +74,7 @@ function shell(kit: Kit, x: number, z: number, size: number, color: string, turn
 
 /** Sandy Shore: castles, palms and a lagoon with a whale in it. */
 export function* build(site: Site): Generator<void> {
-  const { random, paint } = site;
+  const { random } = site;
   let kit = site.still;
 
   /* 0. The big sandcastle */

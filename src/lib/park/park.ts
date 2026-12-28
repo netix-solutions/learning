@@ -138,7 +138,7 @@ export class Park {
     light.position.set(30, 40, 24);
     light.castShadow = true;
     light.shadow.mapSize.setScalar(2048);
-    Object.assign(light.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 5, far: 130 });
+    Object.assign(light.shadow.camera, { left: -60, right: 60, top: 48, bottom: -48, near: 1, far: 140 });
     light.shadow.bias = -0.0005;
     light.shadow.normalBias = 0.05;
     light.shadow.radius = 2;

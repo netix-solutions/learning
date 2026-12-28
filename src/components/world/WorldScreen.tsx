@@ -55,6 +55,8 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
         onReady: (ok) => { if (left) return; setWorks(ok); if (ok) tell(WELCOME, listens); },
         roam: (event) => {
           if (event.type === "play") tell(event.name, listens);
+          if (event.type === "drive") tell(`${event.name}! Tap yourself to hop out.`, listens);
+          if (event.type === "found") tell(event.count === event.of ? `You found all ${event.of}!` : `${event.name}! ${event.count} of ${event.of}`, listens);
           if (event.type === "locked") {
             const more = answersTo(journeyNow(), hereNow() * LAND_STEPS + (event.chest + 1) * CHEST_EVERY);
             tell(`${moreAnswers(more)} to open this chest`, listens);
