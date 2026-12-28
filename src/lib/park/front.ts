@@ -47,8 +47,8 @@ export async function openFront(host: HTMLElement, around: HTMLElement[], { step
   let strikes = 0;
   let seen = "";
 
-  /** The words stand in the sky, so the balloons wait until the visitor walks around. */
-  const balloons = (shown: boolean) => park.realm.group.traverse((thing) => { if (thing.name === "balloon") thing.visible = shown; });
+  /** The words stand in the sky, so what reaches up there waits until the visitor walks around. */
+  const skyline = (shown: boolean) => park.realm.group.traverse((thing) => { if (thing.name === "balloon" || thing.name === "gate star") thing.visible = shown; });
   const look = () => {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
@@ -102,7 +102,7 @@ export async function openFront(host: HTMLElement, around: HTMLElement[], { step
   }
 
   park.onFind = onFind;
-  balloons(false);
+  skyline(false);
   park.canvas.addEventListener("webglcontextlost", () => { if (!closed) { close(); onLost(); } });
   look();
   park.settle({ stage: "round", index: 0 });
@@ -139,7 +139,7 @@ export async function openFront(host: HTMLElement, around: HTMLElement[], { step
     explore(tell) {
       if (closed || feet) return;
       park.roam = feet = new Roam(park, tell);
-      balloons(true);
+      skyline(true);
       seen = "";
       look();
       feet.land();
