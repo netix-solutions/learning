@@ -15,6 +15,7 @@ import { DriftShapes } from "@/components/app/DriftShapes";
 import { PracticeLoading } from "@/components/PracticeLoading";
 import { SunBuddy, type SunMood } from "@/components/ui/SunBuddy";
 import { prefersStill } from "@/lib/particles";
+import { parkCue } from "@/lib/park/cues";
 import { CorrectCelebration } from "@/components/CorrectCelebration";
 import { ActivityTracker } from "@/components/ActivityTracker";
 import { playCorrect, playWrong, playQuizStart, playSound } from "@/lib/sound";
@@ -199,6 +200,12 @@ export function PracticeClient({
     loadQuestions();
   }, [loadQuestions]);
 
+  // The park behind the round: a new spot for every question, and a big finish.
+  useEffect(() => {
+    if (phase === "playing") parkCue({ type: "question", index });
+    else parkCue({ type: phase === "done" ? "finish" : "gather" });
+  }, [phase, index]);
+
   const rawCurrent = questions[index];
   // The stored prompt includes plain-text evidence for older/offline clients.
   // New clients display the same evidence in its own accessible visual panel.
@@ -263,6 +270,7 @@ export function PracticeClient({
     if (typeof answer === "number") setSelected(answer);
     setSubmitting(true);
     setUnsavedAnswer(null);
+    parkCue({ type: "pick" });
 
     requestId.current ??= crypto.randomUUID();
     const sample=samples?.find(s=>s.question.id===current.id);
@@ -291,10 +299,12 @@ export function PracticeClient({
       setCorrectKey((k) => k + 1);
       const newCombo = combo + 1;
       setCombo(newCombo);
+      parkCue({ type: "right", streak: newCombo });
 
       setCheer(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
     } else {
       playWrong();
+      parkCue({ type: "miss" });
       setCombo(0);
       if (coaches) {
         setTries([answer]);
@@ -310,6 +320,7 @@ export function PracticeClient({
     if (!lesson || !current) return;
     say(`coach-${current.id}-0`, coachScreens(lesson)[0].say);
     setCoach("lesson");
+    parkCue({ type: "lesson" });
   }
 
   // With only two choices the miss already gave the answer away, so there is nothing left to try.
@@ -333,9 +344,11 @@ export function PracticeClient({
       setCorrectKey((k) => k + 1);
       setMarks((all) => all.map((mark, i) => (i === index ? "fixed" : mark)));
       setCoach("fixed");
+      parkCue({ type: "fixed" });
       return;
     }
     playWrong();
+    parkCue({ type: "miss" });
     const all = [...tries, answer];
     setTries(all);
     const left = typeof answer === "number" && current.kind !== "tapword" ? current.choices.length - new Set(all).size : 2;
