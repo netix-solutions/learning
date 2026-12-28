@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import dashboard from "@/assets/world/dashboard.webp";
 import dinos from "@/assets/world/dinos.webp";
 import lessonStep from "@/assets/world/lesson.webp";
 import toysTall from "@/assets/world/toys-tall.webp";
 import toysWide from "@/assets/world/toys-wide.webp";
+import trends from "@/assets/world/view-trends.webp";
 import { Dusk } from "@/components/marketing/Dusk";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { offerFor } from "@/components/marketing/offer";
@@ -13,14 +13,14 @@ import { isBillingOn } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: "About — SunSharp",
-  description: "SunSharp turns a few minutes of math, reading and science into a 3D adventure for children in Pre-K to grade 5. Built by Netix Solutions.",
+  description: "Why SunSharp puts learning first: practice at your child’s grade level, lessons after a mistake, and an honest look at how it’s going. Built by Netix Solutions.",
   alternates: { canonical: "/about" },
 };
 
 const BELIEFS = [
-  { picture: dinos, alt: "Toys in Dinosaur Valley, in front of a volcano and a long-necked dinosaur", title: "Learning comes first, then the fun.", copy: "New lands, chests and toys open with right answers. There is always something to look forward to, and practice is the way there." },
+  { picture: dinos, alt: "Toys in Dinosaur Valley, in front of a volcano and a long-necked dinosaur", title: "Learning comes first, then the fun.", copy: "Time in the 3D world is earned with practice, and so are new lands and toys. There is always something to look forward to, and learning is the way there." },
   { picture: lessonStep, alt: "A short lesson showing 10 groups of 2 as dots, then 1 more group", tall: true, title: "A mistake is a place to start.", copy: "When a child misses a question, SunSharp shows how it works, step by step, and lets them try again. Working it out counts." },
-  { picture: dashboard, alt: "The parent dashboard, comparing one child’s last two weeks with the two before", title: "Parents should know how it’s going.", copy: "The dashboard keeps answers they got alone apart from answers with help, so what you see is honest." },
+  { picture: trends, alt: "The parent dashboard, comparing one child’s last two weeks with the two before", title: "Parents should know how it’s going.", copy: "The dashboard keeps answers they got alone apart from answers with help, so what you see is honest." },
 ];
 
 export default async function AboutPage() {
@@ -30,14 +30,14 @@ export default async function AboutPage() {
     <main>
       <section className="toy-crowd about-hero">
         <ScenePicture first strip wide={toysWide} tall={toysTall} alt="Toy characters gathered in Sunny Park" />
-        <div className="wrap"><h1 className="headline">Practice should feel like going somewhere.</h1></div>
+        <div className="wrap"><h1 className="headline">Screen time you can feel good about.</h1></div>
       </section>
 
       <section className="band band-white"><div className="wrap faq">
         <h2>Why we built it.</h2>
         <div className="story-prose">
           <p>Worksheets are a chore, and many learning apps are either games with little learning in them or full of ads. We wanted something children ask to open and parents feel good about.</p>
-          <p>So SunSharp is real practice, matched to grade level and Florida’s B.E.S.T. standards, inside a world that opens up as children learn. A few minutes a day is enough to move along the trail.</p>
+          <p>So SunSharp is real practice, matched to grade level and Florida’s B.E.S.T. standards, inside a world that opens up as children learn. When playtime runs out, the way back in is another round of practice.</p>
         </div>
       </div></section>
 

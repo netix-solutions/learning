@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { SupportCallout } from "@/components/SupportCallout";
-import { Sun } from "@/components/ui/Art";
 import { Icon } from "@/components/ui/Icon";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { isNativeRequest } from "@/lib/native-request";
@@ -45,7 +44,6 @@ export default async function SupportPage() {
             <h1 className="headline">How can we help?</h1>
             <p>Call or write, and a grown-up will get back to you. Quick answers are below.</p>
           </div>
-          <Sun className="page-hero-sun" />
         </section>
         <section className="band band-white" aria-labelledby="contact-heading">
           <div className="wrap faq">
