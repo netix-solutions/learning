@@ -3,13 +3,24 @@ import {
   type InstancedMesh, type Material, type PMREMGenerator, Scene, SphereGeometry, MeshBasicMaterial,
 } from "three";
 import { CHEST_EVERY, LANDS, type LandId, type SkyTime } from "@/lib/journey";
-import { flowerBeds, garden, gate, grass, PETALS, pond, sky, woods } from "./build";
+import { FAR, placeStop, type Beyond } from "./beyond/parts";
+import { flowerBeds, garden, gate, grass, outskirts, PETALS, pond, sky, woods } from "./build";
 import { butterflies } from "./cast";
 import { clock, dice, Kit, paint, TAU, type Triple } from "./kit";
 import { buildLand, spot, type Look } from "./land";
 import { Site, STEP } from "./site";
 import { pictures, surfaces } from "./surface";
+import { Wilds } from "./wilds";
 
+const WILDS: Record<LandId, () => Promise<{ land: Beyond }>> = {
+  park: () => import("./beyond/park"),
+  trains: () => import("./beyond/trains"),
+  beach: () => import("./beyond/beach"),
+  dinos: () => import("./beyond/dinos"),
+  candy: () => import("./beyond/candy"),
+  snow: () => import("./beyond/snow"),
+  space: () => import("./beyond/space"),
+};
 const LOOKS: Record<LandId, () => Promise<{ look: Look; build(site: Site): Generator<void> }>> = {
   park: () => import("./lands/park"),
   trains: () => import("./lands/trains"),
@@ -20,6 +31,13 @@ const LOOKS: Record<LandId, () => Promise<{ look: Look; build(site: Site): Gener
   space: () => import("./lands/space"),
 };
 
+/** What grows and what lies around outside the path. */
+const GREENS: Record<LandId, [string, string] | null> = {
+  park: ["#3f7a34", "#86b04a"], trains: ["#3f7a34", "#86b04a"], beach: ["#5c7a3c", "#a9b562"], dinos: ["#2f6b3a", "#7fae4a"], candy: ["#a85a86", "#f0a9c9"], snow: null, space: null,
+};
+const ROCKS: Record<LandId, [string, string]> = {
+  park: ["#8f8c84", "#bcb8ac"], trains: ["#8f8c84", "#b9b6ab"], beach: ["#b09a78", "#dcc9a4"], dinos: ["#83705f", "#b8a48c"], candy: ["#7a4a30", "#b07a50"], snow: ["#a9bfd6", "#eef5fc"], space: ["#6f6590", "#a79cc6"],
+};
 const mix = (a: string, b: string, t: number) => `#${new Color(a).lerp(new Color(b), t).getHexString()}`;
 export type Light = { look: Look; sun: string; sunPower: number; skyPower: number; night: boolean };
 /** The same land in the evening, or under the stars. */
@@ -123,6 +141,7 @@ export class Realm {
   readonly chests: Chest[] = [];
   readonly flowers: number = GARDEN;
   site!: Site;
+  wilds!: Wilds;
   light!: Light;
   meadow: InstancedMesh | null = null;
   flutter: InstancedMesh | null = null;
@@ -132,9 +151,9 @@ export class Realm {
   /** Built in short slices, so nothing on the page ever stutters. */
   static async open(land: number, time: SkyTime, small: boolean, light: PMREMGenerator) {
     const realm = new Realm(land, time);
-    const [{ look, build }] = await Promise.all([LOOKS[LANDS[land].id](), surfaces(small)]);
+    const [{ look, build }, { land: beyond }] = await Promise.all([LOOKS[LANDS[land].id](), WILDS[LANDS[land].id](), surfaces(small)]);
     let since = performance.now();
-    for (const piece of realm.build(look, build, small, light)) {
+    for (const piece of realm.build(look, build, beyond, small, light)) {
       void piece;
       if (performance.now() - since < 9) continue;
       await new Promise((next) => setTimeout(next, 0));
@@ -143,7 +162,7 @@ export class Realm {
     return realm;
   }
 
-  private *build(own: Look, build: (site: Site) => Generator<void>, small: boolean, light: PMREMGenerator) {
+  private *build(own: Look, build: (site: Site) => Generator<void>, beyond: Beyond, small: boolean, light: PMREMGenerator) {
     const id = LANDS[this.land].id;
     this.light = lit(own, this.time, id);
     const look = this.light.look;
@@ -161,9 +180,13 @@ export class Realm {
     this.env = light.fromScene(room, 0.02, 1, 400).texture;
     bulb.geometry.dispose(); floor.geometry.dispose();
     yield;
+    for (let i = 0; i < beyond.places.length; i++) { const [x, , z] = spot(placeStop(i) * STEP, FAR); site.clearings.push({ x, z, r: 13 }); }
+    for (let i = 1; i <= 3; i++) { const [x, , z] = spot(i * CHEST_EVERY * STEP, 42); site.clearings.push({ x, z, r: 6 }); }
     yield* build(site);
+    for (const [i, place] of beyond.places.entries()) { yield; site.place(placeStop(i), FAR, () => place(site, site.still)); }
     yield;
     gate(site);
+    outskirts(site, GREENS[id], ROCKS[id]);
     site.settle();
     this.group.add(dome, site.group, pond(look));
     yield;
@@ -193,6 +216,10 @@ export class Realm {
       this.chests.push(chest);
       site.solids.push({ x: chest.root.position.x, z: chest.root.position.z, r: 1 });
     }
+    yield;
+    this.wilds = new Wilds(beyond.wild, site, paints, 50 + this.land);
+    site.plays.push(this.wilds.rover.play);
+    this.group.add(this.wilds.group);
   }
 
   /** Shows the chests a child has reached as open, and what was in them. */

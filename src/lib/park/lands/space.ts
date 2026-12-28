@@ -4,6 +4,7 @@ import { belt, lamps, scatter } from "../build";
 import { Kit, TAU, type Triple } from "../kit";
 import type { Look } from "../land";
 import { sparks, type Site } from "../site";
+import { made } from "../surface";
 
 const WHITE = "#f4f6ff";
 const SILVER = "#aab4d6";
@@ -21,6 +22,10 @@ const RED = "#ff4f63";
 const ROCK = "#7a6bb8";
 const ROCK_TOP = "#b9abea";
 const STARS = [LEMON, "#ffffff", CYAN, PINK];
+
+made("enamel", WHITE, VIOLET, PINK, CYAN, LIME, ORANGE, LEMON, RED);
+made("steel", SILVER, SILVER_TOP, "#454b7d", "#565ca8");
+made("stone", ROCK, ROCK_TOP, "#9a8bd6", "#8273c4");
 
 export const look: Look = {
   grass: "#a99be0", light: "#c9befa", far: "#6f5fbe", path: "#e7dcff", edge: "#7df0ff", shore: "#c2b4f5",
