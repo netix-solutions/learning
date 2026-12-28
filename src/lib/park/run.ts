@@ -64,8 +64,9 @@ function measure(before: ParkFrame | null): ParkFrame {
 }
 
 export type World = {
-  /** Uses something in the land, or goes to another land. */
+  /** Goes to another land. */
   visit(land: number): Promise<void>;
+  /** Walks: x to the right and y ahead, together at most 1 long. 0, 0 stops. */
   drive(x: number, y: number): void;
   close(): void;
 };
@@ -207,11 +208,11 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
     scene.touch(event.clientX, event.clientY);
   };
   // Walking: a tap goes somewhere, a drag looks around.
-  let finger: { id: number; x: number; y: number; from: number; far: boolean } | null = null;
-  const down = (event: PointerEvent) => { if (feet && !finger) { finger = { id: event.pointerId, x: event.clientX, y: event.clientY, from: event.clientX, far: false }; host.setPointerCapture?.(event.pointerId); } };
+  let finger: { id: number; x: number; y: number; fromX: number; fromY: number; far: boolean } | null = null;
+  const down = (event: PointerEvent) => { if (feet && !finger) { finger = { id: event.pointerId, x: event.clientX, y: event.clientY, fromX: event.clientX, fromY: event.clientY, far: false }; feet.hold(true); host.setPointerCapture?.(event.pointerId); } };
   const move = (event: PointerEvent) => {
     if (!feet || event.pointerId !== finger?.id) return;
-    if (Math.abs(event.clientX - finger.from) > 12) finger.far = true;
+    if (Math.hypot(event.clientX - finger.fromX, event.clientY - finger.fromY) > 12) finger.far = true;
     if (finger.far) feet.turn(event.clientX - finger.x);
     finger.x = event.clientX;
   };
@@ -219,6 +220,7 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
     if (event.pointerId !== finger?.id) return;
     if (feet && !finger.far && event.type === "pointerup") feet.tap(event.clientX, event.clientY);
     finger = null;
+    feet?.hold(false);
   };
   if (roam) { host.addEventListener("pointerdown", down); host.addEventListener("pointermove", move); host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up); }
   else document.addEventListener("pointerdown", touch, { passive: true });

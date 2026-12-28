@@ -1,5 +1,6 @@
 import { InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OctahedronGeometry, Quaternion, RingGeometry, Vector3, type PerspectiveCamera } from "three";
 import { chestsOpen } from "@/lib/journey";
+import { prefersStill } from "@/lib/particles";
 import { playSound } from "@/lib/sound";
 import { TAU } from "./kit";
 import { height, PATH } from "./land";
@@ -18,15 +19,31 @@ const LEAP = 11;
 const CHARGE = 3.2;
 const MARKERS = 24;
 const UP = new Vector3(0, 1, 0);
+/** How fast the view swings around behind the walker, in radians per second: along a curve, toward a tapped place, and all the way around. */
+const CURVE = 1;
+const TOWARD = 1.6;
+const ABOUT = 2.2;
+/** A push this far off from straight ahead turns the walker around, until the push is less than the second number. */
+const BACK = 2.5;
+const FRONT = 2;
+/** Seconds the view stays where the child turned it, before it swings behind a walker again. */
+const LOOKING = 1.3;
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export type RoamEvent =
   | { type: "play"; name: string }
   | { type: "locked"; chest: number }
   | { type: "drive"; name: string }
   | { type: "found"; name: string; count: number; of: number }
+  /** The child walked, or looked around, for the first time. */
+  | { type: "walk" }
+  | { type: "look" }
   | { type: "done" };
 
-/** Walking around a land freely: tap the ground to go there, tap a thing to use it, drag to look around. */
+/**
+ * Walking around a land freely: push the pad or tap the ground to go there, tap a thing to use it,
+ * drag to look around. The view swings around behind the walker, except while the child looks elsewhere.
+ */
 export class Roam {
   private yaw = 0;
   private wantYaw: number | null = null;
@@ -38,6 +55,17 @@ export class Roam {
   private act: { act: Act; t: number; home: Vector3; end: boolean } | null = null;
   private leap: { from: Vector3; to: Vector3; t: number; seconds: number; then: () => void } | null = null;
   private steer = { x: 0, y: 0 };
+  /** The direction of a walker who was told to turn around, kept while the view comes around too. */
+  private about: number | null = null;
+  /** Where the view belongs to be behind the walker, and how fast it turns there. */
+  private behind: number | null = null;
+  private spin = 0;
+  private spinTop = TOWARD;
+  private looking = 0;
+  private holding = false;
+  private calm = prefersStill() ? 0.6 : 1;
+  private walked = false;
+  private looked = false;
   private eye = new Vector3();
   private look = new Vector3();
   private fresh = true;
@@ -64,7 +92,7 @@ export class Roam {
     this.park.realm.wilds.group.visible = false;
     this.park.realm.site.walker = null;
   }
-  get busy() { return !!(this.goal || this.act || this.leap || this.steer.x || this.steer.y || this.ringLeft > 0 || this.riding || this.park.realm.wilds.busy); }
+  get busy() { return !!(this.goal || this.act || this.leap || this.steer.x || this.steer.y || this.looking > 0 || Math.abs(this.spin) > 0.02 || this.ringLeft > 0 || this.riding || this.park.realm.wilds.busy); }
   get playing() { return !!this.act; }
 
   /** Starts at the child's own stop on the trail, or at the first stop of a land visited on the map. */
@@ -88,12 +116,37 @@ export class Roam {
     site.walker = hero.at;
     this.before.copy(hero.at);
   }
-  private drop() { this.goal = this.then = this.act = this.leap = null; this.stuck = 0; this.wantFar = 1; this.riding = false; }
+  private drop() { this.goal = this.then = this.act = this.leap = this.behind = this.about = null; this.stuck = this.spin = this.looking = 0; this.wantFar = 1; this.riding = false; }
 
   /* ---- Hands ---- */
-  turn(dx: number) { this.yaw -= dx * 0.0055; this.wantYaw = null; }
-  /** Arrow keys: sideways turns, up and down walks. */
-  drive(x: number, y: number) { if (this.act || this.leap) return; this.steer.x = x; this.steer.y = y; if (x || y) this.goal = this.then = null; }
+  /** Looks around, also while walking. */
+  turn(dx: number) {
+    this.yaw -= dx * 0.0055;
+    this.wantYaw = null;
+    this.spin = 0;
+    this.looking = LOOKING;
+    if (!this.goal && this.about === null) this.behind = null;
+    if (!this.looked) { this.looked = true; this.tell({ type: "look" }); }
+  }
+  /** While a finger looks around, the view stays with it. */
+  hold(on: boolean) { this.holding = on; }
+  /** The pad and the arrow keys: x to the right and y ahead, as the child sees it. Together at most 1 long. */
+  drive(x: number, y: number) {
+    const { steer } = this;
+    const before = !!(steer.x || steer.y);
+    steer.x = x;
+    steer.y = y;
+    if (!x && !y) { this.about = null; return; }
+    const off = Math.atan2(x, y);
+    if (Math.abs(off) < FRONT) this.about = null;
+    else if (Math.abs(off) > BACK && this.about === null) this.about = this.yaw - off;
+    if (before) return;
+    // A new push always gets the child going, even out of a ride.
+    if (this.act && this.act.t * this.act.act.seconds > 0.6) this.act.end = true;
+    if (!this.leap) this.goal = this.then = null;
+    if (!this.walked) { this.walked = true; this.tell({ type: "walk" }); }
+  }
+  private get steering() { return !!(this.steer.x || this.steer.y); }
 
   tap(x: number, y: number) {
     const { park } = this;
@@ -136,7 +189,9 @@ export class Roam {
     if (!ground) { park.hero.jump(1); return; }
     const r = Math.hypot(ground.x, ground.z);
     if (r > EDGE) ground.multiplyScalar(EDGE / r);
+    if (this.steering) return;
     this.go(ground, null);
+    if (!this.walked) { this.walked = true; this.tell({ type: "walk" }); }
     this.ring.position.copy(ground).setY(height(ground.x, ground.z) + 0.09);
     this.ringLeft = 0.8;
     playSound("click");
@@ -145,7 +200,7 @@ export class Roam {
     if (this.riding) this.stepOut();
     const far = play.stand.distanceTo(this.park.hero.at);
     const begin = () => this.begin(play);
-    if (far > LEAP) this.jumpTo(play.stand, begin); else this.go(play.stand.clone(), begin);
+    if (far > LEAP || this.steering) this.jumpTo(play.stand, begin); else this.go(play.stand.clone(), begin);
   }
   private go(to: Vector3, then: (() => void) | null) { this.goal = to; this.then = then; this.stuck = 0; }
   private jumpTo(to: Vector3, then: () => void) {
@@ -157,7 +212,8 @@ export class Roam {
   }
   private begin(play: Play) {
     const { park } = this;
-    this.goal = this.then = null;
+    this.goal = this.then = this.behind = this.about = null;
+    this.spin = 0;
     if (play.drive) {
       this.riding = true;
       this.wantFar = 1.35;
@@ -198,6 +254,7 @@ export class Roam {
     else this.walk(dt);
     if (dt > 0) this.pace = damp(this.pace, Math.min(16, Math.hypot(hero.at.x - this.before.x, hero.at.z - this.before.z) / dt), 10, dt);
     this.before.copy(hero.at);
+    this.swing(dt);
     const { wilds, site } = this.park.realm;
     wilds.advance(dt, time, hero.at, this.act || this.leap ? 0 : this.pace, site.solids);
     if (this.riding) { wilds.seat(seatAt, seatTurn); hero.carry(seatAt, seatTurn); }
@@ -205,6 +262,20 @@ export class Roam {
     hero.update(dt, time, this.eye, false, 14);
     friends.forEach((f) => f.update(dt, time, this.eye, false, this.riding ? 6 : 3.2));
     this.mark(dt, time);
+  }
+
+  /** Turns the view behind the walker, starting and stopping softly. */
+  private swing(dt: number) {
+    this.looking = this.holding && this.looking > 0 ? LOOKING : Math.max(0, this.looking - dt);
+    let want = 0;
+    if (this.behind !== null && !this.act && this.looking <= 0) {
+      const off = wrap(this.behind - this.yaw);
+      const top = this.spinTop * this.calm;
+      want = Math.max(-top, Math.min(top, off * this.spinTop));
+      if (Math.abs(off) < 0.02) this.behind = null;
+    }
+    this.spin = damp(this.spin, want, 5, dt);
+    this.yaw += this.spin * dt;
   }
 
   /** A place next to the child as the view sees it, so nobody walks between the child and the screen. */
@@ -263,36 +334,43 @@ export class Roam {
     const at = this.riding ? wilds.rover.at : hero.at;
     let dx = 0;
     let dz = 0;
-    if (this.steer.x || this.steer.y) {
+    let push = 1;
+    if (this.steering) {
       const { x, y } = this.steer;
-      this.yaw -= x * dt * 1.5;
-      dx = -Math.sin(this.yaw) * y + Math.cos(this.yaw) * x * 0.5;
-      dz = -Math.cos(this.yaw) * y - Math.sin(this.yaw) * x * 0.5;
+      const toward = this.about ?? this.yaw - Math.atan2(x, y);
+      push = 0.45 + 0.55 * Math.min(1, Math.hypot(x, y));
+      dx = -Math.sin(toward);
+      dz = -Math.cos(toward);
+      this.behind = toward;
+      this.spinTop = this.about === null ? CURVE : ABOUT;
+      this.wantYaw = null;
     } else if (this.goal) {
       dx = this.goal.x - at.x;
       dz = this.goal.z - at.z;
       const left = Math.hypot(dx, dz);
       if (left < 0.3) { const then = this.then; this.goal = this.then = null; then?.(); return; }
-      // The view drifts around behind the walker.
-      if (left > 3) { const behind = Math.atan2(-dx, -dz); this.yaw += Math.atan2(Math.sin(behind - this.yaw), Math.cos(behind - this.yaw)) * (1 - Math.exp((this.riding ? -1.6 : -0.9) * dt)); }
+      // The view swings around behind the walker.
+      if (left > 1.2) { this.behind = Math.atan2(-dx, -dz); this.spinTop = TOWARD; this.wantYaw = null; }
     }
     const long = Math.hypot(dx, dz);
     if (!long) { this.hop = 0; return; }
     if (this.riding) {
-      const step = Math.min(damp(wilds.rover.speed, DRIVING, 3, dt) * dt, this.goal ? long : Infinity);
+      const step = Math.min(damp(wilds.rover.speed, DRIVING * push, 3, dt) * dt, this.goal ? long : Infinity);
       let moved = wilds.drive((dx / long) * step, (dz / long) * step, dt);
       // Around whatever is in the way.
       if (moved < step * 0.5) moved += wilds.drive((-dz / long) * step, (dx / long) * step, dt);
       if (this.goal && (this.stuck += moved < step * 0.5 ? dt * 4 : dt) > 9) this.goal = null;
       return;
     }
-    const step = Math.min(SPEED * dt, this.goal ? long : Infinity);
+    const step = Math.min(SPEED * push * dt, this.goal ? long : Infinity);
     const next = new Vector3(at.x + (dx / long) * step, 0, at.z + (dz / long) * step);
     const free = next.clone();
     this.push(next);
     // Blocked head on: slide around whichever side is shorter.
     if (free.distanceTo(next) > step * 0.6) { next.x += (-dz / long) * step * 0.8; next.z += (dx / long) * step * 0.8; this.push(next); }
     const moved = Math.hypot(next.x - at.x, next.z - at.z);
+    // Along the water or a wall, the view follows the way that is really walked, so pushing ahead leads around it.
+    if (this.steering && this.about === null && moved > step * 0.25) this.behind = Math.atan2(at.x - next.x, at.z - next.z);
     hero.snap(at.x, at.z);
     hero.goTo(next.x + (next.x - at.x) / Math.max(0.001, 14 * dt) * 0.9, next.z + (next.z - at.z) / Math.max(0.001, 14 * dt) * 0.9);
     this.hop += dt * 2.9;
@@ -330,7 +408,7 @@ export class Roam {
     const { hero } = this.park;
     now.t = now.end ? 1 : Math.min(1, now.t + dt / now.act.seconds);
     now.act.frame(now.t, dt, hero);
-    if (typeof now.act.yaw === "number") this.wantYaw = now.act.yaw;
+    if (typeof now.act.yaw === "number" && this.looking <= 0) this.wantYaw = now.act.yaw;
     if (now.t < 1) return;
     this.act = null;
     this.wantFar = 1;

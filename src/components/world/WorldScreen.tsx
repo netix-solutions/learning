@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { FriendShop } from "@/components/world/FriendShop";
 import { LandMap } from "@/components/world/LandMap";
 import { LandPicture } from "@/components/world/LandPicture";
+import { WalkPad } from "@/components/world/WalkPad";
 import { ToyShop } from "@/components/world/ToyShop";
 import { TimeUp } from "@/components/world/TimeUp";
 import { TrailPips } from "@/components/world/TrailPips";
@@ -24,8 +25,15 @@ import { picturesAlong, type ToyBook } from "@/lib/toys";
 import type { Grade } from "@/lib/types";
 import { minutes, type WorldTime } from "@/lib/world-time";
 
-const KEYS: Record<string, [number, number]> = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-const WELCOME = "Tap the ground to walk. Tap a gold gem to play!";
+const WALK = "Push the round pad to walk!";
+const WALK_KEYS = "Press the arrow keys to walk!";
+const LOOK = "Slide your finger to look around!";
+const LOOK_MOUSE = "Drag the mouse to look around!";
+const PLAY = "Tap a gold gem to play!";
+const TIPS = [WALK, WALK_KEYS, LOOK, LOOK_MOUSE, PLAY];
+/** Kept once a child knows how to walk and look around. */
+const KNOWN = "sunsharp-world-known";
+const knows = () => { try { return localStorage.getItem(KNOWN) === "1"; } catch { return false; } };
 
 /** My World: the lands a child has reached, to walk around and play in. */
 export function WorldScreen({ studentId = "preview", progress, avatar, grade, toys, time: atFirst = null, preview = false }: { studentId?: string; progress: Progress; avatar: string; grade: Grade; toys?: ToyBook; time?: WorldTime | null; preview?: boolean }) {
@@ -48,6 +56,8 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
   const [entered, setEntered] = useState(!over);
   if (!over && !entered) setEntered(true);
   const lastMinute = works === true && !!time && time.left > 0 && time.left <= 60;
+  const [walked, setWalked] = useState(false);
+  const drive = useCallback((x: number, y: number) => world.current?.drive(x, y), []);
   const listens = grade === "PK" || grade === "K";
 
   const tell = useCallback((text: string, aloud = false) => {
@@ -59,11 +69,24 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
   useEffect(() => {
     if (!entered) return;
     let left = false;
+    // One thing at a time: walk, then look around, then play.
+    const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    let next: ReturnType<typeof setTimeout>;
+    let looked = knows();
+    let moved = false;
+    const teach = (text: string, after: number) => { clearTimeout(next); next = setTimeout(() => { if (!left) tell(text, listens); }, after); };
     import("@/lib/park/run").then(({ openPark }) => {
       if (left || !host.current) return;
       world.current = openPark(host.current, {
-        onReady: (ok) => { if (left) return; setWorks(ok); if (ok) tell(WELCOME, listens); },
+        onReady: (ok) => { if (left) return; setWorks(ok); if (ok) tell(mouse ? WALK_KEYS : WALK, listens); },
         roam: (event) => {
+          if (event.type === "walk") { moved = true; setWalked(true); teach(looked ? PLAY : mouse ? LOOK_MOUSE : LOOK, 1800); }
+          if (event.type === "look") {
+            looked = true;
+            try { localStorage.setItem(KNOWN, "1"); } catch { /* The tip comes again next time. */ }
+            if (moved) teach(PLAY, 1500);
+          }
+          if (event.type === "play" || event.type === "drive") clearTimeout(next);
           if (event.type === "play") tell(event.name, listens);
           if (event.type === "drive") tell(`${event.name}! Tap yourself to hop out.`, listens);
           if (event.type === "found") tell(event.count === event.of ? `You found all ${event.of}!` : `${event.name}! ${event.count} of ${event.of}`, listens);
@@ -74,7 +97,7 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
         },
       });
     }).catch(() => { if (!left) setWorks(false); });
-    return () => { left = true; world.current?.close(); world.current = null; };
+    return () => { left = true; clearTimeout(next); setWalked(false); world.current?.close(); world.current = null; };
   }, [studentId, steps, avatar, listens, tell, entered]);
 
   useEffect(() => {
@@ -87,21 +110,9 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
 
   useEffect(() => {
     if (!note) return;
-    const timer = setTimeout(() => setNote(null), note.text === WELCOME ? 7000 : 3200);
+    const timer = setTimeout(() => setNote(null), TIPS.includes(note.text) ? 7000 : 3200);
     return () => clearTimeout(timer);
   }, [note]);
-
-  // Arrow keys walk and turn.
-  useEffect(() => {
-    if (panel || over) return;
-    const held = new Set<string>();
-    const steer = () => { let x = 0; let y = 0; held.forEach((key) => { x += KEYS[key][0]; y += KEYS[key][1]; }); world.current?.drive(x, y); };
-    const down = (event: KeyboardEvent) => { if (!KEYS[event.key] || event.repeat) return; event.preventDefault(); held.add(event.key); steer(); };
-    const up = (event: KeyboardEvent) => { if (held.delete(event.key)) steer(); };
-    const rest = () => { held.clear(); steer(); };
-    window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("blur", rest);
-    return () => { rest(); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", rest); };
-  }, [panel, over]);
 
   function visit(land: number) {
     setPanel(null);
@@ -135,7 +146,7 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
     {!preview && !over && <ActivityTracker />}
     <h1 className="sr-only">My world: {land.name}</h1>
     {works !== true && <div className="world-still" aria-hidden="true"><LandPicture id={land.id} sizes="100vw" /></div>}
-    <div ref={host} className="park world-play" role="application" aria-label={`${land.name}. Use the arrow keys to walk, or tap where to go.`} tabIndex={works ? 0 : undefined} inert={over} />
+    <div ref={host} className="park world-play" role="application" aria-label={`${land.name}. Use the arrow keys to walk, or tap where to go. Drag to look around.`} tabIndex={works ? 0 : undefined} inert={over} />
     <header className="world-top">
       <Link href="/home" aria-label="Home" title="Home" className="practice-tool"><Icon name="home" size={26} /></Link>
       <div className="world-name">
@@ -149,6 +160,7 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
         : works === false ? <p className="world-note">This device can’t show the 3D world, but your map and toys are here.</p>
         : note && <p key={note.key} className="world-note is-passing">{note.text}</p>}
     </div>
+    {works && !over && !panel && <WalkPad onSteer={drive} show={!walked} />}
     {over ? <TimeUp time={time} listens={listens} silent={preview} /> : <nav className="world-dock" aria-label="My world">
       <button type="button" onClick={() => setPanel("map")} className="world-door"><span className="world-door-picture"><LandPicture id={land.id} sizes="80px" /></span><span>Map</span></button>
       <Link href="/practice/daily" className="world-go" aria-label={`Practice. ${nextFindWords(progress)}`}>
