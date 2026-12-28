@@ -8,6 +8,7 @@ import { Sun } from "@/components/ui/Art";
 import { Icon } from "@/components/ui/Icon";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { isNativeRequest } from "@/lib/native-request";
+import { isBillingOn } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: "Help and support — SunSharp",
@@ -15,7 +16,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/support" },
 };
 
-const answers = (native: boolean): { q: string; a: ReactNode }[] => [
+const answers = (native: boolean, billingOn: boolean): { q: string; a: ReactNode }[] => [
+  ...(native || !billingOn ? [] : [
+    { q: "How do I cancel, or change my card?", a: <>Sign in as a parent and open <strong>Plan &amp; billing</strong>. Cancel during the free trial and you pay nothing. Cancel later and SunSharp keeps working until your paid year ends.</> },
+    { q: "How do I use a code?", a: <>Choose <strong>I have a code</strong> when you sign up. If you already have an account, enter it in <strong>Plan &amp; billing</strong>.</> },
+  ]),
   { q: "My child forgot their username or PIN", a: <>You don&rsquo;t need either one. Sign in as a parent and tap the <strong>Let &hellip; play</strong> button with your child&rsquo;s name. To open it on their own device, tap <strong>Play on another device</strong> and scan the code there.</> },
   { q: "I forgot my password", a: <><Link href="/forgot-password">Ask for a reset link</Link> and we&rsquo;ll email it to you. If it doesn&rsquo;t arrive in a few minutes, check your spam folder, then write to us.</> },
   { q: "How do I set up my child’s iPad?", a: <>On your own phone or computer, sign in and tap <strong>Play on another device</strong> beside your child&rsquo;s name. On the iPad, open the kids&rsquo; sign-in page and scan that code. Each code works once.</> },
@@ -27,6 +32,7 @@ const answers = (native: boolean): { q: string; a: ReactNode }[] => [
 
 export default async function SupportPage() {
   const native = await isNativeRequest();
+  const billingOn = await isBillingOn();
   return (
     <>
       {/* The website's menu leads to prices, which the iPhone and iPad app doesn't show. */}
@@ -51,7 +57,7 @@ export default async function SupportPage() {
           <div className="wrap faq">
             <h2 id="answers-heading">Quick answers</h2>
             <div className="faq-list faq-list-white">
-              {answers(native).map(({ q, a }) => <details key={q}><summary>{q}<Icon name="plus" size={26} /></summary><p>{a}</p></details>)}
+              {answers(native, billingOn).map(({ q, a }) => <details key={q}><summary>{q}<Icon name="plus" size={26} /></summary><p>{a}</p></details>)}
             </div>
           </div>
         </section>

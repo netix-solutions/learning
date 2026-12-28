@@ -7,12 +7,12 @@ import { SignOutButton } from "@/components/SignOutButton";
 import { Dialog } from "@/components/app/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { Sun } from "@/components/ui/Art";
-import { NoPlanInApp } from "@/components/native/NoPlanInApp";
+import { BASE_PRICE_CENTS, formatCents } from "@/lib/billing";
 import { SupportCallout } from "@/components/SupportCallout";
 
 /**
- * A blocking overlay shown when the family's subscription isn't active (trial
- * ended, no active plan). It covers the page so content can't be used until the
+ * A blocking overlay shown when the family's plan has ended or its payment
+ * failed. Never shown in the iPhone and iPad app, which is free. It covers the page so content can't be used until the
  * parent subscribes.
  *
  * The paid boundary that actually matters — kids' practice — is enforced
@@ -23,7 +23,7 @@ import { SupportCallout } from "@/components/SupportCallout";
  * `show` is implicit. The parent variant self-suppresses on /parent/billing so
  * the page they need in order to subscribe always stays reachable.
  */
-export function Paywall({ role, native = false }: { role: "parent" | "student"; native?: boolean }) {
+export function Paywall({ role, unpaid = false }: { role: "parent" | "student"; unpaid?: boolean }) {
   const pathname = usePathname();
   // The pages a parent still needs: checkout on the website, and closing the account everywhere.
   if (role === "parent" && ["/parent/billing", "/parent/account"].some((path) => pathname?.startsWith(path))) return null;
@@ -31,22 +31,17 @@ export function Paywall({ role, native = false }: { role: "parent" | "student"; 
   return (
     <Dialog titleId="paywall-title">
         <Sun className="p-dialog-art" />
-        {role === "parent" && native ? (
+        {role === "parent" ? (
           <>
-            <h2 id="paywall-title">SunSharp is paused</h2>
-            <NoPlanInApp />
-            <Link href="/parent/account" className="p-button mb-4 w-full">Your account</Link>
-            <SignOutButton />
-          </>
-        ) : role === "parent" ? (
-          <>
-            <h2 id="paywall-title">Your free trial has ended</h2>
+            <h2 id="paywall-title">{unpaid ? "Your payment didn’t go through" : "Your plan has ended"}</h2>
             <p>
-              Subscribe to keep your learners going all summer, from{" "}
-              <strong>$4/mo</strong>. Their progress is saved and waiting!
+              {unpaid
+                ? "Update your card and your kids can pick up where they left off."
+                : `Start again from ${formatCents(BASE_PRICE_CENTS)} a year.`}{" "}
+              Their progress is saved.
             </p>
             <Link href="/parent/billing" className="p-button my-6 w-full">
-              See plans &amp; subscribe
+              {unpaid ? "Fix my payment" : "Restart my plan"}
               <Icon name="right" />
             </Link>
             <SupportCallout />

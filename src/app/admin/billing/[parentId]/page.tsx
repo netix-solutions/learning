@@ -66,7 +66,7 @@ export default async function AdminBillingDetailPage({
                 ) : null}
               </Field>
               <Field label="Kids (seats)">{sub.seats}</Field>
-              <Field label="Monthly">
+              <Field label="Yearly">
                 {formatCents(priceForKids(Math.max(1, sub.seats)))}
               </Field>
               <Field label={sub.cancelAtPeriodEnd ? "Ends" : "Renews"}>

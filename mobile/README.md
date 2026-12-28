@@ -17,7 +17,7 @@ The shell adds `SunSharpApp/` to the browser name. `src/lib/native-app.ts` looks
 - Google Analytics never loads;
 - links that leave the app, phone numbers, email and creating an account ask a grown-up's question first (`src/components/native/NativeApp.tsx`).
 
-**Do not turn billing on while the app is in the App Store without adding Apple's in-app purchase first.** Families without a plan would be locked out in the app with no way to subscribe, and Apple can reject or remove an app that sells digital plans any other way.
+**The app is free.** The website charges a yearly plan, but nothing is locked inside the app whatever an account's plan is (`src/lib/entitlement.ts`), and it shows no prices. Keep it that way until the app has Apple's in-app purchase: Apple can reject or remove an app that needs a plan bought anywhere else.
 
 ## Building
 

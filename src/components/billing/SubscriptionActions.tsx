@@ -40,6 +40,7 @@ export function SubscriptionActions({
     start(async () => {
       const res = await cancelSubscription();
       if (res?.error) setError(res.error);
+      else window.location.reload(); // refreshing in place can hang
     });
   }
 
@@ -48,6 +49,7 @@ export function SubscriptionActions({
     start(async () => {
       const res = await resumeSubscription();
       if (res?.error) setError(res.error);
+      else window.location.reload(); // refreshing in place can hang
     });
   }
 
