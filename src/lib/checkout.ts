@@ -69,6 +69,8 @@ export async function createCheckoutUrl(
       line_items: [{ price, quantity: kidsFrom(kids) }],
       payment_method_types: ["card"],
       payment_method_collection: "always",
+      // The Stripe account belongs to the company, so name the card page after the app parents signed up for.
+      branding_settings: { display_name: "SunSharp", logo: { type: "url", url: `${appUrl()}/icon-512.png` }, icon: { type: "url", url: `${appUrl()}/icon-512.png` } },
       subscription_data: {
         metadata,
         ...(row?.stripe_subscription_id ? {} : { trial_period_days: await trialDaysFor(parent.id) }),
