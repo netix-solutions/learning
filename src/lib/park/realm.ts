@@ -3,11 +3,12 @@ import {
   type InstancedMesh, type Material, type PMREMGenerator, Scene, SphereGeometry, MeshBasicMaterial,
 } from "three";
 import { CHEST_EVERY, LANDS, type LandId, type SkyTime } from "@/lib/journey";
-import { clouds, flowerBeds, garden, gate, grass, PETALS, pond, sky } from "./build";
+import { flowerBeds, garden, gate, grass, PETALS, pond, sky, woods } from "./build";
 import { butterflies } from "./cast";
 import { clock, dice, Kit, paint, TAU, type Triple } from "./kit";
 import { buildLand, spot, type Look } from "./land";
 import { Site, STEP } from "./site";
+import { pictures, surfaces } from "./surface";
 
 const LOOKS: Record<LandId, () => Promise<{ look: Look; build(site: Site): Generator<void> }>> = {
   park: () => import("./lands/park"),
@@ -126,13 +127,12 @@ export class Realm {
   meadow: InstancedMesh | null = null;
   flutter: InstancedMesh | null = null;
   env: Texture | null = null;
-  private cloud: Mesh | null = null;
   private constructor(readonly land: number, readonly time: SkyTime) {}
 
   /** Built in short slices, so nothing on the page ever stutters. */
   static async open(land: number, time: SkyTime, small: boolean, light: PMREMGenerator) {
     const realm = new Realm(land, time);
-    const { look, build } = await LOOKS[LANDS[land].id]();
+    const [{ look, build }] = await Promise.all([LOOKS[LANDS[land].id](), surfaces(small)]);
     let since = performance.now();
     for (const piece of realm.build(look, build, small, light)) {
       void piece;
@@ -148,7 +148,8 @@ export class Realm {
     this.light = lit(own, this.time, id);
     const look = this.light.look;
     const paints = paint();
-    const site = (this.site = new Site(paints, look, 7 + this.land * 31));
+    const leafy = paint({ map: pictures.leaves.value, alphaTest: 0.42, side: DoubleSide });
+    const site = (this.site = new Site(paints, leafy, look, 7 + this.land * 31));
     const dome = sky(look, this.light.night);
     // The same sky lights everything from all sides, with the sun as one bright patch in it.
     const room = new Scene();
@@ -165,18 +166,16 @@ export class Realm {
     gate(site);
     site.settle();
     this.group.add(dome, site.group, pond(look));
-    this.cloud = clouds(look);
-    if (this.cloud) this.group.add(this.cloud);
     yield;
     this.group.add(buildLand(look, site.solids));
     yield;
     const wings = paint({ side: DoubleSide });
     if (look.blades) {
-      this.meadow = grass(wings, small ? 5200 : 9000, look.blades);
-      this.group.add(this.meadow, flowerBeds(paints, 0, 170), flowerBeds(paints, 1, 170));
+      this.meadow = grass(leafy, small ? 2800 : 4600, look.blades);
+      this.group.add(this.meadow, woods(leafy, look, 190), flowerBeds(wings, 0, 170), flowerBeds(wings, 1, 170));
       yield;
     }
-    this.gardens.push(garden(paints, 0, GARDEN), garden(paints, 1, GARDEN));
+    this.gardens.push(garden(wings, 0, GARDEN), garden(wings, 1, GARDEN));
     this.group.add(...this.gardens);
     if (look.air) this.group.add(air(look.air, small ? 90 : 150));
     if (id !== "snow" && id !== "space") {
@@ -204,7 +203,6 @@ export class Realm {
   advance(t: number, dt: number, glee: number, party: number) {
     this.site.advance(t, dt, glee, party);
     for (const chest of this.chests) chest.update(dt, t);
-    if (this.cloud) this.cloud.rotation.y = t * 0.0045;
   }
   dispose() {
     this.group.traverse((object) => {

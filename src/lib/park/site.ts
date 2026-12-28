@@ -91,7 +91,7 @@ export class Site {
   private nest: Group = this.group;
   private chest: number | undefined;
 
-  constructor(readonly paint: Material, readonly look: Look, seed: number) { this.random = dice(seed); }
+  constructor(readonly paint: Material, readonly leafy: Material, readonly look: Look, seed: number) { this.random = dice(seed); }
 
   /** Everything added next stands here: at a stop of the trail, this far from the middle, facing the path. */
   stop(stop: number, radius: number, turn = 0, size = 1) { this.here = facing(stop * STEP, radius, turn, size); this.still.base = this.here; return this.here; }
@@ -110,6 +110,8 @@ export class Site {
     const part = this.still.mesh(this.paint);
     part.castShadow = part.receiveShadow = this.nest === this.group;
     this.nest.add(part);
+    const green = this.still.takeLeaves()?.mesh(this.leafy);
+    if (green) { green.castShadow = green.receiveShadow = part.castShadow; this.nest.add(green); }
     this.still = new Kit();
   }
   solid(r: number, at: Triple = [0, 0, 0]) { const { x, z } = this.world(at); this.solids.push({ x, z, r }); }

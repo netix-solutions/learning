@@ -1,5 +1,5 @@
 import {
-  Color, DirectionalLight, Fog, HemisphereLight, type InstancedMesh, Matrix4, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Ray,
+  Color, DirectionalLight, Fog, HemisphereLight, type InstancedMesh, Matrix4, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Ray,
   Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Mesh, type ShaderMaterial, type Object3D,
 } from "three";
 import { chestsOpen, findAt, LAND_STEPS, LANDS, placeAt, type Find, type SkyTime } from "@/lib/journey";
@@ -67,7 +67,7 @@ export class Park {
   private skyLight = new HemisphereLight("#ffffff", "#a6cf78", 1);
   private sunLight = new DirectionalLight("#fff0cc", 3);
   /** Comes from the child's side, so faces are never in the dark. */
-  private faceLight = new DirectionalLight("#fff8ee", 0.85);
+  private faceLight = new DirectionalLight("#fff8ee", 0.4);
   private fog = new Fog("#c3efff", 48, 190);
   private ahead: { land: number; time: SkyTime; realm: Promise<Realm>; ready: Realm | null } | null = null;
   private sun!: Sun;
@@ -122,8 +122,8 @@ export class Park {
     // Throws where there is no real graphics chip. Those devices keep the plain colored screen.
     this.renderer = new WebGLRenderer({ canvas, antialias: true, failIfMajorPerformanceCaveat: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = SRGBColorSpace;
-    this.renderer.toneMapping = NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.2;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     // Only the things that never move cast shadows, so one drawing of them is enough.
@@ -131,13 +131,13 @@ export class Park {
     this.lights = new PMREMGenerator(this.renderer);
     this.scene.fog = this.fog;
     const light = this.sunLight;
-    light.position.set(26, 52, 20);
+    light.position.set(30, 40, 24);
     light.castShadow = true;
-    light.shadow.mapSize.setScalar(small ? 2048 : 3072);
+    light.shadow.mapSize.setScalar(2048);
     Object.assign(light.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 5, far: 130 });
     light.shadow.bias = -0.0005;
     light.shadow.normalBias = 0.05;
-    light.shadow.radius = 2.5;
+    light.shadow.radius = 2;
     this.sun = new Sun();
     this.bow.renderOrder = 1;
     this.faceLight.position.set(-3, 5, 4);
@@ -159,14 +159,14 @@ export class Park {
     this.planted = 0;
     this.scene.add(realm.group);
     this.scene.environment = realm.env;
-    this.scene.environmentIntensity = realm.light.night ? 0.7 : 0.55;
+    this.scene.environmentIntensity = realm.light.night ? 0.7 : 0.6;
     this.fog.color.set(realm.light.look.fog);
     [this.fog.near, this.fog.far] = realm.light.night ? [55, 230] : [48, 190];
     this.skyLight.color.set(realm.light.look.shade[0]);
     this.skyLight.groundColor.set(realm.light.look.shade[1]);
-    this.skyLight.intensity = realm.light.skyPower * 1.75;
+    this.skyLight.intensity = realm.light.skyPower * 0.85;
     this.sunLight.color.set(realm.light.sun);
-    this.sunLight.intensity = realm.light.sunPower;
+    this.sunLight.intensity = realm.light.sunPower * 1.75;
     this.renderer.shadowMap.needsUpdate = true;
     this.realm.unlock(chestsOpen(this.steps, realm.land));
     if (before) { this.scene.remove(before.group); before.dispose(); }
