@@ -11,6 +11,7 @@ import { existsSync } from "node:fs";
 import { FLORIDA, USA, WORLD } from "../src/components/visuals/map-data.ts";
 import { mathVisual } from "../src/lib/question-visuals/math.ts";
 import { TOPIC_RULES, topicVisual } from "../src/lib/question-visuals/topics.ts";
+import { buildMorePractice } from "./generate-more-practice.mjs";
 import { questionUpgradeRows, readBank } from "./generate-question-upgrade.mjs";
 import { QUESTION_VISUAL_SAMPLES } from "./question-visual-samples.mjs";
 
@@ -18,6 +19,7 @@ const root = new URL("../", import.meta.url);
 const bank = [
   ...readBank(new URL("supabase/seeds/questions.sql", root)),
   ...questionUpgradeRows().filter((q) => q.kind === "mcq"),
+  ...buildMorePractice().filter((q) => q.kind === "mcq"),
 ];
 
 // Each rule must still be the one that draws at least one question.

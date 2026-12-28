@@ -12,17 +12,18 @@ const PAIRS = {
   [[28,61],[72,39],[47,73],[83,57],[19,54],[64,28],[36,72],[91,46],[58,94],[70,37],[29,65],[80,49]],
  ],
 };
-export function numberLineQuestions() {
- return Object.entries(PAIRS).flatMap(([grade, stages]) => stages.flatMap((pairs, index) => pairs.map(([start,target]) => {
+export function numberLineRow(grade, level, start, target) {
   const amount=Math.abs(target-start),direction=target>start?1:-1;
   const tens=Math.floor(amount/10),ones=amount%10;
   const pieces=[tens?`${tens} ${tens===1?'ten':'tens'}`:'',ones?`${ones} ${ones===1?'one':'ones'}`:''].filter(Boolean).join(' and ');
   let at=start;const stops=[at];for(let left=amount;left>0;){const jump=Math.min(10,left);at+=direction*jump;stops.push(at);left-=jump;}
-  return {subject_id:'math',grade,skill:`${grade}.numberline`,difficulty:index+1,standard:null,xp:10,kind:'numberline',
+  return {subject_id:'math',grade,skill:`${grade}.numberline`,difficulty:level,standard:null,xp:10,kind:'numberline',
    prompt:`Start at ${start}. Rescue the star at ${target}. Choose plus or minus and how far to move.`,
-   payload:{numberLine:{start,target,min:0,max:grade==='1'&&index===0?20:100}},
+   payload:{numberLine:{start,target,min:0,max:grade==='1'&&level===1?20:100}},
    choices:null,answer_index:null,answer:[direction,amount],
    explanation:`Move ${direction===1?'right':'left'} by ${pieces} (${amount}): ${stops.join(' → ')}. ${start} ${direction===1?'+':'−'} ${amount} = ${target}.`,
   };
- })));
+}
+export function numberLineQuestions() {
+ return Object.entries(PAIRS).flatMap(([grade, stages]) => stages.flatMap((pairs, index) => pairs.map(([start,target]) => numberLineRow(grade,index+1,start,target))));
 }
