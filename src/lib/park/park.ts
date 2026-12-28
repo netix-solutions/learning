@@ -2,7 +2,7 @@ import {
   Color, DirectionalLight, Fog, HemisphereLight, type InstancedMesh, Matrix4, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Ray,
   Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Mesh, type Object3D,
 } from "three";
-import { chestsOpen, findAt, LAND_STEPS, LANDS, placeAt, type Find, type SkyTime } from "@/lib/journey";
+import { chestsOpen, findAt, placeAt, type Find, type SkyTime } from "@/lib/journey";
 import { playSound } from "@/lib/sound";
 import { PETALS } from "./build";
 import { Balloons, birds, Sun } from "./cast";
@@ -34,7 +34,6 @@ export type ParkPose = { horizon: number; spots: [[number, number], [number, num
 const FOV = 52;
 const AWAY = 36;
 /** From here on, the next land is built quietly while the child is still in this one. */
-const LOOK_AHEAD_STOP = 9;
 const UP = new Vector3(0, 1, 0);
 export const damp = (from: number, to: number, speed: number, dt: number) => to + (from - to) * Math.exp(-speed * dt);
 const glide = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -95,6 +94,8 @@ export class Park {
   private row = false;
   private sunAt = new Vector3(0.5, 0.2, 0);
   private sunGoal = new Vector3(0.5, 0.2, 0);
+  /** The part of the sky the sun may cross during practice, where the page leaves it free. */
+  private sunSky: { left: number; right: number; high: number; low: number; sides: boolean } | null = null;
   private glee = 0;
   private joyLeft = 0;
   private party = 0;
@@ -132,7 +133,6 @@ export class Park {
     this.lights = new PMREMGenerator(this.renderer);
     this.scene.fog = this.fog;
     const light = this.sunLight;
-    light.position.set(30, 40, 24);
     light.castShadow = true;
     light.shadow.mapSize.setScalar(2048);
     Object.assign(light.shadow.camera, { left: -60, right: 60, top: 48, bottom: -48, near: 1, far: 140 });
@@ -199,6 +199,7 @@ export class Park {
     this.skyLight.color.set(realm.light.look.shade[0]);
     this.skyLight.groundColor.set(realm.light.look.shade[1]);
     this.skyLight.intensity = realm.light.skyPower * 0.85;
+    this.sunLight.position.set(Math.sin(realm.sunward) * 38, 40, Math.cos(realm.sunward) * 38);
     this.sunLight.color.set(realm.light.sun);
     this.sunLight.intensity = realm.light.sunPower * 1.75;
     this.renderer.shadowMap.needsUpdate = true;
@@ -256,13 +257,14 @@ export class Park {
   /** Puts the horizon, the sun and the toys where the page leaves room for them. */
   private compose() {
     this.row = false;
+    this.sunSky = null;
     const { width: w, height: h, card, dock, top, sunTaken } = this.frame;
     const floor = dock ?? h;
     if (this.roam) {
       this.horizon = w < h ? 0.36 : 0.34;
-      const room = Math.min(w * 0.3, h * 0.24, 200);
+      const room = Math.min(w * 0.27, h * 0.18, 150);
       this.sunShown = !sunTaken;
-      this.sunGoal.set(w < h ? 0.76 : 0.72, (top + room * 0.56) / h, room / h);
+      this.sunGoal.set(this.sunGoal.x, (top + room * 0.56) / h, room / h);
       return;
     }
     const { pose } = this.frame;
@@ -281,8 +283,10 @@ export class Park {
       this.spots[1].set(w < h ? 0.8 : 0.87, 0.9);
       this.spotSize = 1.15;
       this.sunShown = this.legs.length > 0 && !sunTaken;
-      const room = Math.min(w * 0.3, h * 0.22, 190);
-      this.sunGoal.set(this.sunShown ? 0.8 : 0.5, this.sunShown ? (top + room * 0.56) / h : -0.3, room / h);
+      const room = Math.min(w * 0.3, h * 0.2, 170);
+      const y = this.sunShown ? (top + room * 0.56) / h : -0.3;
+      this.sunGoal.set(this.sunGoal.x, y, room / h);
+      this.sunSky = { left: 0.16, right: 0.84, high: y, low: y, sides: false };
       return;
     }
     const above = card.top - top;
@@ -305,15 +309,16 @@ export class Park {
       this.spotSize = Math.min(side * 1.1, h * 0.26);
     }
 
-    // The biggest patch of sky that holds the whole sun, rays and all.
-    const patches = [
-      { x: w * 0.76, y: top + above * 0.44, room: Math.min(above * 0.98, w * 0.42) },
-      { x: w - side / 2, y: top + side * 0.62, room: side * 0.98 },
-    ].sort((a, b) => b.room - a.room);
-    const best = patches[0];
-    this.sunShown = !sunTaken && best.room >= 76;
-    if (this.sunShown) this.sunGoal.set(best.x / w, best.y / h, Math.min(best.room, 230) / h);
-    else this.sunGoal.set(best.x / w, -0.25, Math.max(80, this.sunGoal.z * h) / h);
+    // The sun gets the sky over the card, or the sky at both sides when that holds a bigger one.
+    const over = Math.min(above * 0.98, w * 0.42, 200);
+    const beside = Math.min(side * 0.98, 200);
+    const sides = beside > over;
+    const room = sides ? beside : over;
+    this.sunShown = !sunTaken && room >= 76;
+    const high = (top + (sides ? room * 0.62 : above * 0.44)) / h;
+    const inset = (sides ? side / 2 : room / 2) / w;
+    this.sunSky = { left: inset, right: 1 - inset, high: this.sunShown ? high : -0.25, low: this.sunShown ? (sides ? Math.max(high, this.horizon - (room * 0.6) / h) : high) : -0.25, sides };
+    this.sunGoal.z = (this.sunShown ? room : Math.max(80, this.sunGoal.z * h)) / h;
   }
 
   cue(cue: ParkCue) {
@@ -328,11 +333,6 @@ export class Park {
       friends.forEach((f) => { f.rest(false); f.greet(); });
       this.sun.feel("happy", 1);
       this.gust = 2.4;
-      const { stop, land, lap } = placeAt(this.steps);
-      if (stop >= LOOK_AHEAD_STOP) {
-        const next = placeAt(((lap * LANDS.length + land) + 1) * LAND_STEPS);
-        this.prepare(next.land, next.sky);
-      }
     } else if (cue.type === "pick") {
       friends.forEach((f) => f.watch(6));
       this.sun.feel("think", 6);
@@ -416,34 +416,30 @@ export class Park {
     legs.push({ seconds: 0.3, start: () => { lines.a = this.near2(Math.atan2(this.hero.at.x, this.hero.at.z)); lines.r = Math.hypot(this.hero.at.x, this.hero.at.z); this.everyone.forEach((f) => f.rest(false)); } });
 
     if (find?.kind === "land") {
-      const next = placeAt(steps);
-      const ahead = this.prepare(next.land, next.sky);
-      const portal = start + (LAND_STEPS - 0.62 - from.stop) * STEP;
-      legs.push({ seconds: 1.1, run: run(start, portal, 3, 1, true, 0.35) });
-      legs.push({ seconds: 0.62, start: () => { land(); this.hero.jump(1); playSound("gate"); sparks.burst(this.hero.at.clone().setY(this.hero.at.y + 1.4), PARTY, 60, 6, 0.13); void this.iris(false); } });
-      legs.push({ seconds: 0.05, until: () => !!ahead.ready, run: () => {} });
-      legs.push({ seconds: 2.7, start: () => {
+      // The gate at the end of the trail opens. Whether to move there is up to the child, later on.
+      legs.push({ seconds: big ? 1.25 : 1.35, run: run(start, end, hops, big ? 1.9 : 1, big) });
+      legs.push({ seconds: 3, start: () => {
         this.steps = steps;
-        this.enterAhead();
-        this.angle = 0;
-        this.hero.letGo(Math.sin(-0.02) * PATH, Math.cos(-0.02) * PATH, 0.3);
-        this.friends.forEach((f, i) => { const a = i === 1 ? -0.13 : i ? 0.18 : 0.09; f.letGo(Math.sin(a) * PATH, Math.cos(a) * PATH, 0); f.jump(4); });
-        this.hero.jump(3, true);
-        this.near = 0.35; this.swing = 0;
-        this.onFind(find);
+        land();
+        this.hero.jump(3, true); this.friends.forEach((f) => f.jump(4));
+        sparks.burst(this.hero.at.clone().setY(this.hero.at.y + 1.4), PARTY, 90, 7.5, 0.13);
+        this.sun.feel("joy", 3, 1);
         this.balloons.rise(4); this.flockLeft = 5; this.glee = 1; this.joyLeft = 4; this.party = 4;
-        this.view(0.001, true);
-        void this.iris(true);
-        playSound("win");
+        this.onFind(find);
+        playSound("gate"); playSound("win");
       } });
     } else {
       legs.push({ seconds: big ? 1.25 : 1.35, run: run(start, end, hops, big ? 1.9 : 1, big) });
       if (find) {
         const chest = this.realm.chests[find.chest - 1];
+        // In a land whose chests are open already, this one shuts so that it can open again.
+        chest.want = 0;
+        const elsewhere = find.land !== this.realm.land;
         const front = chest.root.position.clone().add(new Vector3(0, 0.9, 0));
         legs.push({ seconds: 0.55, start: () => { this.steps = steps; land(); this.hero.jump(1); chest.shake(); } });
-        legs.push({ seconds: 1.05, start: () => { chest.want = 1; playSound("chest"); sparks.burst(front, PARTY, 90, 7.5, 0.13); this.glee = 1; this.joyLeft = 3; this.party = 3; this.hero.jump(2, true); this.friends.forEach((f) => f.jump(2)); this.sun.feel("joy", 3, 1); if (find.kind === "tokens") this.onFind(find); } });
-        if (find.kind === "treasure") {
+        legs.push({ seconds: 1.05, start: () => { chest.want = 1; playSound("chest"); sparks.burst(front, PARTY, 90, 7.5, 0.13); this.glee = 1; this.joyLeft = 3; this.party = 3; this.hero.jump(2, true); this.friends.forEach((f) => f.jump(2)); this.sun.feel("joy", 3, 1); if (find.kind === "tokens" || elsewhere) this.onFind(find); } });
+        // A toy that belongs in another land waits there. The banner says where.
+        if (find.kind === "treasure" && !elsewhere) {
           const gift = this.realm.site.treasures[find.chest - 1];
           const at = treasureAt(find.chest - 1);
           legs.push({ seconds: 2.7, start: () => { this.onFind(find); gift.visible = true; }, run: (t) => {
@@ -469,7 +465,7 @@ export class Park {
             if (s > 0 && !this.popped) { this.popped = true; sparks.burst(at.clone().setY(at.y + 1.6), PARTY, 60, 7, 0.16); playSound("star"); }
           } });
           legs.push({ seconds: 0, start: () => { this.popped = this.crossed = false; this.swing = 0; gift.position.set(0, 0, 0); gift.scale.setScalar(1); } });
-        } else legs.push({ seconds: 0.9 });
+        } else legs.push({ seconds: elsewhere ? 1.8 : 0.9 });
       } else legs.push({ seconds: 0.35, start: () => { this.steps = steps; land(); this.everyone.forEach((f) => f.jump(1)); sparks.burst(this.hero.at.clone().setY(this.hero.at.y + 0.3), PARTY, big ? 40 : 16, 4, 0.09); } });
     }
     this.legs = legs;
@@ -506,14 +502,14 @@ export class Park {
     if (done) { this.lively = 4; this.compose(); done(); }
   }
   /** Goes straight to a step, for a world that holds still. */
-  async jumpTo(steps: number) {
+  async jumpTo(steps: number, land = placeAt(steps).land) {
     const before = placeAt(this.steps);
     const place = placeAt(steps);
     this.steps = steps;
-    if (place.land !== this.realm.land || place.sky !== before.sky) {
-      await this.prepare(place.land, place.sky).realm;
+    if (land !== this.realm.land || place.sky !== before.sky) {
+      await this.prepare(land, place.sky).realm;
       this.enterAhead();
-    } else this.realm.unlock(chestsOpen(steps, place.land));
+    } else this.realm.unlock(chestsOpen(steps, land));
     this.settle({ stage: this.stage, index: 0 });
   }
 
@@ -664,13 +660,26 @@ export class Park {
 
   /** Everything that hangs in front of the camera: the sun and the party balloons. */
   private sky(dt: number) {
-    this.sunAt.lerp(this.sunGoal, 1 - Math.exp(-3.6 * dt));
     const far = 60;
     const tall = Math.tan((FOV * Math.PI) / 360) * far * 2;
+    // How far to the right of straight ahead the sun is.
+    const turned = this.camera.rotation.y + Math.PI - this.realm.sunward;
+    const across = Math.sin(turned);
+    const facing = Math.cos(turned);
+    if (this.sunSky) {
+      // During practice it cheers for every answer, so it stays in the free sky and only drifts across as the child gets on.
+      const { left, right, high, low, sides } = this.sunSky;
+      const x = sides ? (Math.abs(across) > 0.12 ? across > 0 : this.sunGoal.x > 0.5) ? right : left : left + (right - left) * (0.5 + across * 0.5);
+      this.sunGoal.set(x, low + (high - low) * (0.5 + facing * 0.5), this.sunGoal.z);
+    }
+    this.sunAt.lerp(this.sunGoal, 1 - Math.exp(-3.6 * dt));
+    // A child who walks around freely sees it where it hangs, and turns away from it like from anything else.
+    const away = !!this.roam && facing < 0.2;
+    if (this.roam) this.sunAt.x = this.sunGoal.x = 0.5 + (across / Math.max(0.2, facing) / (tall * this.camera.aspect)) * far;
     const place = (object: Object3D, x: number, y: number) => object.position.set((x - 0.5) * tall * this.camera.aspect, (this.shift - y) * tall, -far);
     place(this.sun.group, this.sunAt.x, this.sunAt.y);
     this.sun.group.scale.setScalar((this.sunAt.z * tall) / 2.12);
-    this.sun.group.visible = this.sunAt.y > -0.2;
+    this.sun.group.visible = this.sunAt.y > -0.2 && !away;
     this.sun.update(dt, this.time);
 
     const deep = 80;

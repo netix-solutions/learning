@@ -104,7 +104,11 @@ export function cart(body: string, trim: string, seat: string) {
   kit.box(1.05, 0.5, 1.7, { color: body, at: [0, 0.42, 0] }, 0.16).box(0.8, 0.1, 1.3, { color: seat, at: [0, 0.64, -0.05] }, 0.04);
   kit.box(1.12, 0.1, 1.78, { color: trim, at: [0, 0.68, 0] }, 0.05).box(0.92, 0.62, 0.16, { color: body, at: [0, 0.9, -0.74], turn: [-0.15, 0, 0] }, 0.07);
   kit.ball({ color: body, at: [0, 0.45, 0.82], size: [0.46, 0.27, 0.36] }, 14).ball({ color: "#ffe9a8", at: [0, 0.52, 1.12], size: 0.11 }, 8);
-  for (const x of [-0.4, 0.4]) for (const z of [-0.55, 0.55]) kit.rod(0.17, 0.17, 0.12, { color: "#3a3f55", at: [x, 0.13, z], turn: [0, 0, Math.PI / 2] }, 12);
+  // Steel wheels that stand on the rails, with a flange on the inside.
+  for (const s of [-1, 1]) for (const z of [-0.55, 0.55]) {
+    const wheel = (r: number, wide: number, x: number, color: string) => kit.rod(r, r, wide, { color, top: color, at: [s * x, 0.215, z], turn: [0, 0, Math.PI / 2] }, 18);
+    wheel(0.16, 0.09, 0.345, "#8f959c"); wheel(0.19, 0.02, 0.295, "#8f959c"); wheel(0.12, 0.012, 0.394, "#3a3f55"); wheel(0.05, 0.03, 0.4, "#c9ced4");
+  }
   return kit;
 }
 

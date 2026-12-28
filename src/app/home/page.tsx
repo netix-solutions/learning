@@ -14,5 +14,5 @@ export default async function StudentHome() {
     getMyJourney(),
   ]);
 
-  return <HomeBoard name={profile.display_name} avatar={profile.avatar} grade={profile.grade} subjects={(subjects ?? []) as Subject[]} progress={progress} />;
+  return <HomeBoard studentId={user.id} name={profile.display_name} avatar={profile.avatar} grade={profile.grade} subjects={(subjects ?? []) as Subject[]} progress={progress} />;
 }

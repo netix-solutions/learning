@@ -159,7 +159,7 @@ export function sky(look: Look, night: boolean) {
 }
 
 /** The pond in the middle: water, lemonade, ice or moon goo, depending on its colors. */
-export function pond(look: Look) {
+export function pond(look: Look, sunward: number) {
   const [deep, shallow, foam] = look.water.map(glsl);
   const water = new Mesh(new CircleGeometry(11.4, 48), new ShaderMaterial({
     uniforms: { time: clock, parkClouds: pictures.clouds, parkSkins: pictures.skins },
@@ -181,7 +181,7 @@ export function pond(look: Look) {
         vec3 above = mix(${glsl(look.far)} * 0.35, parkSky(bounce), smoothstep(0.07, 0.17, bounce.y));
         vec3 color = mix(${deep}, ${shallow}, smoothstep(5.5, 11.2, r + (one.r - 0.5) * 2.2)) * (0.82 + 0.36 * two.r);
         color = mix(color, above, clamp(edge * 1.25 + 0.06, 0.0, 0.92));
-        color += vec3(1.0, 0.93, 0.78) * pow(max(0.0, dot(bounce, normalize(vec3(26.0, 40.0, 20.0)))), 260.0) * 3.0;
+        color += vec3(1.0, 0.93, 0.78) * pow(max(0.0, dot(bounce, normalize(vec3(${[Math.sin(sunward) * 33, 40, Math.cos(sunward) * 33].map((n) => n.toFixed(2)).join(", ")})))), 260.0) * 3.0;
         color = mix(color, ${foam}, smoothstep(0.42, 0.0, abs(r - 10.75 - 0.3 * (one.r - 0.5) - 0.07 * sin(time * 0.9))) * 0.32 * two.r);
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>

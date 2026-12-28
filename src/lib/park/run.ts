@@ -1,6 +1,6 @@
 import { prefersStill } from "@/lib/particles";
-import { companions, figureFor, findAt, placeAt } from "@/lib/journey";
-import { arrived, journeyNow, onJourney, onParkCue, parkCue, parkState, setTraveler, setVisiting, showFind, WITHOUT_WORLD } from "./cues";
+import { companions, figureFor, findAt } from "@/lib/journey";
+import { arrived, goTo, hereNow, journeyNow, onJourney, onParkCue, parkCue, parkState, setTraveler, showFind, WITHOUT_WORLD } from "./cues";
 import { Park, type ParkFrame } from "./park";
 import { Roam, type RoamEvent } from "./roam";
 
@@ -33,7 +33,7 @@ function giveUp() {
 
 function start(small: boolean) {
   const { steps, avatar } = journeyNow();
-  const opening = Park.open(small, steps, [figureFor(avatar), ...companions(journeyNow())]);
+  const opening = Park.open(small, steps, [figureFor(avatar), ...companions(journeyNow())], hereNow());
   opening.then((park) => park.canvas.addEventListener("webglcontextlost", () => { if (kept === opening) giveUp(); }), () => {});
   return opening;
 }
@@ -105,7 +105,7 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
   kept.then(async (park) => {
     const { steps, avatar } = journeyNow();
     await Promise.all([park.hero.become(figureFor(avatar)), park.bring(companions(journeyNow()))]);
-    if (steps !== park.steps || placeAt(steps).land !== park.realm.land) await park.jumpTo(steps);
+    if (steps !== park.steps || hereNow() !== park.realm.land) await park.jumpTo(steps, hereNow());
     if (closed) return;
     scene = park;
     if (roam) park.roam = feet = new Roam(park, roam);
@@ -170,7 +170,7 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
     if (!roam) setTraveler(async (steps) => {
       if (closed) return;
       if (still) {
-        await scene.jumpTo(steps);
+        await scene.jumpTo(steps, hereNow());
         look();
         rest();
         const find = findAt(steps);
@@ -188,6 +188,8 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
   const dressed = onJourney(() => {
     if (!shown) return;
     void scene.hero.become(figureFor(journeyNow().avatar));
+    // Another land was picked on the page in front of the world.
+    if (!roam && hereNow() !== scene.realm.land) void scene.visit(hereNow()).then(() => { if (still && !closed) rest(); });
     void scene.bring(companions(journeyNow())).then((changed) => { if (changed && still && !closed) rest(); });
   });
   const quiet = onParkCue((cue) => {
@@ -232,7 +234,6 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
     dressed();
     setTraveler(null);
     showFind(null);
-    setVisiting(null);
     arrived();
     document.removeEventListener("pointerdown", touch);
     host.removeEventListener("pointerdown", down); host.removeEventListener("pointermove", move); host.removeEventListener("pointerup", up); host.removeEventListener("pointercancel", up);
@@ -244,7 +245,7 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
     farewell = setTimeout(forget, KEEP_MS);
   }
   return {
-    visit: async (land) => { if (!feet || closed) return; setVisiting(land); await scene.visit(land); },
+    visit: async (land) => { if (!feet || closed) return; goTo(land); await scene.visit(land); },
     drive: (x, y) => feet?.drive(x, y),
     close,
   };

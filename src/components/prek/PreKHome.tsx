@@ -6,8 +6,7 @@ import { SpeakButton } from "@/components/SpeakButton";
 import { SubjectArt } from "@/components/ui/Art";
 import { Icon } from "@/components/ui/Icon";
 import { SunBuddy } from "@/components/ui/SunBuddy";
-import { LandPicture } from "@/components/world/LandPicture";
-import { LANDS, placeAt } from "@/lib/journey";
+import { LandHere } from "@/components/world/LandHere";
 import { HOME_NARRATION } from "@/lib/home-narration";
 import type { Subject } from "@/lib/types";
 
@@ -19,7 +18,7 @@ const TILES: Record<string, { name: string; art: ReactNode }> = {
 };
 
 /** Home for children who can't read: every door is a picture, and every picture can say what it is. */
-export function PreKHome({ name, avatar, subjects, steps }: { name: string; avatar?: string; subjects: Subject[]; steps: number }) {
+export function PreKHome({ studentId, name, avatar, subjects, steps }: { studentId: string; name: string; avatar?: string; subjects: Subject[]; steps: number }) {
   return <main data-grade="PK" className="app-screen grade-home kid-page prek-home">
     <div className="prek-board">
       <section className="home-greeting">
@@ -40,7 +39,7 @@ export function PreKHome({ name, avatar, subjects, steps }: { name: string; avat
       <nav className="prek-more" aria-label="More to do">
         <Link href="/reading"><SubjectArt subject="reading" className="prek-more-art" /><span>Stories</span></Link>
         <Link href="/learn"><span className="prek-more-icon"><Icon name="bulb" size={40} /></span><span>Learn</span></Link>
-        <Link href="/world"><span className="prek-more-world"><LandPicture id={LANDS[placeAt(steps).land].id} sizes="96px" /></span><span>My world</span></Link>
+        <Link href="/world"><span className="prek-more-world"><LandHere studentId={studentId} steps={steps} sizes="96px" /></span><span>My world</span></Link>
       </nav>
     </div>
   </main>;

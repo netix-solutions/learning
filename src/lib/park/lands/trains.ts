@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Euler, Group, type InstancedMesh, Matrix4, Object3D, Quaternion, Vector3 } from "three";
+import { BoxGeometry, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Euler, Group, type InstancedMesh, Matrix4, Mesh, type Object3D, PlaneGeometry, Quaternion, Vector3 } from "three";
 import { playSound } from "@/lib/sound";
 import { belt, scatter, tree } from "../build";
 import { Kit, TAU, type Triple } from "../kit";
@@ -36,7 +36,8 @@ made("stone", STONE, STONE_TOP, "#b9bbc8");
 made("slate", SLATE, SLATE_TOP);
 made("iron", IRON, STEEL, STEEL_TOP, "#5a6480", "#3a3f55");
 made("brass", BRASS, BRASS_TOP);
-made("enamel", RED, RED_TOP, BLUE, GREEN, LEMON, CREAM, "#8c2f3b", "#1d3b33", "#f4f7ff", "#8a2d2a");
+made("enamel", RED, RED_TOP, BLUE, GREEN, LEMON, CREAM, "#8c2f3b", "#1d3b33", "#8a2d2a");
+made("gloss", "#f4f7ff", "#163f8f", "#101420");
 made("glass", GLASS, "#243056");
 made("coal", "#23222e");
 
@@ -49,7 +50,6 @@ const BRANCH = 13;
  */
 const BULLET = 42.2;
 const swerve = (angle: number) => 2.6 * Math.cos(angle * 4);
-const RAIL = 0.34;
 
 export const look: Look = {
   grass: "#6a9a3a", light: "#92ae48", far: "#5f8a48", path: "#a48a66", edge: "#8a7350", shore: "#8d8060",
@@ -62,16 +62,50 @@ type Stock = { body: Kit; wheels: { x: number; r: number }[]; long: number };
 
 /** A lump of coal, broken along flat faces. */
 function lump(kit: Kit, i: number, at: Triple, size: number) { return kit.add(new DodecahedronGeometry(1, 0), { color: "#23222e", at, turn: [i * 1.3, i * 2.1, i * 0.7], size: [size * 1.15, size * 0.85, size] }); }
-/** A pair of wheels, one meter in radius. Without a color they take the color of their instance. */
-function wheel(color?: string) {
-  const r = 1;
+/** Wheels of this size or bigger are the ones that drive an engine. */
+const DRIVING = 0.45;
+/** Where a wheel's middle is when it stands on the rail. */
+const axle = (r: number) => r + 0.035;
+const CRANK = 0.3 / 0.52;
+/**
+ * A pair of steel wheels on an axle, one meter in radius: a bright tire that rolls on the rail and
+ * a wider flange that keeps it there. Driving wheels have spokes, a counterweight and a crank pin.
+ */
+function wheel(driving: boolean, color: string) {
   const kit = new Kit();
-  for (const z of [-0.62, 0.62]) {
-    kit.add(new CylinderGeometry(r, r, 0.12, 20), { color: IRON, top: IRON, at: [0, 0, z], turn: [Math.PI / 2, 0, 0] }).ring(r * 0.94, 0.12, { color: STEEL, at: [0, 0, z + Math.sign(z) * 0.05], size: [1, 1, 0.4] }, TAU, 20, 6);
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; kit.bar([0, 0, z + Math.sign(z) * 0.08], [Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86, z + Math.sign(z) * 0.08], r * 0.09, { color: color ?? "#ffffff", tint: !color, of: "enamel" }); }
-    kit.ball({ color: BRASS, at: [0, 0, z + Math.sign(z) * 0.1], size: [0.2, 0.2, 0.08] }, 8);
+  const lying: Triple = [Math.PI / 2, 0, 0];
+  kit.rod(0.14, 0.14, 1.2, { color: STEEL, turn: lying }, 8);
+  for (const s of [-1, 1]) {
+    kit.add(new CylinderGeometry(1.1, 1.1, 0.035, 22, 1, driving), { color: STEEL, top: STEEL, at: [0, 0, s * 0.535], turn: lying });
+    if (!driving) {
+      kit.add(new CylinderGeometry(1, 1, 0.12, 22), { color: STEEL, top: STEEL, at: [0, 0, s * 0.61], turn: lying });
+      kit.rod(0.84, 0.84, 0.02, { color, top: color, at: [0, 0, s * 0.669], turn: lying }, 18).rod(0.3, 0.3, 0.05, { color: STEEL, top: STEEL, at: [0, 0, s * 0.69], turn: lying }, 12);
+      // The holes that show it turning.
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; kit.rod(0.11, 0.11, 0.01, { color: "#14151d", top: "#14151d", at: [Math.cos(a) * 0.57, Math.sin(a) * 0.57, s * 0.68], turn: lying }, 8); }
+      continue;
+    }
+    kit.ring(0.93, 0.075, { color: STEEL_TOP, at: [0, 0, s * 0.61], size: [1, 1, 0.85] }, TAU, 32, 6).ring(0.84, 0.05, { color, at: [0, 0, s * 0.63], size: [1, 1, 0.9] }, TAU, 28, 5);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; kit.bar([0, 0, s * 0.62], [Math.cos(a) * 0.86, Math.sin(a) * 0.86, s * 0.62], 0.035, { color }); }
+    kit.rod(0.2, 0.2, 0.13, { color, at: [0, 0, s * 0.63], turn: lying }, 14).rod(0.1, 0.1, 0.16, { color: STEEL_TOP, at: [0, 0, s * 0.63], turn: lying }, 10);
+    // The pins of the two sides sit half a turn apart, each with its weight across from it.
+    kit.rod(0.1, 0.1, 0.32, { color: STEEL_TOP, at: [-s * CRANK, 0, s * 0.74], turn: lying }, 10);
+    kit.add(new CylinderGeometry(0.84, 0.84, 0.09, 10, 1, false, (s * Math.PI) / 2 - 0.55, 1.1), { color, at: [0, 0, s * 0.63], turn: lying });
   }
   return kit;
+}
+/** The iron frame that holds the wheels under a car, with an axle box and a spring at every wheel. */
+function truck(kit: Kit, axles: number[], r: number) {
+  const y = axle(r);
+  const [from, to] = [Math.min(...axles), Math.max(...axles)];
+  for (const s of [-1, 1]) {
+    const z = s * 0.77;
+    if (to > from) kit.box(to - from + 0.3, 0.09, 0.06, { color: IRON, at: [(from + to) / 2, y + 0.13, z] }, 0.02, 1);
+    for (const x of axles) {
+      kit.box(0.17, 0.17, 0.1, { color: IRON, at: [x, y, z] }, 0.03, 1).rod(0.05, 0.05, 0.03, { color: STEEL, at: [x, y, z + s * 0.055], turn: [Math.PI / 2, 0, 0] }, 8);
+      for (const side of [-1, 1]) kit.bar([x + side * 0.08, y, z], [x + side * 0.2, 0.74, z * 0.9], 0.025, { color: IRON });
+      for (let i = 0; i < 3; i++) kit.box(0.46 - i * 0.12, 0.028, 0.07, { color: STEEL, at: [x, y + 0.24 - i * 0.03, z] }, 0.008, 1);
+    }
+  }
 }
 /** A steam engine with a brass dome, a cow catcher, pipes, a lamp and a cab you can sit in. */
 export function steam(paintwork: string, bright: string, trim = RED): Stock {
@@ -100,6 +134,11 @@ export function steam(paintwork: string, bright: string, trim = RED): Stock {
   for (const z of [-0.36, 0.36]) k.ball({ color: GLASS, at: [-0.6, 2, z], size: [0.05, 0.18, 0.18] }, 12);
   for (let i = 0; i < 7; i++) { const a = -0.75 + i * 0.25; k.box(1.75, 0.07, 0.27, { color: trim, top: RED_TOP, at: [-1.32, 2.56 + Math.cos(a) * 0.36 - 0.12, Math.sin(a) * 1.08], turn: [a * 0.62, 0, 0] }, 0.03); }
   k.box(1.3, 0.1, 1.2, { color: WOOD, at: [-1.36, 1, 0] }, 0.02);
+  // Arches over the tops of the driving wheels, and the iron that guides the rods.
+  for (const s of [-1, 1]) {
+    for (const x of [-0.55, 0.55]) for (let i = -2; i <= 2; i++) k.box(0.23, 0.035, 0.24, { color: paintwork, top: bright, at: [x + Math.sin(i * 0.36) * 0.64, axle(0.52) + Math.cos(i * 0.36) * 0.64, s * 0.62], turn: [0, 0, -i * 0.36] }, 0.01, 1);
+    k.box(0.85, 0.04, 0.08, { color: STEEL, at: [0.95, 0.83, s * 0.87] }, 0.01, 1);
+  }
   return { body: k, wheels: [{ x: -1.45, r: 0.36 }, { x: -0.55, r: 0.52 }, { x: 0.55, r: 0.52 }, { x: 1.75, r: 0.3 }], long: 5.4 };
 }
 function coal(paintwork: string, bright: string): Stock {
@@ -107,6 +146,7 @@ function coal(paintwork: string, bright: string): Stock {
   k.box(2.4, 0.14, 1.2, { color: IRON, at: [0, 0.78, 0] }, 0.03).box(2.3, 0.85, 1.35, { color: paintwork, top: bright, at: [0, 1.26, 0] }, 0.08).box(2.4, 0.08, 1.45, { color: BRASS, at: [0, 1.66, 0] }, 0.03);
   for (let i = 0; i < 16; i++) lump(k, i, [-0.85 + (i % 6) * 0.34, 1.75 + (i % 3) * 0.1, -0.42 + (i % 4) * 0.28], 0.2);
   for (const z of [-0.69, 0.69]) k.ball({ color: LEMON, at: [0, 1.25, z], size: [0.26, 0.26, 0.03] }, 14);
+  truck(k, [-0.7, 0.7], 0.34);
   return { body: k, wheels: [{ x: -0.7, r: 0.34 }, { x: 0.7, r: 0.34 }], long: 2.9 };
 }
 function carriage(paintwork: string, bright: string, open = false): Stock {
@@ -121,6 +161,8 @@ function carriage(paintwork: string, bright: string, open = false): Stock {
     for (const x of [-1.2, 0, 1.2]) k.rod(0.12, 0.12, 0.2, { color: BRASS, at: [x, 2.62, 0] }, 10);
   }
   for (const x of [-2.05, 2.05]) k.box(0.16, 0.08, 1, { color: IRON, at: [x, 0.9, 0] }, 0.02);
+  truck(k, [-1.4, -0.9], 0.32);
+  truck(k, [0.9, 1.4], 0.32);
   return { body: k, wheels: [{ x: -1.4, r: 0.32 }, { x: -0.9, r: 0.32 }, { x: 0.9, r: 0.32 }, { x: 1.4, r: 0.32 }], long: 4.5 };
 }
 function freight(kind: "logs" | "tank" | "fruit" | "toys"): Stock {
@@ -140,6 +182,8 @@ function freight(kind: "logs" | "tank" | "fruit" | "toys"): Stock {
     for (let i = 0; i < 6; i++) for (const z of [-0.71, 0.71]) k.box(0.07, 0.72, 0.05, { color: CREAM, at: [-1.25 + i * 0.5, 1.22, z] }, 0.02);
     for (let i = 0; i < 18; i++) { const at: Triple = [-1.2 + (i % 6) * 0.48, 1.66 + (i % 2) * 0.12, -0.42 + Math.floor(i / 6) * 0.42]; if (kind === "fruit") k.ball({ color: [RED, "#ff9447", "#8bd450"][i % 3], at, size: 0.23 }, 9); else if (i % 2) k.box(0.36, 0.36, 0.36, { color: [LEMON, "#ff8dbb", "#5fe0c0"][i % 3], at, turn: [0, i, 0] }, 0.05); else k.ball({ color: [RED, "#9a86ff"][i % 4 ? 0 : 1], at, size: 0.24 }, 10); }
   }
+  truck(k, [-0.95], 0.32);
+  truck(k, [0.95], 0.32);
   return { body: k, wheels: [{ x: -0.95, r: 0.32 }, { x: 0.95, r: 0.32 }], long: 3.4 };
 }
 function caboose(): Stock {
@@ -148,25 +192,78 @@ function caboose(): Stock {
   for (const z of [-0.69, 0.69]) for (const x of [-0.5, 0.7]) k.box(0.45, 0.45, 0.04, { color: GLASS, at: [x, 1.65, z] }, 0.04);
   for (const z of [-0.6, 0, 0.6]) k.bar([-1.45, 0.85, z], [-1.45, 1.5, z], 0.035, { color: BRASS });
   k.bar([-1.45, 1.5, -0.6], [-1.45, 1.5, 0.6], 0.04, { color: BRASS }).ball({ color: "#ff5a4f", at: [-1.5, 1.7, 0], size: 0.12 }, 10);
+  truck(k, [-0.85], 0.32);
+  truck(k, [0.95], 0.32);
   return { body: k, wheels: [{ x: -0.85, r: 0.32 }, { x: 0.95, r: 0.32 }], long: 3.4 };
 }
+/**
+ * A point on the smooth shell of a bullet train. `along` runs from 0 where the nose begins to 1 at
+ * its tip and is below 0 on the straight part, `up` from -1 at the bottom to 1 on the roof.
+ */
+function shell(along: number, up: number, lift = 0): Triple {
+  const u = Math.min(1, Math.max(0, along));
+  const top = 0.5 + 1.46 * Math.pow(1 - Math.pow(u, 1.75), 0.85);
+  const low = 0.2 + 0.12 * u;
+  const wide = 0.73 * Math.pow(1 - Math.pow(u, 2.8), 0.5);
+  const y = Math.min(1, Math.max(-1, up));
+  // Rounded at the roof and straight down at the sides, so it covers the wheels. Rounder at the tip.
+  const square = y < 0 ? 22 - 19 * u : 4.6 - 2.3 * u;
+  return [1.55 + along * 2.05, (top + low) / 2 + ((top - low) / 2 + lift) * y, wide * Math.pow(1 - Math.pow(Math.abs(y), square), 1 / square) + lift];
+}
+/** A patch of that shell on the side `side` of the train, from one end to the other. */
+function skin(kit: Kit, side: number, [from, to]: [number, number], [low, high]: [(u: number) => number, (u: number) => number], steps: [number, number], lift: number, part: { color: string; top?: string }, s: number, at: number) {
+  const sheet = new PlaneGeometry(1, 1, ...steps);
+  const { position } = sheet.attributes;
+  // Mirrored patches would show their inside, so those are laid out the other way around.
+  const mirrored = side * s < 0;
+  for (let i = 0; i < position.count; i++) {
+    // Closer together toward the tip, where the shell bends most.
+    const t = 1 - Math.pow(1 - (mirrored ? 0.5 - position.getX(i) : position.getX(i) + 0.5), 1.5);
+    const along = from + (to - from) * t;
+    const v = low(along) + (high(along) - low(along)) * (position.getY(i) + 0.5);
+    // Even steps around the curve, also where the roof is flat.
+    const [x, y, z] = shell(along, Math.sin((v * Math.PI) / 2), lift);
+    position.setXYZ(i, at + x * s, y, v > 0.999 ? 0 : z * side);
+  }
+  sheet.computeVertexNormals();
+  kit.add(sheet, part);
+}
+const flat = (n: number) => () => n;
 function bullet(part: "nose" | "middle" | "tail"): Stock {
   const k = new Kit();
   const s = part === "tail" ? -1 : 1;
-  k.box(4.4, 1.2, 1.36, { color: "#f4f7ff", top: "#ffffff", at: [part === "middle" ? 0 : -0.3 * s, 1.35, 0] }, 0.3).box(4.5, 0.2, 1.4, { color: BLUE, at: [part === "middle" ? 0 : -0.3 * s, 1.02, 0] }, 0.06);
-  if (part !== "middle") k.ball({ color: "#f4f7ff", top: "#ffffff", at: [1.8 * s, 1.26, 0], size: [1.75, 0.68, 0.67] }, 22).ball({ color: "#243056", at: [2.1 * s, 1.66, 0], size: [0.78, 0.3, 0.46] }, 16).ball({ color: BLUE, at: [1.9 * s, 0.98, 0], size: [1.62, 0.16, 0.7] }, 16).ball({ color: GLOW, at: [3.05 * s, 1.36, 0.34], size: 0.1 }, 8).ball({ color: GLOW, at: [3.05 * s, 1.36, -0.34], size: 0.1 }, 8);
-  for (const z of [-0.69, 0.69]) for (let i = 0; i < 6; i++) k.box(0.42, 0.36, 0.04, { color: "#243056", at: [-1.75 + i * 0.62 - (s < 0 ? -0.6 : 0.2), 1.55, z] }, 0.05);
-  return { body: k, wheels: [{ x: -1.3, r: 0.28 }, { x: 1.1, r: 0.28 }], long: part === "middle" ? 4.7 : 5.3 };
+  const mid = part === "middle" ? 0 : -0.3 * s;
+  const rear = (-2.5 - 1.55) / 2.05;
+  // The middle car is straight, so it stays on the part of the shell before the nose.
+  const slide = part === "middle" ? 0.65 : 0;
+  const ends: [number, number] = part === "middle" ? [(-2.2 - 1.55 - slide) / 2.05, (2.2 - 1.55 - slide) / 2.05] : [rear, 1];
+  const long: [number, number] = [part === "middle" ? 2 : 26, 12];
+  for (const side of [-1, 1]) {
+    skin(k, side, ends, [flat(-1), flat(1)], long, 0, { color: "#f4f7ff", top: "#ffffff" }, s, slide * s);
+    skin(k, side, ends, [flat(-0.12), flat(0.02)], [part === "middle" ? 1 : 26, 1], 0.008, { color: "#163f8f", top: "#163f8f" }, s, slide * s);
+    // One dark band of windows, with the frames between them.
+    const [a, b] = part === "middle" ? [ends[0] + 0.1, ends[1] - 0.1] : [rear + 0.1, -0.12];
+    skin(k, side, [a, b], [flat(0.17), flat(0.4)], [1, 2], 0.008, { color: "#101420", top: "#243056" }, s, slide * s);
+    const count = 7;
+    for (let i = 1; i < count; i++) { const x = a + ((b - a) * i) / count; skin(k, side, [x - 0.025, x + 0.025], [flat(0.17), flat(0.4)], [1, 2], 0.014, { color: "#f4f7ff" }, s, slide * s); }
+    if (part === "middle") continue;
+    // The windshield wraps over the top of the nose, with a headlight below it on each side.
+    skin(k, side, [0.16, 0.5], [(u) => 0.42 + Math.abs(u - 0.33) * 0.9, flat(1)], [8, 6], 0.01, { color: "#101420", top: "#243056" }, s, 0);
+    const [x, y, z] = shell(0.72, 0.1);
+    k.ball({ color: GLOW, at: [x * s, y, z * side], size: [0.13, 0.045, 0.05] }, 10);
+  }
+  // What shows between two cars.
+  for (const x of part === "middle" ? [-2.2, 2.2] : [-2.5 * s]) k.box(0.34, 1.5, 1.2, { color: "#1b1d28", at: [x, 1.05, 0] }, 0.05, 1);
+  return { body: k, wheels: [-1.62, -1.08, 1.08, 1.62].map((x) => ({ x: mid + x, r: 0.2 })), long: part === "middle" ? 4.7 : 5.3 };
 }
 
 /** A train that runs around one of the lines, with turning wheels, driving rods and steam. */
 class Train {
   readonly cars: { group: Group; behind: number; long: number }[] = [];
-  /** All wheels of a train are one drawing, and so are the soft shadows under it. */
-  private wheels: InstancedMesh;
-  private rolling: { car: number; x: number; r: number }[] = [];
+  /** All wheels of one kind are one drawing, and so are the soft shadows under the train. */
+  private wheels: { mesh: InstancedMesh; rolling: { car: number; x: number; r: number }[] }[] = [];
   private under: InstancedMesh;
-  private rods: Object3D[] = [];
+  private rods: { coupling: Object3D; push: Object3D; side: number }[] = [];
   private smoke: Steam | null = null;
   private rolled = 0;
   /** How far the line leaves its circle. */
@@ -177,20 +274,34 @@ class Train {
     this.angle = start;
     this.bend = engine.bend ?? (() => 0);
     let behind = 0;
+    const rolling: Train["wheels"][number]["rolling"] = [];
     stock.forEach((s, n) => {
       const group = new Group();
       group.add(s.body.mesh(site.paint));
-      this.rolling.push(...s.wheels.map(({ x, r }) => ({ car: n, x, r })));
-      if (!n && engine.rods) for (const z of [-0.78, 0.78]) { const rod = new Kit().box(1.5, 0.1, 0.07, { color: STEEL_TOP }, 0.03).mesh(site.paint); rod.position.set(0, 0, z); group.add(rod); this.rods.push(rod); }
+      rolling.push(...s.wheels.map(({ x, r }) => ({ car: n, x, r })));
+      if (!n && engine.rods) for (const side of [-1, 1]) {
+        const z = side * 0.78;
+        const both = new Kit().box(1.24, 0.09, 0.05, { color: STEEL_TOP }, 0.02);
+        for (const x of [-0.55, 0.55]) both.rod(0.085, 0.085, 0.07, { color: STEEL_TOP, at: [x, 0, 0], turn: [Math.PI / 2, 0, 0] }, 12);
+        // From the crank to the block that the steam pushes back and forth.
+        const main = new Kit().box(REACH, 0.075, 0.045, { color: STEEL_TOP, at: [REACH / 2, 0, 0] }, 0.02).rod(0.09, 0.09, 0.07, { color: STEEL_TOP, turn: [Math.PI / 2, 0, 0] }, 12).box(0.17, 0.15, 0.1, { color: STEEL, at: [REACH, 0, 0] }, 0.02);
+        const [coupling, push] = [both.mesh(site.paint), main.mesh(site.paint)];
+        coupling.position.z = z;
+        push.position.z = z + side * 0.07;
+        group.add(coupling, push);
+        this.rods.push({ coupling, push, side });
+      }
       if (n) behind += s.long / 2;
       this.cars.push({ group, behind, long: s.long });
       behind += s.long / 2;
       into.add(group);
     });
-    this.wheels = wheel().many(site.paint, this.rolling.length);
-    this.rolling.forEach(({ car }, i) => this.wheels.setColorAt(i, new Color(car ? CREAM : RED)));
+    for (const driving of [true, false]) {
+      const own = rolling.filter(({ r }) => r >= DRIVING === driving);
+      if (own.length) this.wheels.push({ mesh: wheel(driving, driving ? RED : IRON).many(site.paint, own.length), rolling: own });
+    }
     this.under = shades(this.cars.length);
-    into.add(this.wheels, this.under);
+    into.add(...this.wheels.map(({ mesh }) => mesh), this.under);
     if (engine.smoke) { this.smoke = new Steam(16, engine.smoke); into.add(this.smoke.mesh); }
     site.tick((t, dt, glee) => this.run(t, dt, glee));
     this.run(0, 0, 0);
@@ -210,9 +321,18 @@ class Train {
       group.updateMatrix();
       this.under.setMatrixAt(n, placed.makeScale(long * 1.08, 1, 2.5).setPosition(0, 0.09, 0).premultiply(group.matrix));
     });
-    this.rolling.forEach(({ car, x, r }, i) => this.wheels.setMatrixAt(i, placed.makeRotationZ(-this.rolled / r).multiply(sized.makeScale(r, r, 1)).setPosition(x, r + RAIL * 0.4, 0).premultiply(this.cars[car].group.matrix)));
-    this.wheels.instanceMatrix.needsUpdate = this.under.instanceMatrix.needsUpdate = true;
-    this.rods.forEach((rod, i) => { const a = -this.rolled / 0.52 + i * Math.PI; rod.position.x = Math.cos(a) * 0.3; rod.position.y = 0.66 + Math.sin(a) * 0.3; });
+    for (const { mesh, rolling } of this.wheels) {
+      rolling.forEach(({ car, x, r }, i) => mesh.setMatrixAt(i, placed.makeRotationZ(-this.rolled / r).multiply(sized.makeScale(r, r, 1)).setPosition(x, axle(r), 0).premultiply(this.cars[car].group.matrix)));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    this.under.instanceMatrix.needsUpdate = true;
+    for (const { coupling, push, side } of this.rods) {
+      const a = -this.rolled / 0.52 + (side > 0 ? Math.PI : 0);
+      const [x, y] = [Math.cos(a) * 0.3, axle(0.52) + Math.sin(a) * 0.3];
+      coupling.position.set(x, y, coupling.position.z);
+      push.position.set(x - 0.55, y, push.position.z);
+      push.rotation.z = Math.asin((0.72 - y) / REACH);
+    }
     const lead = this.angle + 1.85 / this.radius;
     this.smoke?.run((i, count) => {
       const age = (t * 0.42 + i / count) % 1;
@@ -221,6 +341,8 @@ class Train {
     });
   }
 }
+/** The length of the rod between the crank and the piston. */
+const REACH = 1.36;
 const placed = new Matrix4();
 const sized = new Matrix4();
 /** The tracks lie level, whatever the ground does. */
@@ -357,7 +479,10 @@ export function* build(site: Site): Generator<void> {
   wall(kit, 5.5, 0.7, 0.4, [0, 2.9, 1.4]);
   for (const x of [-1.25, 1.25]) { kit.ring(1, 0.12, { color: CREAM, at: [x, 2.1, 1.52] }, Math.PI); gable(kit, 2.6, 3.4, 1, [x, 3.4, 0]); }
   kit.box(5.3, 2.9, 0.2, { color: "#4b3438", at: [0, 1.45, -1.4] }, 0.03);
-  kit.adopt(steam(RED, RED_TOP, "#2b2f3f").body.geometry().applyMatrix4(new Matrix4().makeRotationY(-Math.PI / 2).setPosition(-1.25, 0, -0.25)));
+  const parked = steam(RED, RED_TOP, "#2b2f3f");
+  const berth = new Matrix4().makeRotationY(-Math.PI / 2).setPosition(-1.25, 0, -0.25);
+  kit.adopt(parked.body.geometry().applyMatrix4(berth));
+  parked.wheels.forEach(({ x, r }) => kit.adopt(wheel(r >= DRIVING, r >= DRIVING ? RED : IRON).geometry().applyMatrix4(new Matrix4().makeScale(r, r, 1).setPosition(x, r, 0)).applyMatrix4(berth)));
   for (let i = 0; i < 4; i++) kit.ring(0.34, 0.07, { color: STEEL, at: [0.6 + i * 0.06, 0.4, 1.6 + i * 0.1], turn: [0, 0.3, 0] });
   crate(kit, 1.7, 0, 1.2, 0.6, 0.4); crate(kit, 1.15, 0, 0.7, 0.5);
   site.solid(2.9);
@@ -388,7 +513,7 @@ export function* build(site: Site): Generator<void> {
   for (const z of [-0.95, 0.95]) { deck.bar([-2.2, 0.75, z], [2.2, 0.75, z], 0.04, { color: LEMON }); for (let i = 0; i < 6; i++) deck.bar([-2.2 + i * 0.88, 0, z], [-2.2 + i * 0.88, 0.75, z], 0.03, { color: LEMON }); }
   const shunter = steam(LEMON, "#ffe98a");
   deck.adopt(shunter.body.geometry().applyMatrix4(new Matrix4().makeScale(0.72, 0.72, 0.72).setPosition(0, 0.05, 0)));
-  shunter.wheels.forEach(({ x, r }) => deck.adopt(wheel(RED).geometry().applyMatrix4(new Matrix4().makeScale(0.72 * r, 0.72 * r, 0.72).setPosition(x * 0.72, 0.2 + r * 0.72, 0))));
+  shunter.wheels.forEach(({ x, r }) => deck.adopt(wheel(r >= DRIVING, r >= DRIVING ? RED : IRON).geometry().applyMatrix4(new Matrix4().makeScale(0.72 * r, 0.72 * r, 0.72).setPosition(x * 0.72, 0.19 + r * 0.72, 0))));
   const table = site.piece(deck, [0, 0.3, 0]);
   site.solid(2.4);
   let spin = 0;
@@ -522,14 +647,16 @@ export function* build(site: Site): Generator<void> {
     for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU; k.box(0.18, 0.1, 0.85, { color: WOOD, at: [Math.sin(a) * 2, 0.12, Math.cos(a) * 2], turn: [0, a, 0] }, 0.02, 1); }
     const c = new Kit();
     c.box(1.3, 0.14, 0.85, { color: RED, top: RED_TOP, at: [0, 0.5, 0] }, 0.05).bar([0, 0.5, 0], [0, 1.2, 0], 0.09, { color: IRON });
-    for (const x of [-0.42, 0.42]) for (const z of [-0.3, 0.3]) c.rod(0.2, 0.2, 0.08, { color: IRON, top: STEEL, at: [x, 0.32, z], turn: [Math.PI / 2, 0, 0] }, 14);
     const cart = site.piece(c);
+    // The same steel wheels as the big trains, small enough for this track.
+    const small = 0.16;
+    const pairs = [-0.42, 0.42].map((x) => { const pair = new Mesh(wheel(false, IRON).geometry().applyMatrix4(new Matrix4().makeScale(small, small, 0.41)), site.paint); pair.position.set(x, 0.25 + small, 0); cart.add(pair); return pair; });
     const pump = new Kit().bar([-0.62, 0, 0], [0.62, 0, 0], 0.05, { color: LEMON }).bar([-0.62, 0, -0.3], [-0.62, 0, 0.3], 0.05, { color: LEMON }).bar([0.62, 0, -0.3], [0.62, 0, 0.3], 0.05, { color: LEMON }).mesh(site.paint);
     pump.position.set(0, 1.2, 0);
     cart.add(pump);
     let go = 0;
     let round = 0;
-    site.tick((_t, dt) => { go = Math.max(0, go - dt); round += dt * (0.3 + Math.min(1, go) * 1.6); cart.position.set(Math.sin(round) * 2, 0, Math.cos(round) * 2); cart.rotation.y = round; pump.rotation.z = Math.sin(round * 6) * 0.38; });
+    site.tick((_t, dt) => { go = Math.max(0, go - dt); round += dt * (0.3 + Math.min(1, go) * 1.6); pairs.forEach((pair) => { pair.rotation.z = (-round * 2) / small; }); cart.position.set(Math.sin(round) * 2, 0, Math.cos(round) * 2); cart.rotation.y = round; pump.rotation.z = Math.sin(round * 6) * 0.38; });
     site.solid(2.2);
     site.play("Handcar", { hit: [0, 0.8, 0], reach: 2.4, stand: [0, 0, 3] }, () => { go = 9; return site.ride(cart, [-0.42, 0.57, 0], Math.PI / 2, 9); });
   });
