@@ -2,7 +2,7 @@ import { ConeGeometry, Matrix4 } from "three";
 import { playSound } from "@/lib/sound";
 import { belt, lamps, puffs, scatter } from "../build";
 import { Kit, TAU, type Triple } from "../kit";
-import { height, type Look } from "../land";
+import { height, trail, type Look } from "../land";
 import type { Site } from "../site";
 import { made } from "../surface";
 import { Steam } from "../vapor";
@@ -216,7 +216,7 @@ export function* build(site: Site): Generator<void> {
   scatter(site, 30, "bush", [LEAF, LEAF_TOP]);
   scatter(site, 30, "stone", [ROCK, ROCK_TOP]);
   kit = site.still;
-  for (let i = 0; i < 34; i++) { const a = random() * TAU; const r = i % 2 ? 29 + random() * 9 : 21.6 + random() * 0.8; fern(kit, random, new Matrix4().setPosition(Math.sin(a) * r, height(Math.sin(a) * r, Math.cos(a) * r), Math.cos(a) * r), 0.7 + random() * 0.6); }
+  for (let i = 0; i < 34; i++) { let a = random() * TAU; const r = i % 2 ? 29 + random() * 9 : 21.2 + random() * 0.8; while (trail(a - 0.05, r) + trail(a + 0.05, r) > 0) a += 0.06; if (!site.taken(Math.sin(a) * r, Math.cos(a) * r, 1)) fern(kit, random, new Matrix4().setPosition(Math.sin(a) * r, height(Math.sin(a) * r, Math.cos(a) * r), Math.cos(a) * r), 0.7 + random() * 0.6); }
   site.settle();
   yield;
 

@@ -185,7 +185,7 @@ export class Realm {
     yield* build(site);
     for (const [i, place] of beyond.places.entries()) { yield; site.place(placeStop(i), FAR, () => place(site, site.still)); }
     yield;
-    gate(site);
+    gate(site, LANDS[this.land].color);
     outskirts(site, GREENS[id], ROCKS[id]);
     site.settle();
     this.group.add(dome, site.group, pond(look));
@@ -194,7 +194,7 @@ export class Realm {
     yield;
     const wings = paint({ side: DoubleSide });
     if (look.blades) {
-      this.meadow = grass(leafy, small ? 2800 : 4600, look.blades);
+      this.meadow = grass(leafy, small ? 2800 : 4600, look.blades, site);
       this.group.add(this.meadow, woods(leafy, look, 190), flowerBeds(wings, 0, 170), flowerBeds(wings, 1, 170));
       yield;
     }

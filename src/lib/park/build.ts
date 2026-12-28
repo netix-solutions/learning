@@ -1,6 +1,6 @@
 import {
-  BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry, InstancedMesh, Matrix4, Mesh, PlaneGeometry,
-  Quaternion, ShaderMaterial, SphereGeometry, Vector3, type Material,
+  BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry, ExtrudeGeometry, InstancedMesh, Matrix4, Mesh,
+  Quaternion, ShaderMaterial, Shape, SphereGeometry, Vector3, type Material,
 } from "three";
 import { clock, dice, Kit, type LeafKind, TAU, type Triple } from "./kit";
 import { PATH, spot, STOPS, trail, type Look } from "./land";
@@ -216,8 +216,11 @@ export function belt(site: Site, near: number, beyond: number, plant: (kit: Kit,
     site.solids.push({ x, z, r: 0.6 });
   }
   for (let i = 0; i < beyond; i++) {
-    const [x, y, z] = spot((i / beyond) * TAU + random() * 0.1, 42 + random() * 25);
+    const a = (i / beyond) * TAU + random() * 0.1;
+    const r = 42 + random() * 25;
+    const [x, y, z] = spot(a, r);
     const s = 1 + random() * 0.55;
+    if (site.onRails(a, r, s * 2)) continue;
     // The big places and the treasures keep their room, and the view of them stays open.
     if (site.clearings.some((c) => Math.hypot(c.x - x, c.z - z) < c.r)) continue;
     if (Math.hypot(x, z) < 60) site.solids.push({ x, z, r: 0.6 });
@@ -235,8 +238,13 @@ export function scatter(site: Site, count: number, kind: "bush" | "stone", [dark
       kit.ball({ color: dark, top: bright, at: [x, y + s * 0.2, z], size: [s * 1.3, s * 0.75, s], of: "stone" }, 7);
       continue;
     }
-    const [x, y, z] = spot(random() * TAU, i % 3 ? 21.6 + random() * 0.7 : 14.2 + random() * 0.6);
+    let r = i % 3 ? 21.6 + random() * 0.7 : 14.2 + random() * 0.6;
+    const a = random() * TAU;
     const s = 0.42 + random() * 0.3;
+    // Bushes stand back from the trains.
+    while (site.onRails(a, r, s * 1.6)) r += i % 3 ? -0.2 : 0.2;
+    const [x, y, z] = spot(a, r);
+    if (site.taken(x, z, s * 1.6)) continue;
     for (let k = 0; k < 2; k++) puffs(kit, random, [x + (k - 0.5) * s * 1.1, y + s * 0.5, z + (random() - 0.5) * s], s * 1.05, s * 0.85, dark, bright, 0.012, 3);
   }
 }
@@ -248,7 +256,7 @@ export function outskirts(site: Site, green: [string, string] | null, [dark, bri
     const a = random() * TAU;
     const r = 34 + random() * 30;
     const [x, y, z] = spot(a, r);
-    if (trail(a, r) > 0 || site.clearings.some((c) => Math.hypot(c.x - x, c.z - z) < c.r * 0.86) || site.solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 1.4)) continue;
+    if ([-1.4, 0, 1.4].some((off) => trail(a + off / r, r) > 0) || site.onRails(a, r, 1.4) || site.clearings.some((c) => Math.hypot(c.x - x, c.z - z) < c.r * 0.86) || site.solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 1.4)) continue;
     const s = 0.6 + random() * 0.6;
     if (green && i % 3) for (let k = 0; k < 2; k++) puffs(kit, random, [x + (k - 0.5) * s * 1.3, y + s * 0.45, z + (random() - 0.5) * s], s * 1.1, s * 0.85, green[0], green[1], 0.012, 3);
     else for (let k = 0; k < 3; k++) { const t = s * (1 - k * 0.28); kit.ball({ color: dark, top: bright, at: [x + Math.sin(k * 2.2 + i) * s * k * 0.6, y + t * 0.2, z + Math.cos(k * 2.2 + i) * s * k * 0.6], size: [t * 1.1, t * 0.8, t * 0.9], turn: [0, i, 0], of: "stone" }, 9); }
@@ -264,21 +272,31 @@ export function outskirts(site: Site, green: [string, string] | null, [dark, bri
     kit.base = new Matrix4();
   }
 }
-/** The rainbow gate at the end of the trail. Going through it leads to the next land. */
-export function gate(site: Site) {
+/** The gate at the end of the trail: a garden arch with a golden star on top. Going through it leads to the next land. */
+export function gate(site: Site, color: string) {
   site.stop(STOPS - 0.62, PATH);
   const kit = site.still;
-  ["#f4574a", "#ff9447", "#ffd84d", "#2fbf77", "#4cc6ff", "#9a86ff"].forEach((color, i) => {
-    const r = 3.5 - i * 0.24;
-    kit.ring(r, 0.15, { color, at: [0, 0.6, 0], turn: [0, Math.PI / 2, 0] }, Math.PI);
-    for (const z of [-r, r]) kit.rod(0.15, 0.15, 0.8, { color, at: [0, 0.2, z] }, 8);
-  });
-  for (const z of [-2.9, 2.9]) for (let k = 0; k < 4; k++) kit.ball({ color: "#e4f4ff", top: "#ffffff", at: [(k % 2) * 0.5 - 0.25, 0.35 + (k > 1 ? 0.3 : 0), z + (k - 1.5) * 0.45], size: 0.5 }, 12);
-  site.solids.push(...[-2.9, 2.9].map((z) => { const p = site.world([0, 0, z]); return { x: p.x, z: p.z, r: 0.9 }; }));
+  const [wood, white] = [{ color: "#8a5f3a", of: "wood" }, { color, top: "#ffffff", of: "enamel" }] as const;
+  const [wide, tall] = [2.75, 2.3];
+  for (const z of [-wide, wide]) {
+    for (const x of [-0.42, 0.42]) kit.box(0.2, tall + 0.3, 0.2, { ...wood, at: [x, (tall - 0.3) / 2, z] }, 0.03);
+    kit.box(1.3, 0.34, 0.62, { color: "#a9a69c", of: "stone", at: [0, 0.1, z] }, 0.06);
+    for (let i = 0; i < 4; i++) kit.box(0.9, 0.09, 0.09, { ...wood, at: [0, 0.62 + i * 0.5, z] }, 0.02);
+  }
+  for (const x of [-0.42, 0.42]) kit.ring(wide, 0.11, { ...wood, at: [x, tall, 0], turn: [0, Math.PI / 2, 0] }, Math.PI, 30, 6);
+  for (let i = 0; i <= 12; i++) { const a = (i / 12) * Math.PI; kit.box(1.16, 0.08, 0.16, { ...white, at: [0, tall + Math.sin(a) * (wide + 0.1), Math.cos(a) * (wide + 0.1)], turn: [-a, 0, 0] }, 0.02); }
+  // Pennants all along the arch, and lanterns to light the way.
+  for (const x of [-0.5, 0.5]) for (let i = 1; i < 12; i++) { const a = (i / 12) * Math.PI; kit.add(new ConeGeometry(0.17, 0.42, 3), { color: i % 2 ? color : "#fff6e3", at: [x, tall + Math.sin(a) * (wide - 0.12) - 0.2, Math.cos(a) * (wide - 0.12)], turn: [Math.PI, 0, 0], size: [0.25, 1, 1], sway: 0.03 }); }
+  for (const z of [-wide, wide]) for (const x of [-0.6, 0.6]) kit.ball({ color: "#fff0a8", top: "#fffdf2", at: [x, tall - 0.1, z], size: 0.16 }, 10);
+  const star = new Shape();
+  for (let i = 0; i < 10; i++) { const [r, a] = [i % 2 ? 0.34 : 0.76, (i / 10) * TAU]; star[i ? "lineTo" : "moveTo"](Math.sin(a) * r, Math.cos(a) * r); }
+  star.closePath();
+  kit.add(new ExtrudeGeometry(star, { depth: 0.16, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.07, bevelSegments: 2 }).translate(0, 0, -0.08).rotateY(Math.PI / 2), { color: "#ffc426", top: "#ffe07a", of: "enamel", at: [0, tall + wide + 0.85, 0] });
+  site.solids.push(...[-wide, wide].map((z) => { const p = site.world([0, 0, z]); return { x: p.x, z: p.z, r: 0.7 }; }));
 }
 
 /** Grass in tufts along the walk, thickest where the camera passes. */
-export function grass(leafy: Material, count: number, [low, tip]: [string, string]) {
+export function grass(leafy: Material, count: number, [low, tip]: [string, string], site: Site) {
   const kit = new Kit();
   const [dark, bright] = [new Color(low), new Color(tip)];
   for (const a of [0.2, 1.75]) kit.leaf("tuft", new Vector3(0, -0.04, 0), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a), 0.95, 0.56, new Vector3(0, 1, 0), dark, bright, 0.035, true, false);
@@ -294,6 +312,7 @@ export function grass(leafy: Material, count: number, [low, tip]: [string, strin
     const s = 0.55 + random() * 0.7;
     let a = random() * TAU;
     while (r > PATH && trail(a, r) > 0.1) a += 0.1;
+    while (r < PATH && site.onRails(a, r, 0.1)) r -= 0.4;
     const at = spot(a, r);
     place.compose(new Vector3(...at), turn.setFromAxisAngle(up, random() * TAU), new Vector3(s, s * (0.75 + random() * 0.5), s));
     mesh.setMatrixAt(i, place);
@@ -353,22 +372,3 @@ export function garden(paint: Material, kind: number, count: number) {
   return mesh;
 }
 export { PETALS };
-
-export function rainbow() {
-  const mesh = new Mesh(new PlaneGeometry(2, 1), new ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { grown: { value: 0 }, thick: { value: 0.2 }, shown: { value: 1 } },
-    vertexShader: "varying vec2 at; void main() { at = vec2(position.x, position.y + 0.5); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `varying vec2 at; uniform float grown; uniform float thick; uniform float shown;
-      void main() {
-        float r = length(at); float band = (0.985 - r) / thick;
-        if (band < 0.0 || band > 1.0) discard;
-        float along = 1.0 - atan(at.y, at.x) / 3.14159;
-        if (along > grown) discard;
-        vec3 c = band < 0.2 ? vec3(1.0, 0.42, 0.42) : band < 0.4 ? vec3(1.0, 0.69, 0.3) : band < 0.6 ? vec3(1.0, 0.9, 0.38) : band < 0.8 ? vec3(0.42, 0.89, 0.55) : vec3(0.44, 0.66, 1.0);
-        float soft = smoothstep(0.0, 0.05, band) * smoothstep(1.0, 0.95, band);
-        gl_FragColor = vec4(c, 0.86 * soft * shown * smoothstep(0.0, 0.12, at.y));
-      }`,
-  }));
-  mesh.visible = false;
-  return mesh;
-}

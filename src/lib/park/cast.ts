@@ -1,4 +1,4 @@
-import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, SRGBColorSpace, TextureLoader, type Material, type Texture, Vector3 } from "three";
+import { CircleGeometry, Color, Group, type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, SRGBColorSpace, TextureLoader, type Material, type Texture, Vector3 } from "three";
 import blink from "@/assets/art/buddy/blink.webp";
 import happy from "@/assets/art/buddy/happy.webp";
 import joy from "@/assets/art/buddy/joy.webp";
@@ -240,3 +240,47 @@ export function birds(paint: Material, count: number) {
   for (const x of [-1, 1]) kit.ball({ color: "#2f6bf2", top: "#6fa1ff", flap: true, at: [x * 0.56, 0.06, 0], size: [0.55, 0.04, 0.24] }, 10);
   return kit.many(paint, count);
 }
+
+/** Party balloons that rise from behind the hills when a child is on a roll. They hang in front of the camera, farther away than the sun. */
+export class Balloons {
+  readonly mesh: InstancedMesh;
+  private age = 99;
+  private seconds = 0;
+  constructor(material: Material, count = 16) {
+    const kit = new Kit();
+    kit.ball({ color: "#cfcfd6", top: "#ffffff", tint: true, of: "enamel", size: [0.5, 0.6, 0.5] }, 18).cone(0.1, 0.13, { color: "#cfcfd6", tint: true, of: "enamel", at: [0, -0.63, 0] }, 8);
+    for (let i = 0; i < 4; i++) kit.bar([Math.sin(i * 1.6) * 0.05, -0.68 - i * 0.24, 0], [Math.sin((i + 1) * 1.6) * 0.05, -0.92 - i * 0.24, 0], 0.012, { color: "#ffffff" });
+    this.mesh = kit.many(material, count);
+    this.mesh.visible = false;
+    for (let i = 0; i < count; i++) this.mesh.setColorAt(i, new Color(["#f0503f", "#ffb52e", "#3f8cf5", "#3fbd78", "#ee6fa6", "#9a7bf0"][i % 6]));
+  }
+  /** More of them come for as long as this. */
+  rise(seconds: number) {
+    if (this.age > this.seconds) this.age = 0;
+    this.seconds = this.age + seconds;
+  }
+  stop() { this.seconds = Math.min(this.seconds, this.age); }
+  /** The view is `tall` and `wide` where they are, `far` away, and ends `top` above the horizon. */
+  update(dt: number, tall: number, wide: number, top: number, far: number) {
+    this.age += dt;
+    let left = 0;
+    for (let i = 0; i < this.mesh.count; i++) {
+      // Each one sets off a little after the last, and sets off again while the party lasts.
+      const round = 6 + (i % 3) * 0.8;
+      const first = i * 0.23;
+      const begun = this.age - first;
+      const lap = Math.floor(begun / round);
+      const part = begun < 0 || first + lap * round > this.seconds ? -1 : begun / round - lap;
+      if (part >= 0) left++;
+      const size = part < 0 ? 0 : tall * (0.05 + (i % 4) * 0.008);
+      const x = ((((i + lap * 5) * 0.618) % 1) - 0.5) * wide * 0.96 + Math.sin(this.age * 0.9 + i * 2) * size * 0.5;
+      const from = -3 * size;
+      place.makeRotationZ(Math.sin(this.age * 1.3 + i) * 0.13).scale(stretch.setScalar(size)).setPosition(x, from + (top + size * 2 - from) * Math.max(0, part), -far - (i % 4));
+      this.mesh.setMatrixAt(i, place);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.visible = left > 0;
+  }
+}
+const place = new Matrix4();
+const stretch = new Vector3();

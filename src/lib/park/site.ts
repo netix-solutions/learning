@@ -89,6 +89,11 @@ export class Site {
   readonly solids: { x: number; z: number; r: number }[] = [];
   /** Room that trees leave free. */
   readonly clearings: { x: number; z: number; r: number }[] = [];
+  /** Where trains go around: how far from the middle, for every direction. Nothing grows there. */
+  readonly rails: ((angle: number) => number)[] = [];
+  onRails(angle: number, radius: number, body: number) { return this.rails.some((rail) => Math.abs(rail(angle) - radius) < body + 1); }
+  /** Whether something of this size would stand inside a thing, or where a child stands to use one. */
+  taken(x: number, z: number, body: number) { return this.solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + body * 0.5) || this.plays.some(({ stand }) => Math.hypot(stand.x - x, stand.z - z) < body + 1.5); }
   /** The three treasures. Hidden until their chest is open. */
   readonly treasures: Group[] = [];
   /** Where the child's character is, while the child walks around. */

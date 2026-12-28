@@ -5,6 +5,7 @@ import { Kit, TAU, type Triple } from "../kit";
 import { height, spot, type Look } from "../land";
 import { sparks, type Act, type Site } from "../site";
 import { made } from "../surface";
+import { tunnel } from "../tunnel";
 import { shades, Steam } from "../vapor";
 
 const CREAM = "#efe3c8";
@@ -42,6 +43,12 @@ made("coal", "#23222e");
 /** The two lines: the main line right beside the path, and a branch line around the lake. */
 const MAIN = 20.7;
 const BRANCH = 13;
+/**
+ * The bullet train runs high above the grass, behind the camera of a practice round. Its line
+ * swings out behind the treasures and in again before the big places.
+ */
+const BULLET = 42.2;
+const swerve = (angle: number) => 2.6 * Math.cos(angle * 4);
 const RAIL = 0.34;
 
 export const look: Look = {
@@ -162,10 +169,13 @@ class Train {
   private rods: Object3D[] = [];
   private smoke: Steam | null = null;
   private rolled = 0;
+  /** How far the line leaves its circle. */
+  private bend: (angle: number) => number;
   angle: number;
   hurry = 0;
-  constructor(site: Site, stock: Stock[], readonly radius: number, start: number, private speed: number, engine: { smoke?: string; rods?: boolean } = {}, into: Group = site.group) {
+  constructor(site: Site, stock: Stock[], readonly radius: number, start: number, private speed: number, engine: { smoke?: string; rods?: boolean; bend?: (angle: number) => number } = {}, into: Group = site.group) {
     this.angle = start;
+    this.bend = engine.bend ?? (() => 0);
     let behind = 0;
     stock.forEach((s, n) => {
       const group = new Group();
@@ -192,10 +202,11 @@ class Train {
     this.rolled += speed * dt;
     this.cars.forEach(({ group, behind, long }, n) => {
       const a = this.angle - behind / this.radius;
-      const x = Math.sin(a) * this.radius;
-      const z = Math.cos(a) * this.radius;
+      const r = this.radius + this.bend(a);
+      const x = Math.sin(a) * r;
+      const z = Math.cos(a) * r;
       group.position.set(x, bed(this.radius) + 0.1 + Math.sin(this.rolled * 3 + n) * 0.012, z);
-      group.rotation.y = a;
+      group.rotation.y = a - Math.atan2((this.bend(a + 0.01) - this.bend(a - 0.01)) / 0.02, r);
       group.updateMatrix();
       this.under.setMatrixAt(n, placed.makeScale(long * 1.08, 1, 2.5).setPosition(0, 0.09, 0).premultiply(group.matrix));
     });
@@ -213,7 +224,7 @@ class Train {
 const placed = new Matrix4();
 const sized = new Matrix4();
 /** The tracks lie level, whatever the ground does. */
-const bed = (radius: number) => (radius === MAIN ? 0.42 : 0.34);
+const bed = (radius: number) => (radius === MAIN ? 0.42 : radius === BULLET ? 4 : 0.34);
 
 function track(site: Site, radius: number) {
   const kit = site.still;
@@ -226,6 +237,36 @@ function track(site: Site, radius: number) {
     kit.base = new Matrix4().makeRotationY(a).setPosition(Math.sin(a) * radius, bed(radius) - 0.06, Math.cos(a) * radius);
     kit.add(new BoxGeometry(0.24, 0.12, 1.7), { color: WOOD, top: "#7d5a3a" });
   }
+}
+/** The bullet train's own line: a smooth white deck with two rails, on round pillars. */
+function skyway(site: Site) {
+  const kit = site.still;
+  const deck = bed(BULLET);
+  const hoop = (radius: number, thick: number, y: number, flat: number, color: string, of: "enamel" | "iron", sides: number) => {
+    const ring = new Kit().ring(radius, thick, { color, of, turn: [Math.PI / 2, 0, 0], size: [1, 1, flat] }, TAU, 200, sides).geometry().translate(0, y, 0);
+    const { position } = ring.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const [x, z] = [position.getX(i), position.getZ(i)];
+      const grow = 1 + swerve(Math.atan2(x, z)) / Math.hypot(x, z);
+      position.setX(i, x * grow);
+      position.setZ(i, z * grow);
+    }
+    kit.adopt(ring);
+  };
+  kit.base = new Matrix4();
+  hoop(BULLET, 0.95, deck - 0.27, 0.27, "#e6ebf4", "enamel", 8);
+  for (const s of [-1, 1]) { hoop(BULLET + s * 0.62, 0.05, deck + 0.05, 1.4, STEEL, "iron", 5); hoop(BULLET + s * 0.93, 0.09, deck - 0.2, 1.6, BLUE, "enamel", 5); }
+  // The pillars keep clear of the side trails.
+  const count = 24;
+  for (let i = 0; i < count; i++) {
+    const a = ((i + 0.5) / count) * TAU;
+    const [x, y, z] = spot(a, BULLET + swerve(a));
+    const tall = deck - 0.45 - y;
+    kit.base = new Matrix4().makeRotationY(a).setPosition(x, y, z);
+    kit.rod(0.3, 0.24, tall, { color: "#cfd3dc", of: "stone", at: [0, tall / 2, 0] }, 14).rod(0.26, 0.8, 0.6, { color: "#cfd3dc", of: "stone", at: [0, tall - 0.2, 0] }, 14).rod(0.55, 0.45, 0.22, { color: STONE, at: [0, 0.08, 0] }, 14);
+    site.solids.push({ x, z, r: 0.4 });
+  }
+  kit.base = new Matrix4();
 }
 /** A wall. Its bricks or stones are in the picture laid over it. */
 function wall(kit: Kit, wide: number, tall: number, deep: number, at: Triple, colors: [string, string] = [BRICK, BRICK_TOP]) {
@@ -250,10 +291,12 @@ const trunk = (kit: Kit, x: number, y: number, z: number, color: string, turn = 
 export function* build(site: Site): Generator<void> {
   const { random } = site;
   let kit = site.still;
+  site.rails.push(() => MAIN, () => BRANCH, (angle) => BULLET + swerve(angle));
   track(site, MAIN);
   site.settle(); kit = site.still;
   yield;
   track(site, BRANCH);
+  skyway(site);
   site.settle(); kit = site.still;
   yield;
 
@@ -271,7 +314,7 @@ export function* build(site: Site): Generator<void> {
   };
 
   /* 0. Grand station with a clock tower */
-  site.stop(0, 16.9);
+  site.stop(0, 16.7);
   kit.box(7.2, 0.62, 2.1, { color: STONE, top: STONE_TOP, at: [0, 0.31, 1.7] }, 0.05);
   for (let i = 0; i < 18; i++) kit.box(0.36, 0.05, 0.3, { color: i % 2 ? LEMON : CREAM, at: [-3.4 + i * 0.4, 0.64, 2.56] }, 0.01, 1);
   wall(kit, 6.2, 2.4, 2, [0, 0.3, -0.4]);
@@ -314,7 +357,7 @@ export function* build(site: Site): Generator<void> {
   wall(kit, 5.5, 0.7, 0.4, [0, 2.9, 1.4]);
   for (const x of [-1.25, 1.25]) { kit.ring(1, 0.12, { color: CREAM, at: [x, 2.1, 1.52] }, Math.PI); gable(kit, 2.6, 3.4, 1, [x, 3.4, 0]); }
   kit.box(5.3, 2.9, 0.2, { color: "#4b3438", at: [0, 1.45, -1.4] }, 0.03);
-  kit.adopt(steam(RED, RED_TOP, "#2b2f3f").body.geometry().applyMatrix4(new Matrix4().makeRotationY(-Math.PI / 2).setPosition(-1.25, 0, -0.6)));
+  kit.adopt(steam(RED, RED_TOP, "#2b2f3f").body.geometry().applyMatrix4(new Matrix4().makeRotationY(-Math.PI / 2).setPosition(-1.25, 0, -0.25)));
   for (let i = 0; i < 4; i++) kit.ring(0.34, 0.07, { color: STEEL, at: [0.6 + i * 0.06, 0.4, 1.6 + i * 0.1], turn: [0, 0.3, 0] });
   crate(kit, 1.7, 0, 1.2, 0.6, 0.4); crate(kit, 1.15, 0, 0.7, 0.5);
   site.solid(2.9);
@@ -370,15 +413,10 @@ export function* build(site: Site): Generator<void> {
 
   /* 6. Tunnel hill: the branch line runs through it */
   site.stop(6, BRANCH);
-  for (const x of [-2.9, 2.9]) {
-    for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI; kit.box(0.5, 0.52, 0.5, { color: i % 2 ? STONE : STONE_TOP, at: [x, 1.55 + Math.sin(a) * 1.75, Math.cos(a) * 1.55], turn: [-a, 0, 0] }, 0.05, 1); }
-    for (const z of [-1.55, 1.55]) wall(kit, 0.5, 1.7, 0.5, [x, 0, z], [STONE, STONE_TOP]);
-    kit.ball({ color: "#231c2b", at: [x * 0.86, 1.6, 0], size: [0.12, 1.65, 1.4] }, 18);
-  }
-  for (const [x, y, z, s] of [[0, 1.2, -1.3, 2.7], [0, 1.6, 1.2, 2.4], [-1.4, 1.5, 0.2, 2.35], [1.4, 1.5, -0.2, 2.35], [0, 2.7, 0, 2]]) kit.ball({ color: "#4d7a30", top: "#7fa845", of: "turf", at: [x, y, z], size: [s * 1.02, s * 0.9, s * 1.02] }, 16);
-  kit.rod(0.1, 0.1, 0.7, { color: CREAM, at: [0, 4.7, 0] }).box(0.8, 0.5, 0.05, { color: RED, at: [0.4, 5.1, 0], sway: 0.05 }, 0.02);
-  site.solid(3.4);
-  site.play("Tunnel hill", { hit: [0, 3, 0.8], reach: 3.2, stand: [0, 0, 5.6] }, () => site.along([[0, 0, 5.6], [0, 1.4, 3.6], [0.4, 3, 2.2], [0, 4.6, 0.2], [0, 4.6, 0], [-0.4, 3.4, 1.6], [0, 1.2, 3.8], [0, 0, 5.8]], 5.5));
+  const slope = tunnel(site, BRANCH, { turf: ["#6a9a3a", "#a3c257"], stone: [STONE, STONE_TOP], brick: "#5a3a30", glow: GLOW });
+  kit.rod(0.06, 0.05, 1.1, { color: CREAM, at: [0, slope(0) + 0.45, 0] }).box(0.8, 0.5, 0.05, { color: RED, at: [0.4, slope(0) + 0.75, 0], sway: 0.05 }, 0.02);
+  const climb = (z: number, x = 0): Triple => [x, Math.max(0, slope(z)), z];
+  site.play("Tunnel hill", { hit: [0, 3.4, 2], reach: 3.4, stand: [0, 0, 5.8] }, () => site.along([[0, 0, 5.8], climb(4.4), climb(3.4, 0.4), climb(1.8), climb(0.5, -0.3), climb(0.5), climb(1.8, -0.4), climb(3.4), climb(4.4), [0, 0, 6]], 5.5));
   site.settle(); kit = site.still;
   yield;
 
@@ -501,7 +539,7 @@ export function* build(site: Site): Generator<void> {
     k.box(2.4, 0.4, 1.6, { color: "#dfe6f7", top: "#ffffff", at: [0, 0.2, 0] }, 0.06).box(0.12, 1.9, 0.12, { color: BLUE, at: [-1, 1.2, 0] }, 0.03).box(2.2, 0.75, 0.1, { color: BLUE, top: "#6fa1ff", at: [0, 2.2, 0] }, 0.06).box(0.12, 1.9, 0.12, { color: BLUE, at: [1, 1.2, 0] }, 0.03);
     k.ball({ color: "#ffffff", at: [0.1, 2.18, 0.05], size: [0.75, 0.2, 0.08] }, 16).ball({ color: "#243056", at: [0.5, 2.25, 0.09], size: [0.24, 0.08, 0.06] }, 10);
     site.solid(1.3);
-    fast = new Train(site, [bullet("nose"), bullet("middle"), bullet("tail")], 41.2, 1, 9, {}, site.treasuring());
+    fast = new Train(site, [bullet("nose"), bullet("middle"), bullet("tail")], BULLET, 1, 9, { bend: swerve }, site.treasuring());
     site.play("Bullet train", { hit: [0, 1.3, 0], reach: 2, stand: [0, 0, 2.2] }, () => { playSound("whoosh"); return { ...site.ride(fast!.cars[0].group, [-0.6, 1.96, 0], Math.PI / 2, 12), back: 2.1 }; });
   });
   site.treasure(2, () => {
