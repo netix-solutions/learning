@@ -14,20 +14,18 @@ export type LandId = "park" | "trains" | "beach" | "dinos" | "candy" | "snow" | 
 export type Land = {
   id: LandId;
   name: string;
-  /** Who lives there, and comes along once the child arrives. */
-  buddy: { name: string; figure: string };
   /** What the three chests hold: new things to ride and play with in this land. */
   treasures: [string, string, string];
   color: string;
 };
 export const LANDS: Land[] = [
-  { id: "park", name: "Sunny Park", buddy: { name: "Clover the bunny", figure: "bunny" }, treasures: ["Bubble machine", "Trampoline", "Hot-air balloon"], color: "#79cf4b" },
-  { id: "trains", name: "Railway Junction", buddy: { name: "Casey the raccoon", figure: "rascal-raccoon" }, treasures: ["Handcar", "Bullet train", "Engine driver’s seat"], color: "#5f95ff" },
-  { id: "beach", name: "Sandy Shore", buddy: { name: "Shelly the turtle", figure: "shelly-turtle" }, treasures: ["Sandcastle drum", "Whale spout", "Pirate ship swing"], color: "#ffd98a" },
-  { id: "dinos", name: "Dinosaur Valley", buddy: { name: "Rex the dinosaur", figure: "dino-rex" }, treasures: ["Hatching egg", "Dino slide", "Flying reptile ride"], color: "#4fb35a" },
-  { id: "candy", name: "Sweet Town", buddy: { name: "Rusty the fox", figure: "fox" }, treasures: ["Jelly bouncer", "Gumball machine", "Donut wheel"], color: "#ff9cc6" },
-  { id: "snow", name: "Snowy Peaks", buddy: { name: "Pip the penguin", figure: "penguin" }, treasures: ["Snowball cannon", "Ice slide", "Sleigh ride"], color: "#bfe6ff" },
-  { id: "space", name: "Star Station", buddy: { name: "Zib the alien", figure: "alien" }, treasures: ["Moon bouncer", "Planet spinner", "Rocket ride"], color: "#8f7bff" },
+  { id: "park", name: "Sunny Park", treasures: ["Bubble machine", "Trampoline", "Hot-air balloon"], color: "#79cf4b" },
+  { id: "trains", name: "Railway Junction", treasures: ["Handcar", "Bullet train", "Engine driver’s seat"], color: "#5f95ff" },
+  { id: "beach", name: "Sandy Shore", treasures: ["Sandcastle drum", "Whale spout", "Pirate ship swing"], color: "#ffd98a" },
+  { id: "dinos", name: "Dinosaur Valley", treasures: ["Hatching egg", "Dino slide", "Flying reptile ride"], color: "#4fb35a" },
+  { id: "candy", name: "Sweet Town", treasures: ["Jelly bouncer", "Gumball machine", "Donut wheel"], color: "#ff9cc6" },
+  { id: "snow", name: "Snowy Peaks", treasures: ["Snowball cannon", "Ice slide", "Sleigh ride"], color: "#bfe6ff" },
+  { id: "space", name: "Star Station", treasures: ["Moon bouncer", "Planet spinner", "Rocket ride"], color: "#8f7bff" },
 ];
 /** The light changes each time the whole trail is finished. */
 export const SKIES = ["day", "sunset", "night"] as const;
@@ -72,8 +70,10 @@ export type Journey = {
   steps: number;
   /** The child's own picture, which picks the figure that walks the trail. */
   avatar: string;
+  /** Pictures of the friends the child brought along, longest first. */
+  friends: string[];
 };
-export const NEW_JOURNEY: Journey = { steps: 0, avatar: "fox" };
+export const NEW_JOURNEY: Journey = { steps: 0, avatar: "fox", friends: [] };
 
 /** Characters with a 3D figure in public/toys3d. */
 const FIGURES = new Set(
@@ -81,7 +81,14 @@ const FIGURES = new Set(
   "astro-cat dino-rex mermaid-star robo-buddy unicorn-sparkle ninja-frog surf-shark wizard-owl pirate-parrot dragon-ember space-pup queen-bee slither-sam shelly-turtle pete-pelican gecko-splash bella-butterfly flo-flamingo ollie-octopus luna-sloth rascal-raccoon gator-gus dottie-dolphin sunny-seaturtle manny-manatee florida-panther popsicle-yeti sandy-crab snorkel-puppy").split(" "),
 );
 /** An avatar is an id such as "fox", or the picture of a shop character such as "/shop/astro-cat.png". */
-export function figureFor(avatar: string | null | undefined) {
-  const id = avatar?.split("/").pop()?.replace(/\.\w+$/, "") ?? "";
-  return FIGURES.has(id) ? id : "fox";
+export const figureFor = (avatar: string | null | undefined) => (hasFigure(avatar) ? figureId(avatar) : "fox");
+const figureId = (avatar: string | null | undefined) => avatar?.split("/").pop()?.replace(/\.\w+$/, "") ?? "";
+export const hasFigure = (avatar: string | null | undefined) => FIGURES.has(figureId(avatar));
+
+/** How many friends fit on the trail behind a child. */
+export const MOST_FRIENDS = 3;
+/** The figures that walk along. A friend who looks just like the child waits at home. */
+export function companions({ avatar, friends }: Journey) {
+  const own = figureFor(avatar);
+  return [...new Set(friends.filter(hasFigure).map(figureId))].filter((figure) => figure !== own).slice(-MOST_FRIENDS);
 }

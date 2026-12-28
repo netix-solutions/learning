@@ -49,8 +49,8 @@ export function setJourney(next: Partial<Journey>) {
 }
 /** Puts the child on the trail where the server says they are. A saved step is never taken back on this device. */
 let walker = "";
-export function beginJourney(who: string, steps: number, avatar: string) {
-  setJourney({ steps: who === walker ? Math.max(steps, journey.steps) : steps, avatar });
+export function beginJourney(who: string, steps: number, avatar: string, friends: string[]) {
+  setJourney({ steps: who === walker ? Math.max(steps, journey.steps) : steps, avatar, friends });
   walker = who;
   known.forEach((tell) => tell());
   known = [];

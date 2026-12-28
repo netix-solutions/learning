@@ -6,7 +6,7 @@ import { height } from "./land";
 
 const ease = (from: number, to: number, speed: number, dt: number) => to + (from - to) * Math.exp(-speed * dt);
 
-/** Anyone who can walk through a land: the child's character, a buddy, a neighbor. */
+/** Anyone who can walk through a land: the child's character, a friend, a neighbor. */
 export interface Walker {
   readonly root: Group;
   size: number;
@@ -128,6 +128,14 @@ export class Toy implements Walker {
     this.body = new Mesh(geometry, new MeshStandardMaterial({ map: texture, roughness: 0.7, envMapIntensity: 0.8 }));
     this.tall = tall;
     this.lean.add(this.body);
+  }
+
+  /** Lets go of what only this toy uses. Its figure is shared, and stays. */
+  dispose() {
+    this.root.removeFromParent();
+    (this.body?.material as MeshStandardMaterial | undefined)?.dispose();
+    this.shadow.geometry.dispose();
+    (this.shadow.material as MeshBasicMaterial).dispose();
   }
 
   get heading() { return this.yaw; }

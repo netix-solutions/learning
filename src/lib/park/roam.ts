@@ -7,6 +7,7 @@ import { damp, type Park } from "./park";
 import { HIDDEN } from "./beyond/parts";
 import { foundIn, keepFound } from "./finds";
 import { PARTY, smooth, sparks, STEP, type Act, type Play } from "./site";
+import type { Toy } from "./toy";
 import { EDGE, keepOut } from "./wilds";
 
 const SPEED = 7.2;
@@ -68,16 +69,15 @@ export class Roam {
 
   /** Starts at the child's own stop on the trail, or at the first stop of a land visited on the map. */
   land() {
-    const { hero, buddy, steps, realm } = this.park;
+    const { hero, friends, steps, realm } = this.park;
     this.drop();
     const own = Math.floor(steps / 12) % 7 === realm.land;
     const a = (own ? steps % 12 : 0) * STEP;
     hero.homeward = false;
     hero.letGo(Math.sin(a) * (PATH + 1), Math.cos(a) * (PATH + 1), a);
-    buddy.letGo(Math.sin(a + 0.07) * (PATH + 0.4), Math.cos(a + 0.07) * (PATH + 0.4), a);
     hero.jump(2, true);
-    buddy.jump(3);
     this.yaw = a;
+    friends.forEach((f, i) => { this.stand(f, i); f.jump(3); });
     this.wantYaw = null;
     this.fresh = true;
     const { wilds, site, land } = realm;
@@ -113,6 +113,15 @@ export class Roam {
       if (along < 1 || along > 48) continue;
       const miss = ray.distanceToPoint(play.at) / play.reach;
       if (miss < 1.05 && (!best || along * (0.7 + miss) < best.d)) best = { play, d: along * (0.7 + miss) };
+    }
+    // A tapped friend is happy to be noticed.
+    const friend = park.friends.find((f) => ray.distanceToPoint(f.at.clone().setY(f.at.y + (f.tall * f.size) / 2)) < 0.62);
+    if (friend && !(best && best.play.at.distanceTo(ray.origin) < friend.at.distanceTo(ray.origin))) {
+      friend.greet();
+      friend.jump(2, true);
+      sparks.burst(friend.at.clone().setY(friend.at.y + friend.tall), PARTY, 14, 3, 0.08);
+      playSound("boing");
+      return;
     }
     const ground = park.ground(sx, sy, 60);
     const shut = park.realm.chests.find((c) => !c.want && ray.distanceToPoint(c.root.position.clone().add(new Vector3(0, 0.6, 0))) < 0.9);
@@ -164,7 +173,7 @@ export class Roam {
     // Look from the path toward the thing, so nothing stands in between.
     this.wantYaw = Math.atan2(play.stand.x - play.at.x, play.stand.z - play.at.z) + 0.35;
     park.celebrate(Math.min(6, act.seconds));
-    park.buddy.jump(3);
+    park.friends.forEach((f, i) => f.jump(3 + i * 0.4));
   }
 
   /** Hops out beside the vehicle, which waits right there. */
@@ -181,9 +190,9 @@ export class Roam {
   }
 
   advance(dt: number, time: number) {
-    const { hero, buddy } = this.park;
+    const { hero, friends } = this.park;
     hero.size = damp(hero.size, 1.15, 5, dt);
-    buddy.size = damp(buddy.size, 1.05, 5, dt);
+    friends.forEach((f) => { f.size = damp(f.size, 1.05, 5, dt); });
     if (this.act) this.perform(dt);
     else if (this.leap) this.fly(dt);
     else this.walk(dt);
@@ -192,16 +201,60 @@ export class Roam {
     const { wilds, site } = this.park.realm;
     wilds.advance(dt, time, hero.at, this.act || this.leap ? 0 : this.pace, site.solids);
     if (this.riding) { wilds.seat(seatAt, seatTurn); hero.carry(seatAt, seatTurn); }
-    // The buddy keeps close, and stays out of the way.
-    const gap = buddy.at.distanceTo(hero.at);
-    if (!this.act && !this.leap && gap > 2.1) {
-      const to = hero.at.clone().sub(buddy.at).multiplyScalar(1 - 1.5 / gap).add(buddy.at);
-      this.push(to);
-      if (gap > 16) buddy.snap(to.x, to.z); else buddy.goTo(to.x, to.z);
-    }
+    if (!this.act && !this.leap) friends.forEach((f, i) => this.follow(f, i));
     hero.update(dt, time, this.eye, false, 14);
-    buddy.update(dt, time, this.eye, false, this.riding ? 6 : 3.2);
+    friends.forEach((f) => f.update(dt, time, this.eye, false, this.riding ? 6 : 3.2));
     this.mark(dt, time);
+  }
+
+  /** A place next to the child as the view sees it, so nobody walks between the child and the screen. */
+  private beside(i: number, far: number) {
+    const { at } = this.park.hero;
+    const turn = this.yaw + [1.45, -1.45, 2.3][i];
+    return this.push(new Vector3(at.x + Math.sin(turn) * far, 0, at.z + Math.cos(turn) * far));
+  }
+  /** Friends keep close to the child, the next one always a little farther off, and step aside for each other. */
+  private follow(friend: Toy, i: number) {
+    const line = this.park.everyone;
+    const lead = line[0].at;
+    // A child in the car needs more room.
+    const near = (this.riding ? 3 : 1.5) + i * 0.8;
+    const gap = friend.at.distanceTo(lead);
+    if (gap > near + 0.6) {
+      const to = this.beside(i, near);
+      if (gap > 16) friend.snap(to.x, to.z); else friend.goTo(to.x, to.z);
+      return;
+    }
+    for (const other of line.slice(0, i + 1)) {
+      const dx = friend.at.x - other.at.x;
+      const dz = friend.at.z - other.at.z;
+      const d = Math.hypot(dx, dz);
+      const room = this.riding && other === line[0] ? 2.2 : 1.05;
+      if (d >= room) continue;
+      // Two on the very same spot part sideways.
+      const to = d > 0.01 ? new Vector3(other.at.x + (dx / d) * (room + 0.25), 0, other.at.z + (dz / d) * (room + 0.25)) : new Vector3(friend.at.x + room + 0.25, 0, friend.at.z);
+      this.push(to);
+      friend.goTo(to.x, to.z);
+      return;
+    }
+  }
+  /** One friend on each side of the child, and the third looks over their shoulder. */
+  private stand(friend: Toy, i: number) {
+    const { at } = this.park.hero;
+    const turn = this.yaw + [1.45, -1.45, Math.PI - 0.4][i];
+    const spot = new Vector3(at.x + Math.sin(turn) * (1.7 + i * 0.4), 0, at.z + Math.cos(turn) * (1.7 + i * 0.4));
+    this.push(spot);
+    friend.letGo(spot.x, spot.z, this.yaw);
+  }
+  /** New friends pop up beside the child, where the view can see them. */
+  meet(fresh: Toy[]) {
+    const { hero, friends } = this.park;
+    for (const friend of fresh) {
+      this.stand(friend, friends.indexOf(friend));
+      friend.jump(3, true);
+      sparks.burst(friend.at.clone().setY(friend.at.y + 0.9), PARTY, 36, 4.5, 0.1);
+    }
+    if (fresh.length) hero.jump(2);
   }
 
   private walk(dt: number) {
