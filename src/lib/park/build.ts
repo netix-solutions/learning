@@ -1,9 +1,9 @@
 import {
-  BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry,
+  BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry, InstancedMesh, Matrix4, Mesh, PlaneGeometry,
   Quaternion, ShaderMaterial, SphereGeometry, Vector3, type Material,
 } from "three";
 import { clock, dice, Kit, type LeafKind, TAU, type Triple } from "./kit";
-import { PATH, spot, STOPS, type Look } from "./land";
+import { PATH, spot, STOPS, trail, type Look } from "./land";
 import { STEP, type Site } from "./site";
 import { pictures, RIPPLES } from "./surface";
 
@@ -40,9 +40,9 @@ export function puffs(kit: Kit, random: () => number, at: Triple, wide: number, 
 
 export const LEAVES: [string, string][] = [["#3f7a34", "#86b04a"], ["#4c8436", "#9dbb52"], ["#2f6b45", "#6f9f58"]];
 /** A fir: rings of drooping boughs around a straight trunk. */
-function fir(kit: Kit, random: () => number) {
+export function fir(kit: Kit, random: () => number, dark = "#2c5638", bright = "#6f9f5c") {
   kit.rod(0.2, 0.05, 5.6, { color: "#5b4433", at: [0, 2.8, 0], of: "bark" }, 7);
-  const [low, high] = [new Color("#2c5638"), new Color("#6f9f5c")];
+  const [low, high] = [new Color(dark), new Color(bright)];
   for (let ring = 0; ring < 6; ring++) {
     const up = 1.05 + ring * 0.8;
     const long = 2.35 - ring * 0.32;
@@ -75,14 +75,14 @@ export function tree(kit: Kit, random: () => number, place: Matrix4) {
 export function woods(leafy: Material, look: Look, count: number) {
   const kit = new Kit();
   const random = dice(77);
-  const [low, high, haze] = [new Color(look.blades![0]).multiplyScalar(0.45), new Color(look.blades![1]).multiplyScalar(0.75), new Color(look.fog)];
+  const [low, high, haze] = [...(look.woods ?? [new Color(look.blades![0]).multiplyScalar(0.45), new Color(look.blades![1]).multiplyScalar(0.75)]).map((c) => new Color(c)), new Color(look.fog)];
   for (let i = 0; i < count; i++) {
     const a = random() * TAU;
-    const far = 60 + random() ** 0.8 * 44;
+    const far = 72 + random() ** 0.8 * 42;
     const place = new Vector3(...spot(a, far));
     const s = 4.2 + random() * 3.2;
     for (let k = 0; k < 3; k++) {
-      const tone = low.clone().lerp(high, 0.15 + random() * 0.6).lerp(haze, 0.04 + (far - 60) * 0.003);
+      const tone = low.clone().lerp(high, 0.15 + random() * 0.6).lerp(haze, 0.04 + (far - 72) * 0.003);
       const at = place.clone().add(new Vector3((random() - 0.5) * s, s * (0.3 + random() * 0.28), (random() - 0.5) * s));
       kit.leaf(k ? "hedge" : "twig", at, new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a + (random() - 0.5) * 0.9), s, s, new Vector3(-Math.sin(a) * 0.5, 0.9, -Math.cos(a) * 0.5).normalize(), tone.clone().multiplyScalar(0.55), tone);
     }
@@ -216,8 +216,11 @@ export function belt(site: Site, near: number, beyond: number, plant: (kit: Kit,
     site.solids.push({ x, z, r: 0.6 });
   }
   for (let i = 0; i < beyond; i++) {
-    const [x, y, z] = spot((i / beyond) * TAU + random() * 0.1, 44 + random() * 14);
+    const [x, y, z] = spot((i / beyond) * TAU + random() * 0.1, 42 + random() * 25);
     const s = 1 + random() * 0.55;
+    // The big places and the treasures keep their room, and the view of them stays open.
+    if (site.clearings.some((c) => Math.hypot(c.x - x, c.z - z) < c.r)) continue;
+    if (Math.hypot(x, z) < 60) site.solids.push({ x, z, r: 0.6 });
     plant(site.still, new Matrix4().makeRotationY(random() * TAU).scale(new Vector3(s, s, s)).setPosition(x, y - 0.1, z), true);
   }
 }
@@ -235,6 +238,30 @@ export function scatter(site: Site, count: number, kind: "bush" | "stone", [dark
     const [x, y, z] = spot(random() * TAU, i % 3 ? 21.6 + random() * 0.7 : 14.2 + random() * 0.6);
     const s = 0.42 + random() * 0.3;
     for (let k = 0; k < 2; k++) puffs(kit, random, [x + (k - 0.5) * s * 1.1, y + s * 0.5, z + (random() - 0.5) * s], s * 1.05, s * 0.85, dark, bright, 0.012, 3);
+  }
+}
+/** Bushes and rocks in the wide land outside the path, in small groups. */
+export function outskirts(site: Site, green: [string, string] | null, [dark, bright]: [string, string]) {
+  const { random, still: kit } = site;
+  kit.base = new Matrix4();
+  for (let i = 0; i < 34; i++) {
+    const a = random() * TAU;
+    const r = 34 + random() * 30;
+    const [x, y, z] = spot(a, r);
+    if (trail(a, r) > 0 || site.clearings.some((c) => Math.hypot(c.x - x, c.z - z) < c.r * 0.86) || site.solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 1.4)) continue;
+    const s = 0.6 + random() * 0.6;
+    if (green && i % 3) for (let k = 0; k < 2; k++) puffs(kit, random, [x + (k - 0.5) * s * 1.3, y + s * 0.45, z + (random() - 0.5) * s], s * 1.1, s * 0.85, green[0], green[1], 0.012, 3);
+    else for (let k = 0; k < 3; k++) { const t = s * (1 - k * 0.28); kit.ball({ color: dark, top: bright, at: [x + Math.sin(k * 2.2 + i) * s * k * 0.6, y + t * 0.2, z + Math.cos(k * 2.2 + i) * s * k * 0.6], size: [t * 1.1, t * 0.8, t * 0.9], turn: [0, i, 0], of: "stone" }, 9); }
+    if (r < 60) site.solids.push({ x, z, r: s });
+  }
+  // A signpost where each side trail leaves the walk.
+  for (let i = 0; i < 4; i++) {
+    const a = (1.5 + i * 3) * STEP + 0.075;
+    const [x, y, z] = spot(a, 28.6);
+    kit.rod(0.08, 0.07, 1.7, { color: "#7a5a3a", at: [x, y + 0.8, z], of: "bark" }, 8);
+    kit.base = new Matrix4().makeRotationY(a - Math.PI / 2).setPosition(x, y + 1.4, z);
+    kit.box(0.95, 0.3, 0.09, { color: "#b08a5a", of: "wood", at: [0.2, 0, 0.06] }, 0.03).box(0.25, 0.25, 0.09, { color: "#b08a5a", of: "wood", at: [0.68, 0, 0.06], turn: [0, 0, Math.PI / 4] }, 0.03);
+    kit.base = new Matrix4();
   }
 }
 /** The rainbow gate at the end of the trail. Going through it leads to the next land. */
@@ -263,9 +290,11 @@ export function grass(leafy: Material, count: number, [low, tip]: [string, strin
   const tone = new Color();
   for (let i = 0; i < count; i++) {
     let r = 27.4 + random() ** 1.5 * 12;
-    if (i % 4 === 0) r = 14 + random() * 8.6;
+    if (i % 4 === 0) r = 14 + random() * 8.6; else if (i % 4 === 1) r = 38 + random() * 20;
     const s = 0.55 + random() * 0.7;
-    const at = spot(random() * TAU, r);
+    let a = random() * TAU;
+    while (r > PATH && trail(a, r) > 0.1) a += 0.1;
+    const at = spot(a, r);
     place.compose(new Vector3(...at), turn.setFromAxisAngle(up, random() * TAU), new Vector3(s, s * (0.75 + random() * 0.5), s));
     mesh.setMatrixAt(i, place);
     // Dry and lush patches, as in the ground below.

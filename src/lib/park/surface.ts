@@ -38,6 +38,11 @@ const MADE = {
   bark: { layer: 6, wide: 1.1, shade: 1, bump: 1.1, rough: 0.95, metal: 0, bare: [0.12, 0.17, 0.05], worn: 0.7, grain: true },
   gravel: { layer: 7, wide: 1.5, shade: 1.15, bump: 1.1, rough: 0.95, metal: 0, bare: [0.45, 0.42, 0.4], worn: 0.6 },
   turf: { layer: 8, wide: 2.4, shade: 1.1, bump: 1.1, rough: 0.95, metal: 0, bare: [0.3, 0.28, 0.1], worn: 0.5 },
+  steel: { layer: 3, wide: 1.8, shade: 0.7, bump: 0.25, rough: 0.34, metal: 0.6, bare: [0.12, 0.12, 0.16], worn: 0.3 },
+  sand: { layer: 9, wide: 1.6, shade: 0.9, bump: 0.8, rough: 0.98, metal: 0, bare: [0.45, 0.3, 0.13], worn: 0.35 },
+  biscuit: { layer: 9, wide: 1.1, shade: 1.1, bump: 1.1, rough: 0.9, metal: 0, bare: [0.3, 0.13, 0.05], worn: 0.6 },
+  snow: { layer: 9, wide: 2.4, shade: 0.35, bump: 0.6, rough: 0.8, metal: 0, bare: [0.7, 0.8, 0.95], worn: 0.25 },
+  ice: { layer: 4, wide: 2.6, shade: 0.35, bump: 0.5, rough: 0.12, metal: 0.1, bare: [0.75, 0.9, 1], worn: 0.4 },
   glass: { layer: 0, wide: 2.6, shade: 0.2, bump: 0.05, rough: 0.05, metal: 0.35, bare: [0, 0, 0], worn: 0 },
   coal: { layer: 4, wide: 0.6, shade: 1, bump: 1.2, rough: 0.4, metal: 0.2, bare: [0, 0, 0], worn: 0 },
 } satisfies Record<string, Made>;

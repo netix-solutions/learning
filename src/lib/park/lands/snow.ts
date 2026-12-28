@@ -1,9 +1,12 @@
-import { ConeGeometry, Matrix4 } from "three";
+import { BufferAttribute, BufferGeometry, ConeGeometry, Matrix4 } from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { playSound } from "@/lib/sound";
-import { belt, lamps, scatter } from "../build";
+import { belt, fir, lamps, scatter } from "../build";
 import { Kit, TAU, type Triple } from "../kit";
 import type { Look } from "../land";
 import { sparks, type Site } from "../site";
+import { made } from "../surface";
+import { Steam } from "../vapor";
 
 const SNOW = "#dcebfb";
 const SNOW_TOP = "#ffffff";
@@ -20,22 +23,44 @@ const CARROT = "#ff8a3c";
 const STONE = "#8b97b3";
 const FLAKES = ["#ffffff", "#e0f3ff", "#bfe6ff"];
 
+made("snow", SNOW, SNOW_TOP);
+made("ice", ICE, ICE_TOP);
+made("wood", WOOD, WOOD_LIGHT, "#9c693f", "#e6bd88", "#6b3a22");
+made("stone", STONE);
+made("enamel", RED, LEMON, GREEN, BLUE);
+
+/** One mountain with ridges: bare rock below, snow above a ragged line. */
+function peak(wide: number, tall: number, seed: number) {
+  const around = 40;
+  const up = 14;
+  const at = (i: number, k: number) => {
+    const a = (i / around) * TAU;
+    const h = k / up;
+    const ridge = 1 + 0.2 * Math.sin(a * 3 + seed) + 0.12 * Math.sin(a * 7 + seed * 2 + h * 3) + 0.07 * Math.sin(a * 17 + h * 9);
+    const r = wide * (1 - h) ** 1.18 * ridge;
+    return [Math.sin(a) * r, h * tall + (h < 1 ? Math.sin(a * 5 + k) * tall * 0.012 : 0), Math.cos(a) * r];
+  };
+  const faces: Record<"rock" | "snow", number[]> = { rock: [], snow: [] };
+  for (let k = 0; k < up; k++) for (let i = 0; i < around; i++) {
+    const line = 0.36 + 0.13 * Math.sin((i / around) * TAU * 6 + seed) + 0.09 * Math.sin((i / around) * TAU * 13 + seed * 3);
+    const [p, q, r, s] = [at(i, k), at(i + 1, k), at(i, k + 1), at(i + 1, k + 1)];
+    faces[(k + 0.5) / up > line ? "snow" : "rock"].push(...p, ...q, ...r, ...r, ...q, ...s);
+  }
+  return (["rock", "snow"] as const).map((of) => {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(new Float32Array(faces[of]), 3));
+    const smooth = mergeVertices(geometry, 0.01);
+    smooth.computeVertexNormals();
+    return { geometry: smooth, color: of === "rock" ? "#6f7f9c" : "#e8f0f9", of: of === "rock" ? "stone" as const : "snow" as const };
+  });
+}
+
 export const look: Look = {
   grass: "#e6f1fc", light: "#ffffff", far: "#b3cdec", path: "#c6dcf2", edge: "#ffffff", shore: "#d6e9fa",
   sky: ["#f0f8ff", "#a9d6fb", "#5fa4ee"], fog: "#e2f1ff", shade: ["#f4faff", "#b8cdea"], sun: "#fffaf2",
   water: ["#7cc0ea", "#c3e9fb", "#ffffff"], blades: null, air: "snow", cloud: ["#d3e4f7", "#ffffff"],
 };
 
-function fir(kit: Kit, random: () => number, place: Matrix4) {
-  kit.base = place;
-  const tall = 1 + random() * 0.4;
-  kit.rod(0.28, 0.2, 1.1, { color: WOOD, at: [0, 0.55, 0] }, 8);
-  for (let i = 0; i < 4; i++) {
-    const r = 1.8 - i * 0.38; const y = (1.5 + i * 1.05) * tall;
-    kit.cone(r, 1.7 * tall, { color: "#1c6f58", top: "#3fa67f", at: [0, y, 0], sway: 0.01 * i }, 11).cone(r * 0.86, 1.12 * tall, { color: SNOW, top: SNOW_TOP, at: [0, y + 0.36 * tall, 0], sway: 0.01 * i }, 11);
-    for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + i; kit.ball({ color: SNOW, top: SNOW_TOP, at: [Math.sin(a) * r * 0.86, y - 0.62 * tall, Math.cos(a) * r * 0.86], size: [0.3, 0.13, 0.3], sway: 0.01 * i }, 5); }
-  }
-}
 const drift = (kit: Kit, at: Triple, wide: number, high = 0.35) => kit.ball({ color: SNOW, top: SNOW_TOP, at, size: [wide, high, wide * 0.8] }, 16);
 const icicles = (kit: Kit, from: Triple, to: Triple, count: number) => { for (let i = 0; i < count; i++) { const t = i / (count - 1); const long = 0.25 + ((i * 7) % 5) * 0.08; kit.cone(0.07, long, { color: ICE_TOP, top: ICE, at: [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - long / 2, from[2] + (to[2] - from[2]) * t], turn: [Math.PI, 0, 0] }, 7); } };
 function snowman(kit: Kit, x: number, z: number, s: number, scarf: string) {
@@ -84,7 +109,9 @@ export function* build(site: Site): Generator<void> {
   for (const x of [-1.05, 1.05]) kit.box(0.75, 0.75, 0.12, { color: LEMON, top: "#fff2b8", at: [x, 1.35, 1.54] }, 0.04, 1).box(0.06, 0.8, 0.16, { color: WOOD, at: [x, 1.35, 1.56] }, 0.01, 1).box(0.8, 0.06, 0.16, { color: WOOD, at: [x, 1.35, 1.56] }, 0.01, 1).ball({ color: SNOW, top: SNOW_TOP, at: [x, 0.98, 1.62], size: [0.46, 0.09, 0.13] }, 10);
   kit.box(0.7, 1.7, 0.7, { color: STONE, top: "#b9c3da", at: [1.1, 4.1, -0.4] }, 0.08).ball({ color: SNOW_TOP, at: [1.1, 4.95, -0.4], size: [0.45, 0.14, 0.45] }, 12);
   for (let i = 0; i < 6; i++) kit.rod(0.15, 0.15, 0.9, { color: WOOD_LIGHT, at: [-2.6 + (i % 3) * 0.32, 0.16 + Math.floor(i / 3) * 0.28, 0.8], turn: [Math.PI / 2, 0, 0] }, 9);
-  const smoke = Array.from({ length: 5 }, () => site.piece(new Kit().ball({ color: "#e9eff8", top: "#ffffff", size: 0.4 }, 10), [1.1, 5, -0.4]));
+  const smoke = new Steam(8, "#dfe6ef");
+  smoke.mesh.applyMatrix4(site.here);
+  site.group.add(smoke.mesh);
   site.solid(2.5);
   site.play("Log cabin", { hit: [0, 1.8, 1], reach: 2.6, stand: [0, 0, 4.9] }, () => { playSound("bell"); return site.poke(null, [0, 2.6, 2], [LEMON, "#ffffff", RED], undefined, 3.5); });
 
@@ -191,14 +218,19 @@ export function* build(site: Site): Generator<void> {
 
   lamps(site, { post: [INK, "#5a6690"], glow: LEMON, flags: [RED, LEMON, GREEN, BLUE] });
   yield;
-  belt(site, 11, 48, (k, place) => fir(k, random, place));
+  belt(site, 11, 48, (k, place) => { k.base = place; fir(k, random, "#6f9888", "#ffffff"); });
   site.settle(); kit = site.still;
   yield;
   scatter(site, 26, "stone", [ICE, "#ffffff"]);
   kit.base = new Matrix4();
   for (let i = 0; i < 26; i++) { const a = random() * TAU; const r = i % 2 ? 22 : 14.4; drift(kit, [Math.sin(a) * r, 0, Math.cos(a) * r], 0.6 + random() * 0.5, 0.26); }
   // Great snowy mountains behind everything.
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.2; const s = 15 + random() * 9; kit.add(new ConeGeometry(s, s * 1.5, 9), { color: "#7f9cc9", top: "#a9c2e6", at: [Math.sin(a) * 104, s * 0.45, Math.cos(a) * 104], turn: [0, i, 0] }).add(new ConeGeometry(s * 0.47, s * 0.7, 9), { color: "#ffffff", at: [Math.sin(a) * 103.6, s * 0.87, Math.cos(a) * 103.6], turn: [0, i, 0] }); }
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU + 0.2;
+    const wide = 17 + random() * 10;
+    const tall = wide * (0.95 + random() * 0.35);
+    for (const g of peak(wide, tall, i)) kit.add(g.geometry, { color: g.color, of: g.of, at: [Math.sin(a) * 116, 2, Math.cos(a) * 116], turn: [0, i * 1.7, 0] });
+  }
   site.settle();
   yield;
   site.here = new Matrix4();
@@ -252,7 +284,7 @@ export function* build(site: Site): Generator<void> {
     const a = t * 0.7; bear.position.set(Math.sin(a) * 1.5, 0, Math.cos(a) * 1.5); bear.rotation.set(0, a + Math.PI / 2, -0.12);
     skate.position.set(Math.sin(a + Math.PI) * 1.7, 0, Math.cos(a + Math.PI) * 1.7); skate.rotation.y = a + Math.PI;
     bell.rotation.z = Math.sin(t * 6) * (0.5 * Math.min(1, ringing) + 0.25 * glee) + Math.sin(t) * 0.04;
-    smoke.forEach((p, i) => { const s = (t * 0.16 + i / 5) % 1; p.position.set(Math.sin(s * 4 + i) * 0.3 + s, s * 3.4, 0); p.scale.setScalar(Math.sin(s * Math.PI) * (0.6 + s)); });
+    smoke.run((i, count) => { const s = (t * 0.11 + i / count) % 1; return { at: [1.1 + Math.sin(s * 4 + i) * 0.25 + s * 1.3, 4.8 + s * 4.6, -0.4], size: 0.6 + s * 2, solid: Math.min(1, s * 8) * (1 - s) ** 1.3 }; });
     floes.forEach((f, i) => { const w = -t * 0.02 + i * 1.26; const r = 4 + (i % 3) * 2; f.position.set(Math.sin(w) * r, -0.4 + Math.sin(t + i) * 0.03, Math.cos(w) * r); f.rotation.y = w * 2; });
   });
 }

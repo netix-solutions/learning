@@ -1,9 +1,11 @@
-import { ConeGeometry, Matrix4, Object3D } from "three";
+import { ConeGeometry, Matrix4 } from "three";
 import { playSound } from "@/lib/sound";
 import { belt, lamps, puffs, scatter } from "../build";
 import { Kit, TAU, type Triple } from "../kit";
 import { height, type Look } from "../land";
 import type { Site } from "../site";
+import { made } from "../surface";
+import { Steam } from "../vapor";
 
 const CREAM = "#fff3d6";
 const BONE = "#fbeecb";
@@ -17,6 +19,10 @@ const ROCK_TOP = "#cbb49a";
 const LEAF = "#1f8f4e";
 const LEAF_TOP = "#8be05c";
 const INK = "#1c1a2e";
+
+made("stone", ROCK, ROCK_TOP, "#8f6a56", "#7a5a4e", "#b98d6e");
+made("wood", "#a5713f", "#a87643", "#9a6d42", "#6d4a2c", "#8a5a34", "#b57c48", "#d6a566", "#a4683a");
+made("plain", BONE);
 
 export const look: Look = {
   grass: "#5dbb4c", light: "#93db58", far: "#2f9a58", path: "#d9b27a", edge: "#f3dcae", shore: "#c9a874",
@@ -222,7 +228,10 @@ export function* build(site: Site): Generator<void> {
   for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; fern(kit, random, new Matrix4().setPosition(Math.sin(a) * 5.6, -0.4, Math.cos(a) * 5.6), 1); }
   site.settle();
   site.here = new Matrix4();
-  const puff: Object3D[] = ["#ff9ac2", "#ffd84d", "#8fe3c0", "#8fd3ff", "#c3a8ff"].map((c) => { const p = new Kit(); p.ball({ color: c, top: "#ffffff", size: 0.9 }, 12).ball({ color: c, top: "#ffffff", at: [0.7, 0.1, 0], size: 0.62 }, 10).ball({ color: c, top: "#ffffff", at: [-0.6, -0.05, 0.3], size: 0.66 }, 10); return site.piece(p); });
+  const plume = new Steam(9, "#e6d3cf");
+  let billow = 0;
+  plume.mesh.applyMatrix4(site.here);
+  site.group.add(plume.mesh);
   site.play("Volcano", { hit: [0, 3.4, 0], reach: 4.6, stand: [0, 0, 13] }, () => { playSound("rocket"); erupt = 4; return site.poke(null, [0, 5.8, 0], ["#ff9447", "#ffd84d", "#ff9ac2", "#8fe3c0"], undefined, 11); });
   let erupt = 0;
   yield;
@@ -277,7 +286,8 @@ export function* build(site: Site): Generator<void> {
     const r = Math.min(1, roar) + glee * 0.5;
     rex.rotation.set(0, Math.sin(t * 0.45) * 0.25, 0.04 * Math.sin(t * 1.2) + r * Math.sin(t * 9) * 0.05);
     rex.position.y = Math.abs(Math.sin(t * 8)) * 0.3 * r;
-    puff.forEach((p, i) => { const s = (t * (0.13 + Math.min(1, erupt) * 0.3) + i / puff.length) % 1; p.position.set(Math.sin(i * 2 + s * 3) * (0.3 + s * 2.4), 5.9 + s * 9, Math.cos(i * 2 + s * 3) * (0.3 + s * 2)); p.scale.setScalar(Math.sin(Math.min(1, s * 1.1) * Math.PI) * (0.9 + s * 1.1) + 0.001); });
+    billow += dt * (0.1 + Math.min(1, erupt) * 0.28);
+    plume.run((i, count) => { const s = (billow + i / count) % 1; return { at: [Math.sin(i * 2 + s * 3) * (0.3 + s * 1.8) + s * 2.4, 5.6 + s * 8.5, Math.cos(i * 2 + s * 3) * (0.3 + s * 1.4)], size: 1.6 + s * 4.6, solid: Math.min(1, s * 7) * (1 - s) ** 1.2 }; });
   });
 }
 function dinosaurInto(kit: Kit, body: string, belly: string, trim: string) {

@@ -62,6 +62,8 @@ export type Act = {
   frame(t: number, dt: number, hero: Toy): void;
   /** How far the view pulls back, as a factor. */
   back?: number;
+  /** Where the view should look from, for rides that go places. */
+  yaw?: number | null;
 };
 export type Play = {
   name: string;
@@ -70,6 +72,8 @@ export type Play = {
   start(): Act;
   /** Locked in a chest until the child has reached it. */
   chest?: number;
+  /** Something to climb into and steer. It is where `at` says, and stays where it is left. */
+  drive?: boolean;
 };
 type Placing = { hit?: Triple; reach?: number; stand?: Triple };
 
@@ -83,8 +87,12 @@ export class Site {
   readonly random: () => number;
   readonly plays: Play[] = [];
   readonly solids: { x: number; z: number; r: number }[] = [];
+  /** Room that trees leave free. */
+  readonly clearings: { x: number; z: number; r: number }[] = [];
   /** The three treasures. Hidden until their chest is open. */
   readonly treasures: Group[] = [];
+  /** Where the child's character is, while the child walks around. */
+  walker: Vector3 | null = null;
   still = new Kit();
   here = new Matrix4();
   private ticks: ((t: number, dt: number, glee: number, party: number) => void)[] = [];
@@ -108,7 +116,7 @@ export class Site {
   }
   settle() {
     const part = this.still.mesh(this.paint);
-    part.castShadow = part.receiveShadow = this.nest === this.group;
+    part.castShadow = part.receiveShadow = this.chest === undefined;
     this.nest.add(part);
     const green = this.still.takeLeaves()?.mesh(this.leafy);
     if (green) { green.castShadow = green.receiveShadow = part.castShadow; this.nest.add(green); }
@@ -141,6 +149,16 @@ export class Site {
     this.group.add(group);
     this.nest = this.group;
     this.chest = undefined;
+    this.still = outer;
+  }
+
+  /** Builds one of the big places far outside the path, facing the middle. Each is its own mesh, so the ones behind the child cost nothing. */
+  place(stop: number, radius: number, build: () => void) {
+    const outer = this.still;
+    this.still = new Kit();
+    this.stop(stop, radius, Math.PI);
+    build();
+    if (!this.still.empty) this.settle();
     this.still = outer;
   }
 
