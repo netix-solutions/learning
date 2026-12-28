@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { Icon } from "@/components/ui/Icon";
 import { TrailPips } from "@/components/world/TrailPips";
-import { CHEST_EVERY, findAt, LAND_STEPS } from "@/lib/journey";
+import { CHEST_EVERY, findAt, LANDS } from "@/lib/journey";
 import type { FrontWorld } from "@/lib/park/front";
 import type { ParkPose } from "@/lib/park/park";
 import { playCorrect, playSound, playWrong, preloadSounds, unlockAudio } from "@/lib/sound";
@@ -13,11 +13,11 @@ import { playCorrect, playSound, playWrong, preloadSounds, unlockAudio } from "@
 /** Three questions, because a chest opens every third step. */
 const QUESTIONS = [
   { subject: "Math", prompt: "What is 8 + 7?", choices: ["14", "15", "16"], answer: 1, hint: "8 and 2 make 10. Now add the other 5.", why: "8 + 2 makes 10, and 5 more is 15." },
-  { subject: "Reading", prompt: "Which word rhymes with train?", choices: ["rain", "track", "trip"], answer: 0, hint: "Listen to how it ends: tr-ain.", why: "Train and rain end with the same sound." },
+  { subject: "Reading", prompt: "Which word rhymes with slide?", choices: ["ride", "slip", "glad"], answer: 0, hint: "Listen to how it ends: sl-ide.", why: "Slide and ride end with the same sound." },
   { subject: "Science", prompt: "Which part of a plant takes in water from the soil?", choices: ["Petals", "Roots", "Leaves"], answer: 1, hint: "It is the part down in the soil.", why: "Roots take in water and hold the plant in place." },
 ];
-/** Railway Junction, at its rainbow gate. */
-const START = LAND_STEPS;
+/** Sunny Park, at its rainbow gate, where every child starts. */
+const START = 0;
 const TREASURE = findAt(START + CHEST_EVERY)!.name;
 const READ_MS = 1500;
 const FIND_MS = 2200;
@@ -52,11 +52,11 @@ export function FrontStage({ picture, children, cta }: { picture: ReactNode; chi
     const top = (words.current!.getBoundingClientRect().bottom - box.top) / h;
     const card = dock.current!.getBoundingClientRect();
     const floor = (card.top - box.top) / h;
-    const side = (w - card.width) / 2;
-    if (side > 150) {
-      const size = Math.min(side * 0.72, h * 0.27, 250);
-      const x = Math.max(0.09, (side * 0.56) / w);
-      return { horizon: Math.min(0.56, Math.max(0.42, top + 0.1)), spots: [[x, 0.95], [1 - x, 0.95]], size, sun: { x: 0.91, y: Math.min(0.32, top * 0.82), size: Math.min(190, h * 0.22, w * 0.13) } };
+    const beside = (card.left - box.left) / w;
+    if (beside > 0.45) {
+      // The question stands to the right, so the toys walk below the words.
+      const horizon = Math.min(0.66, Math.max(0.5, top + 0.05));
+      return { horizon, spots: [[beside * 0.3, 0.955], [beside * 0.68, 0.955]], size: Math.min(h * (0.93 - top), h * 0.33, 300), sun: null };
     }
     // On an upright screen the toys look over the top of the card, close enough to stand in front of the railway.
     const horizon = Math.min(0.62, top + (floor - top) * 0.22);
@@ -72,7 +72,7 @@ export function FrontStage({ picture, children, cta }: { picture: ReactNode; chi
     const begin = () => {
       if (left) return;
       import("@/lib/park/front").then(({ openFront }) => openFront(host.current!, [words.current!, dock.current!], {
-        steps: START, avatar: "fox", buddy: "rascal-raccoon", pose,
+        steps: START, avatar: "fox", buddy: "bunny", pose,
         onFind: (find) => setFound(!!find),
         onLost: () => { world.current = null; setLive(false); setPhase((now) => (now === "roam" ? "ask" : now)); },
       })).then((opened) => { if (left) opened.close(); else { world.current = opened; setLive(true); } }).catch(() => { /* No graphics chip: the picture stays. */ });
@@ -119,7 +119,7 @@ export function FrontStage({ picture, children, cta }: { picture: ReactNode; chi
   return <section ref={stage} className="front" data-phase={phase} data-live={live || undefined} data-silent-click aria-labelledby="landing-title">
     <div className="front-scene">
       {picture}
-      <div ref={host} className="front-world" {...(roaming ? { role: "application", tabIndex: 0, "aria-label": "Railway Junction. Use the arrow keys to walk, or tap where to go." } : { "aria-hidden": true })}
+      <div ref={host} className="front-world" {...(roaming ? { role: "application", tabIndex: 0, "aria-label": `${LANDS[0].name}. Use the arrow keys to walk, or tap where to go.` } : { "aria-hidden": true })}
         onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); world.current?.tap(event.clientX - box.left, event.clientY - box.top); }}
         onKeyDown={(event) => drive(event, true)} onKeyUp={(event) => drive(event, false)} onBlur={() => world.current?.drive(0, 0)} />
     </div>
@@ -130,14 +130,14 @@ export function FrontStage({ picture, children, cta }: { picture: ReactNode; chi
       {phase === "roam" ? <div className="front-card is-done">
         <div>
           <h2 ref={heading} tabIndex={-1}>{live ? "Now it’s yours to explore." : `The ${TREASURE.toLowerCase()} is yours!`}</h2>
-          <p role="status">{note || (live ? "Tap the ground to walk. Tap a gold gem to play." : "Every three right answers open another chest.")}</p>
+          <p role="status">{note || (live ? "Tap the ground to walk. Tap a gold gem to play." : "More right answers open more chests.")}</p>
         </div>
         <Link href="/signup" className="cta">{cta}<Icon name="right" size={24} /></Link>
       </div> : <div className="front-card">
         <div className="front-card-top"><span>{question.subject}, grade 2</span><TrailPips steps={steps} /></div>
         <h2 ref={heading} tabIndex={-1}>{question.prompt}</h2>
         <div className="front-answers" role="group" aria-label="Choose your answer">{question.choices.map((choice, i) => <button key={choice} type="button" aria-pressed={picked === i} aria-disabled={right} className={picked === i ? (right ? "is-correct" : "try-again") : ""} onClick={() => choose(i)}>{choice}</button>)}</div>
-        <p role="status" className="front-hint">{picked === null ? (index ? `${CHEST_EVERY - index} more to open the chest.` : "Three right answers open the chest.") : right ? question.why : question.hint}</p>
+        <p role="status" className="front-hint">{picked === null ? (index ? `${CHEST_EVERY - index} more to open the chest.` : "Answer three to open this chest.") : right ? question.why : question.hint}</p>
       </div>}
     </div>
   </section>;

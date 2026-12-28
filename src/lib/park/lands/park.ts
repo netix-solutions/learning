@@ -279,7 +279,7 @@ export function* build(site: Site): Generator<void> {
   });
 
   yield;
-  const balloons = ([[RED, CREAM], [BLUE, LEMON], [PINK, CREAM], [GREEN, LEMON], [VIOLET, CREAM], [ORANGE, SKY]] as [string, string][]).map((colors) => { const b = hotAirBalloon(colors).mesh(paint); site.group.add(b); return b; });
+  const balloons = ([[RED, CREAM], [BLUE, LEMON], [PINK, CREAM], [GREEN, LEMON], [VIOLET, CREAM], [ORANGE, SKY]] as [string, string][]).map((colors) => { const b = hotAirBalloon(colors).mesh(paint); b.name = "balloon"; site.group.add(b); return b; });
 
   site.treasure(0, () => {
     // A machine that never runs out of bubbles.

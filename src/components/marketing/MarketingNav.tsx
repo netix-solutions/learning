@@ -12,7 +12,7 @@ export function MarketingNav({ over = false }: { over?: boolean }) {
         <Link href="/kids"><Icon name="smile" />Kids log in</Link>
         <Link href="/login"><Icon name="user" />Parents log in</Link>
       </div>
-      <Link href="/signup" className="marketing-nav-signup">Join SunSharp</Link>
+      <Link href="/signup" className="marketing-nav-signup">Sign up</Link>
     </div>
   </nav>;
 }
