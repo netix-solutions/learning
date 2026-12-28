@@ -31,6 +31,12 @@ const LOOKS: Record<LandId, () => Promise<{ look: Look; build(site: Site): Gener
   space: () => import("./lands/space"),
 };
 
+/**
+ * Where the sun hangs in each land, as a direction seen from the middle. The light comes from
+ * there too. At the start of a trail the view looks toward 180 degrees.
+ */
+const SUNS: Record<LandId, number> = { park: 203, trains: 180, beach: 214, dinos: 184, candy: 196, snow: 176, space: 220 };
+
 /** What grows and what lies around outside the path. */
 const GREENS: Record<LandId, [string, string] | null> = {
   park: ["#3f7a34", "#86b04a"], trains: ["#3f7a34", "#86b04a"], beach: ["#5c7a3c", "#a9b562"], dinos: ["#2f6b3a", "#7fae4a"], candy: ["#a85a86", "#f0a9c9"], snow: null, space: null,
@@ -162,6 +168,9 @@ export class Realm {
     return realm;
   }
 
+  /** The direction of the sun, in radians. */
+  get sunward() { return (SUNS[LANDS[this.land].id] * Math.PI) / 180; }
+
   private *build(own: Look, build: (site: Site) => Generator<void>, beyond: Beyond, small: boolean, light: PMREMGenerator) {
     const id = LANDS[this.land].id;
     this.light = lit(own, this.time, id);
@@ -174,7 +183,7 @@ export class Realm {
     const room = new Scene();
     const inside = dome.clone();
     const bulb = new Mesh(new SphereGeometry(16, 12, 8), new MeshBasicMaterial({ color: new Color(this.light.sun).multiplyScalar(9) }));
-    bulb.position.set(26, 52, 20).setLength(120);
+    bulb.position.set(Math.sin(this.sunward) * 33, 52, Math.cos(this.sunward) * 33).setLength(120);
     const floor = new Mesh(new SphereGeometry(150, 16, 8, 0, TAU, Math.PI / 2, Math.PI / 2), new MeshBasicMaterial({ color: look.shade[1], side: DoubleSide }));
     room.add(inside, bulb, floor);
     this.env = light.fromScene(room, 0.02, 1, 400).texture;
@@ -188,7 +197,7 @@ export class Realm {
     gate(site, LANDS[this.land].color);
     outskirts(site, GREENS[id], ROCKS[id]);
     site.settle();
-    this.group.add(dome, site.group, pond(look));
+    this.group.add(dome, site.group, pond(look, this.sunward));
     yield;
     this.group.add(buildLand(look, site.solids));
     yield;

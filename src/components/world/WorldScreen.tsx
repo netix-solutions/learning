@@ -134,7 +134,7 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
   return <main data-grade={grade} className="app-screen world-screen" data-works={works ?? undefined} data-over={over || undefined}>
     {!preview && !over && <ActivityTracker />}
     <h1 className="sr-only">My world: {land.name}</h1>
-    {works !== true && <div className="world-still" aria-hidden="true"><LandPicture id={LANDS[own].id} sizes="100vw" /></div>}
+    {works !== true && <div className="world-still" aria-hidden="true"><LandPicture id={land.id} sizes="100vw" /></div>}
     <div ref={host} className="park world-play" role="application" aria-label={`${land.name}. Use the arrow keys to walk, or tap where to go.`} tabIndex={works ? 0 : undefined} inert={over} />
     <header className="world-top">
       <Link href="/home" aria-label="Home" title="Home" className="practice-tool"><Icon name="home" size={26} /></Link>
@@ -145,7 +145,7 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
       <div className="world-sound"><MusicSwitch /><AudioControls /></div>
     </header>
     <div role="status" className="world-note-place">
-      {over ? null : works === null ? <p className="world-note">Opening {LANDS[own].name}…</p>
+      {over ? null : works === null ? <p className="world-note">Opening {land.name}…</p>
         : works === false ? <p className="world-note">This device can’t show the 3D world, but your map and toys are here.</p>
         : note && <p key={note.key} className="world-note is-passing">{note.text}</p>}
     </div>

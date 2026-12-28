@@ -1,4 +1,5 @@
-import { findAt, NEW_JOURNEY, placeAt, STEP_POINTS, type Find, type Journey, type Progress } from "@/lib/journey";
+import { findAt, landsOpen, NEW_JOURNEY, placeAt, STEP_POINTS, type Find, type Journey, type Progress } from "@/lib/journey";
+import { stayIn, stayOf } from "./stay";
 
 /**
  * How the screens tell the 3D world what just happened. They only send cues and
@@ -67,12 +68,16 @@ export function onJourney(watch: () => void) {
   return () => { watchers.delete(watch); };
 }
 
-/** The land on the screen. In My World a child can go back to an earlier one. */
-let visiting: number | null = null;
-export const hereNow = () => visiting ?? placeAt(journey.steps).land;
+/** The land a child is in: the one they picked, or the newest one. */
+export function landOf(who: string, steps: number) {
+  const stay = stayOf(who);
+  return stay !== null && stay < landsOpen(steps) ? stay : placeAt(steps).land;
+}
+export const hereNow = () => landOf(walker, journey.steps);
 export const hereAtStart = () => 0;
-export function setVisiting(land: number | null) {
-  visiting = land;
+/** Moves the child to an open land, where they stay until they pick another. */
+export function goTo(land: number) {
+  stayIn(walker, land);
   watchers.forEach((watch) => watch());
 }
 
@@ -118,6 +123,8 @@ export async function walkOn() {
 /** One step along the trail. Settles when the child's character has arrived. The page stays clear until `arrived()`. */
 async function travel() {
   const steps = journey.steps + 1;
+  // A new land is an offer. Until the child takes it, they stay where they are.
+  if (findAt(steps)?.kind === "land") stayIn(walker, hereNow());
   setJourney({ steps, part: 0, gate: null });
   if (traveler || findAt(steps)) document.documentElement.dataset.traveling = "";
   if (traveler) await Promise.race([traveler(steps), wait(PATIENCE)]);

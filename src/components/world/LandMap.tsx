@@ -10,7 +10,7 @@ import { answersTo, chestsOpen, LAND_STEPS, LANDS, landsOpen, moreAnswers, type 
 export function LandMap({ progress, here, onVisit, onClose }: { progress: Progress; here: number; onVisit: (land: number) => void; onClose: () => void }) {
   const { steps, gate } = progress;
   const open = landsOpen(steps);
-  return <WorldDialog title="My map" say={`This is your map. ${open === 1 ? "One land is" : `${open} lands are`} open. Tap a picture to go there.`} onClose={onClose}>
+  return <WorldDialog title="My map" say={`This is your map. ${open === 1 ? "One land is" : `${open} lands are`} open. Tap a picture to go there and stay as long as you like.`} onClose={onClose}>
     <GridPager
       label="Lands"
       minWidth={138}
@@ -24,11 +24,12 @@ export function LandMap({ progress, here, onVisit, onClose }: { progress: Progre
         const left = answersTo(progress, i * LAND_STEPS);
         const atGate = gate && i === open;
         const chests = chestsOpen(steps, i);
+        const fresh = !locked && i === open - 1 && i > 0 && i !== here && !chests;
         return {
           key: land.id,
           node: <button type="button" className="map-land" disabled={locked} aria-current={i === here ? "location" : undefined} onClick={() => onVisit(i)}
-            aria-label={locked ? `${land.name}, locked. ${atGate ? `${gate.right} of ${gate.need} right on the first try` : moreAnswers(left)}.` : `${land.name}, ${chests} of 3 chests open`}>
-            <span className="map-land-picture"><LandPicture id={land.id} sizes="260px" />{locked && <span className="map-land-lock"><Icon name="lock" size={26} /></span>}</span>
+            aria-label={locked ? `${land.name}, locked. ${atGate ? `${gate.right} of ${gate.need} right on the first try` : moreAnswers(left)}.` : `${land.name}${fresh ? ", new" : ""}, ${chests} of 3 chests open`}>
+            <span className="map-land-picture"><LandPicture id={land.id} sizes="260px" />{locked && <span className="map-land-lock"><Icon name="lock" size={26} /></span>}{fresh && <span className="map-land-new">New!</span>}</span>
             <strong>{land.name}</strong>
             {locked ? <span className="map-land-left">{atGate ? `${gate.right} of ${gate.need} first try` : `${left} to go`}</span> : <span className="map-land-chests" aria-hidden="true">{[0, 1, 2].map((n) => <i key={n} data-on={n < chests}><Icon name="gift" size={15} /></i>)}</span>}
           </button>,

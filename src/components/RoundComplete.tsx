@@ -9,11 +9,12 @@ import { Icon } from "@/components/ui/Icon";
 import { Token } from "@/components/ui/Art";
 import { DriftShapes } from "@/components/app/DriftShapes";
 import { SunBuddy } from "@/components/ui/SunBuddy";
+import { LandOffer, openedBetween } from "@/components/world/LandOffer";
 import { LandPicture } from "@/components/world/LandPicture";
 import { TrailPips } from "@/components/world/TrailPips";
 import { tellWorldTime } from "@/components/world/useWorldTime";
-import { findAt, LANDS, nextFindWords, placeAt } from "@/lib/journey";
-import { journeyNow, newJourney, onJourney } from "@/lib/park/cues";
+import { findAt, LANDS, nextFindWords } from "@/lib/journey";
+import { hereAtStart, hereNow, journeyNow, newJourney, onJourney } from "@/lib/park/cues";
 import { prefersStill } from "@/lib/particles";
 import { playSound } from "@/lib/sound";
 import type { Grade } from "@/lib/types";
@@ -22,7 +23,7 @@ import { minutes, moreTimeWords, type WorldTime } from "@/lib/world-time";
 /** The end of a round: what they did, counted up star by star, and where to go next. */
 type Props = { grade: Grade; total: number; correct: number; fixed?: number; from: number; preview: boolean; onAgain: () => void };
 export function RoundComplete(props: Props) {
-  return props.grade === "PK" ? <PreKRoundComplete total={props.total} preview={props.preview} onAgain={props.onAgain} /> : <Results {...props} />;
+  return props.grade === "PK" ? <PreKRoundComplete from={props.from} total={props.total} preview={props.preview} onAgain={props.onAgain} /> : <Results {...props} />;
 }
 
 function Results({ grade, total, correct, fixed = 0, from, preview, onAgain }: Props) {
@@ -47,9 +48,11 @@ function Results({ grade, total, correct, fixed = 0, from, preview, onAgain }: P
   // Where the round took the child on the trail, and what turned up on the way.
   const journey = useSyncExternalStore(onJourney, journeyNow, newJourney);
   const { steps } = journey;
+  const here = useSyncExternalStore(onJourney, hereNow, hereAtStart);
+  const opened = openedBetween(from, steps);
   // A right answer or a worked-out miss is a token (see tokens_earned).
   const tokens = correct + fixed;
-  const finds = Array.from({ length: Math.max(0, steps - from) }, (_, i) => ({ step: from + i + 1, ...findAt(from + i + 1) })).filter((find) => find.name);
+  const finds = Array.from({ length: Math.max(0, steps - from) }, (_, i) => ({ step: from + i + 1, ...findAt(from + i + 1) })).filter((find) => find.name && find.kind !== "land");
 
   return (
     <main data-grade={grade} className="app-screen grade-quiz round-complete">
@@ -69,10 +72,11 @@ function Results({ grade, total, correct, fixed = 0, from, preview, onAgain }: P
           </p>}
           {preview && <p className="round-complete-note">Preview complete · nothing was saved.</p>}
           <div className="round-trail">
-            <span className="round-trail-picture"><LandPicture id={LANDS[placeAt(steps).land].id} sizes="130px" /></span>
+            <span className="round-trail-picture"><LandPicture id={LANDS[here].id} sizes="130px" /></span>
             <p><TrailPips progress={journey} /><span aria-hidden="true">{nextFindWords(journey)}</span></p>
           </div>
-          {finds.length > 0 && <p className="round-finds">{finds.map((find) => <span key={find.step}><Icon name={find.kind === "land" ? "world" : "gift"} size={22} /> {find.name}</span>)}</p>}
+          {opened !== null && <LandOffer land={opened} />}
+          {finds.length > 0 && <p className="round-finds">{finds.map((find) => <span key={find.step}><Icon name="gift" size={22} /> {find.name}</span>)}</p>}
           {time && <p className="round-finds"><span><Icon name="clock" size={22} /> {locked ? moreTimeWords(time) : `${minutes(time.left)} to play in your world`}</span></p>}
           {fixed > 0 && <p className="round-complete-fixed"><Icon name="check" size={22} /> You worked out {fixed} tricky {fixed === 1 ? "one" : "ones"}</p>}
           <div className="round-complete-actions">

@@ -37,7 +37,7 @@ export const land: Beyond = {
         for (const x of [-0.5, 0.5]) kit.box(0.1, 0.5, 1, { color: RED, at: [x, 0.8, -0.72] }, 0.04);
         kit.box(1.1, 0.7, 0.1, { color: RED, at: [0, 0.9, -1.22] }, 0.04).ball({ color: "#fff0a8", at: [0, 1.42, 1.16], size: 0.12 }, 10).cone(0.55, 0.5, { color: RED, at: [0, 0.3, 1.38], turn: [0.5, 0, 0], size: [1, 1, 0.4] }, 4);
       },
-      wheel: { radius: 0.36, at: [[-0.6, 0.8], [0.6, 0.8], [-0.6, 0], [0.6, 0], [-0.6, -0.8], [0.6, -0.8]], build: (kit) => { kit.ring(0.31, 0.055, { color: RED, turn: [0, Math.PI / 2, 0] }, TAU, 20, 6).rod(0.09, 0.09, 0.14, { color: BRASS, turn: [0, 0, Math.PI / 2] }, 10); for (let i = 0; i < 4; i++) kit.box(0.05, 0.6, 0.05, { color: RED, turn: [(i / 4) * Math.PI, 0, 0] }, 0.01); } },
+      wheel: { radius: 0.36, at: [[-0.6, 0.8], [0.6, 0.8], [-0.6, 0], [0.6, 0], [-0.6, -0.8], [0.6, -0.8]], build: (kit) => { kit.ring(0.325, 0.035, { color: STEEL, turn: [0, Math.PI / 2, 0], size: [1, 1, 2] }, TAU, 24, 6).ring(0.28, 0.035, { color: RED, turn: [0, Math.PI / 2, 0] }, TAU, 20, 6).rod(0.09, 0.09, 0.14, { color: BRASS, turn: [0, 0, Math.PI / 2] }, 10); for (let i = 0; i < 4; i++) kit.box(0.05, 0.6, 0.05, { color: RED, turn: [(i / 4) * Math.PI, 0, 0] }, 0.01); } },
     },
   },
   places: [

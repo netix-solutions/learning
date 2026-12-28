@@ -29,6 +29,7 @@ type Made = {
 const MADE = {
   plain: { layer: 0, wide: 2.6, shade: 0.9, bump: 0.35, rough: 0.72, metal: 0, bare: [0.3, 0.27, 0.22], worn: 0.2 },
   enamel: { layer: 3, wide: 2.2, shade: 0.55, bump: 0.1, rough: 0.3, metal: 0.05, bare: [0.1, 0.09, 0.08], worn: 0.5 },
+  gloss: { layer: 0, wide: 2.6, shade: 0.12, bump: 0.02, rough: 0.24, metal: 0.05, bare: [0, 0, 0], worn: 0 },
   wood: { layer: 1, wide: 1.1, shade: 1, bump: 0.7, rough: 0.78, metal: 0, bare: [0, 0, 0], worn: 0, grain: true },
   brick: { layer: 2, wide: 1.36, shade: 1, bump: 1, rough: 0.9, metal: 0, bare: [0.42, 0.38, 0.33], worn: 1 },
   iron: { layer: 3, wide: 1.4, shade: 1, bump: 0.5, rough: 0.5, metal: 0.55, bare: [0.16, 0.07, 0.03], worn: 0.9 },
