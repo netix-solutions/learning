@@ -1,5 +1,5 @@
 import { prefersStill } from "@/lib/particles";
-import { figureFor, type Find } from "@/lib/journey";
+import { figureFor, findAt, type Find } from "@/lib/journey";
 import type { ParkPose } from "./park";
 import { Park } from "./park";
 import { Roam, type RoamEvent } from "./roam";
@@ -8,6 +8,8 @@ import { Roam, type RoamEvent } from "./roam";
 const SLOW_MS = 27;
 const HOPELESS_MS = 48;
 const SAMPLE_FRAMES = 40;
+/** How long a treasure is announced to visitors who asked for less motion. */
+const TELL_MS = 2200;
 
 export type FrontWorld = {
   right(streak: number): void;
@@ -24,8 +26,9 @@ type Options = { steps: number; avatar: string; buddy: string; pose: () => ParkP
 
 /**
  * The 3D world on the front page. It draws inside `host`, which scrolls with the
- * page, makes room again whenever one of the elements `around` it changes size, and rests whenever it is out of sight. Rejects where there is no real
- * graphics chip, so the page keeps its picture.
+ * page, makes room again whenever one of the elements `around` it changes size, and rests
+ * whenever it is out of sight. Rejects where there is no real graphics chip, so the page
+ * keeps its picture.
  */
 export async function openFront(host: HTMLElement, around: HTMLElement[], { steps, avatar, buddy, pose, onFind, onLost }: Options): Promise<FrontWorld> {
   const small = Math.min(innerWidth, innerHeight) < 600;
@@ -44,6 +47,8 @@ export async function openFront(host: HTMLElement, around: HTMLElement[], { step
   let strikes = 0;
   let seen = "";
 
+  /** The words stand in the sky, so the balloons wait until the visitor walks around. */
+  const balloons = (shown: boolean) => park.realm.group.traverse((thing) => { if (thing.name === "balloon") thing.visible = shown; });
   const look = () => {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
@@ -97,6 +102,7 @@ export async function openFront(host: HTMLElement, around: HTMLElement[], { step
   }
 
   park.onFind = onFind;
+  balloons(false);
   park.canvas.addEventListener("webglcontextlost", () => { if (!closed) { close(); onLost(); } });
   look();
   park.settle({ stage: "round", index: 0 });
@@ -115,7 +121,16 @@ export async function openFront(host: HTMLElement, around: HTMLElement[], { step
     miss: () => cue({ type: "miss" }),
     async travel(to) {
       if (closed) return;
-      if (calm) { await park.jumpTo(to); seen = ""; look(); return; }
+      if (calm) {
+        await park.jumpTo(to);
+        seen = "";
+        look();
+        const find = findAt(to);
+        if (!find) return;
+        onFind(find);
+        await new Promise<void>((done) => setTimeout(done, TELL_MS));
+        return;
+      }
       // Out of sight nothing moves, so nobody waits for it.
       await Promise.race([park.travel(to), new Promise<void>((done) => setTimeout(done, 9000))]);
       seen = "";
@@ -124,6 +139,7 @@ export async function openFront(host: HTMLElement, around: HTMLElement[], { step
     explore(tell) {
       if (closed || feet) return;
       park.roam = feet = new Roam(park, tell);
+      balloons(true);
       seen = "";
       look();
       feet.land();
