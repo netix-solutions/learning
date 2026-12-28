@@ -7,31 +7,35 @@ import { AudioControls } from "@/components/AudioControls";
 import { MusicSwitch } from "@/components/MusicSwitch";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/ui/Icon";
+import { FriendShop } from "@/components/world/FriendShop";
 import { LandMap } from "@/components/world/LandMap";
 import { LandPicture } from "@/components/world/LandPicture";
 import { ToyShop } from "@/components/world/ToyShop";
 import { TrailPips } from "@/components/world/TrailPips";
-import { CHEST_EVERY, LAND_STEPS, LANDS, nextFindWords, placeAt } from "@/lib/journey";
-import { beginJourney, hereNow, onJourney, setJourney } from "@/lib/park/cues";
+import { answersTo, CHEST_EVERY, LAND_STEPS, LANDS, moreAnswers, nextFindWords, placeAt, type Progress } from "@/lib/journey";
+import { beginJourney, hereNow, journeyNow, onJourney, setJourney } from "@/lib/park/cues";
 import type { World } from "@/lib/park/run";
 import { cannons } from "@/lib/particles";
 import { playSound } from "@/lib/sound";
 import { speak } from "@/lib/speech";
-import type { ToyBox } from "@/lib/toys";
+import { picturesAlong, type ToyBook } from "@/lib/toys";
 import type { Grade } from "@/lib/types";
 
 const KEYS: Record<string, [number, number]> = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const WELCOME = "Tap the ground to walk. Tap a gold gem to play!";
 
 /** My World: the lands a child has reached, to walk around and play in. */
-export function WorldScreen({ studentId = "preview", steps, avatar, grade, toys, preview = false }: { studentId?: string; steps: number; avatar: string; grade: Grade; toys?: ToyBox; preview?: boolean }) {
+export function WorldScreen({ studentId = "preview", progress, avatar, grade, toys, preview = false }: { studentId?: string; progress: Progress; avatar: string; grade: Grade; toys?: ToyBook; preview?: boolean }) {
+  const { steps } = progress;
   const host = useRef<HTMLDivElement>(null);
   const world = useRef<World | null>(null);
   /** Null while the world is being built, false on a device that can't show it. */
   const [works, setWorks] = useState<boolean | null>(null);
-  const [panel, setPanel] = useState<"map" | "toys" | null>(null);
+  const [panel, setPanel] = useState<"map" | "toys" | "friends" | null>(null);
   const [me, setMe] = useState(avatar);
-  const [box, setBox] = useState(toys);
+  /** Missing when the toys could not be read. */
+  const [book, setBook] = useState(toys);
+  const [first] = useState(() => (toys ? picturesAlong(toys) : []));
   const [note, setNote] = useState<{ key: number; text: string } | null>(null);
   const own = placeAt(steps).land;
   const here = useSyncExternalStore(onJourney, hereNow, () => own);
@@ -42,9 +46,9 @@ export function WorldScreen({ studentId = "preview", steps, avatar, grade, toys,
     if (aloud && !preview) speak(`world-${text}`, text);
   }, [preview]);
 
+  useEffect(() => { beginJourney(studentId, progress, avatar, first); }, [studentId, progress, avatar, first]);
   useEffect(() => {
     let left = false;
-    beginJourney(studentId, steps, avatar);
     import("@/lib/park/run").then(({ openPark }) => {
       if (left || !host.current) return;
       world.current = openPark(host.current, {
@@ -54,8 +58,8 @@ export function WorldScreen({ studentId = "preview", steps, avatar, grade, toys,
           if (event.type === "drive") tell(`${event.name}! Tap yourself to hop out.`, listens);
           if (event.type === "found") tell(event.count === event.of ? `You found all ${event.of}!` : `${event.name}! ${event.count} of ${event.of}`, listens);
           if (event.type === "locked") {
-            const more = hereNow() * LAND_STEPS + (event.chest + 1) * CHEST_EVERY - steps;
-            tell(`${more} more right ${more === 1 ? "answer opens" : "answers open"} this chest`, listens);
+            const more = answersTo(journeyNow(), hereNow() * LAND_STEPS + (event.chest + 1) * CHEST_EVERY);
+            tell(`${moreAnswers(more)} to open this chest`, listens);
           }
         },
       });
@@ -96,6 +100,18 @@ export function WorldScreen({ studentId = "preview", steps, avatar, grade, toys,
     tell(`You are ${name} now!`, listens);
   }
 
+  function keep(next: ToyBook) {
+    setBook(next);
+    setJourney({ friends: picturesAlong(next) });
+  }
+  function meet(name: string) {
+    setPanel(null);
+    playSound("chest");
+    cannons(80);
+    tell(`${name} is your friend now!`, listens);
+  }
+
+  const along = book?.along.flatMap((id) => book.catalog.find((friend) => friend.id === id) ?? []) ?? [];
   const land = LANDS[here];
   return <main data-grade={grade} className="app-screen world-screen" data-works={works ?? undefined}>
     {!preview && <ActivityTracker />}
@@ -114,13 +130,15 @@ export function WorldScreen({ studentId = "preview", steps, avatar, grade, toys,
     </div>
     <nav className="world-dock" aria-label="My world">
       <button type="button" onClick={() => setPanel("map")} className="world-door"><span className="world-door-picture"><LandPicture id={land.id} sizes="80px" /></span><span>Map</span></button>
-      <Link href="/practice/daily" className="world-go" aria-label={`Practice. ${nextFindWords(steps)}`}>
-        <TrailPips steps={steps} />
+      <Link href="/practice/daily" className="world-go" aria-label={`Practice. ${nextFindWords(progress)}`}>
+        <TrailPips progress={progress} />
         <strong>Practice <Icon name="right" size={24} /></strong>
       </Link>
       <button type="button" onClick={() => setPanel("toys")} className="world-door"><span className="world-door-picture"><Avatar id={me} /></span><span>Toys</span></button>
+      {book && <button type="button" onClick={() => setPanel("friends")} className="world-door"><span className="world-door-picture">{along.length ? <Avatar id={along[along.length - 1].image} /> : <Icon name="plus" size={30} />}</span><span>Friends</span></button>}
     </nav>
-    {panel === "map" && <LandMap steps={steps} here={here} onVisit={visit} onClose={() => setPanel(null)} />}
-    {panel === "toys" && <ToyShop avatar={me} toys={box} preview={preview} onToys={setBox} onBecome={become} onClose={() => setPanel(null)} />}
+    {panel === "map" && <LandMap progress={progress} here={here} onVisit={visit} onClose={() => setPanel(null)} />}
+    {panel === "toys" && <ToyShop avatar={me} book={book} preview={preview} onBook={keep} onBecome={become} onClose={() => setPanel(null)} />}
+    {panel === "friends" && book && <FriendShop avatar={me} book={book} preview={preview} onBook={keep} onMeet={(friend) => meet(friend.name)} onClose={() => setPanel(null)} />}
   </main>;
 }

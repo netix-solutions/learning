@@ -177,7 +177,7 @@ export type ChildOverview = {
  * `<Avatar>` component / `AVATAR_DEFS` in `src/components/Avatar.tsx` for the
  * illustrations. Re-exported from there so there's a single source of truth.
  */
-export { AVATAR_IDS as AVATARS, DEFAULT_AVATAR } from "@/components/Avatar";
+export { AVATAR_IDS as AVATARS, DEFAULT_AVATAR, FREE_AVATARS } from "@/components/Avatar";
 
 /** Map a subject color key to a tailwind gradient + accent classes. */
 export const SUBJECT_THEME: Record<

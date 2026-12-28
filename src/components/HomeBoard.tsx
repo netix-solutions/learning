@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LandPicture } from "@/components/world/LandPicture";
 import { TrailPips } from "@/components/world/TrailPips";
-import { LANDS, nextFindWords, placeAt } from "@/lib/journey";
+import { atStep, LANDS, nextFindWords, placeAt, type Progress } from "@/lib/journey";
 import { AvatarChanger } from "@/components/AvatarChanger";
 import { GradeWelcome } from "@/components/GradeWelcome";
 import { GridPager } from "@/components/app/GridPager";
@@ -38,8 +38,8 @@ function SubjectTile({ subject }: { subject: Subject }) {
 }
 
 /** The kid's home screen: one board that fills any display, with nothing below the fold. */
-export function HomeBoard({ name, avatar, grade, subjects, steps = 0 }: { name: string; avatar?: string; grade: Grade | null; subjects: Subject[]; steps?: number }) {
-  if (grade === "PK") return <PreKHome name={name} avatar={avatar} subjects={subjects} steps={steps} />;
+export function HomeBoard({ name, avatar, grade, subjects, progress = atStep(0) }: { name: string; avatar?: string; grade: Grade | null; subjects: Subject[]; progress?: Progress }) {
+  if (grade === "PK") return <PreKHome name={name} avatar={avatar} subjects={subjects} steps={progress.steps} />;
   const experience = experienceFor(grade);
   const rank = (subject: Subject) => (CORE.includes(subject.id) ? CORE.indexOf(subject.id) : CORE.length);
   const ordered = [...subjects].sort((a, b) => rank(a) - rank(b));
@@ -85,11 +85,11 @@ export function HomeBoard({ name, avatar, grade, subjects, steps = 0 }: { name: 
         </div>
         <div className="home-world">
           <Link href="/world">
-            <LandPicture id={LANDS[placeAt(steps).land].id} sizes="(max-width: 760px) 100vw, 620px" />
+            <LandPicture id={LANDS[placeAt(progress.steps).land].id} sizes="(max-width: 760px) 100vw, 620px" />
             <span className="home-world-words">
               <strong>My world</strong>
-              <TrailPips steps={steps} />
-              <span>{nextFindWords(steps)}</span>
+              <TrailPips progress={progress} />
+              <span>{nextFindWords(progress)}</span>
             </span>
           </Link>
         </div>

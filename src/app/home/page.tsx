@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/auth";
-import { getMySteps } from "@/app/actions/journey";
+import { getMyJourney } from "@/app/actions/journey";
 import { HomeBoard } from "@/components/HomeBoard";
 import { type Subject } from "@/lib/types";
 
@@ -9,10 +9,10 @@ export default async function StudentHome() {
   if (!user) redirect("/kids");
   if (profile?.role !== "student") redirect("/parent");
 
-  const [{ data: subjects }, steps] = await Promise.all([
+  const [{ data: subjects }, progress] = await Promise.all([
     supabase.rpc("get_grade_subjects", { p_grade: profile.grade }),
-    getMySteps(),
+    getMyJourney(),
   ]);
 
-  return <HomeBoard name={profile.display_name} avatar={profile.avatar} grade={profile.grade} subjects={(subjects ?? []) as Subject[]} steps={steps} />;
+  return <HomeBoard name={profile.display_name} avatar={profile.avatar} grade={profile.grade} subjects={(subjects ?? []) as Subject[]} progress={progress} />;
 }

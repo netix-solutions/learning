@@ -1,14 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { changeAvatar } from "@/app/actions/children";
-import { AVATAR_DEFS, Avatar } from "@/components/Avatar";
+import { AVATAR_DEFS, Avatar, FREE_AVATARS } from "@/components/Avatar";
 import { GridPager } from "@/components/app/GridPager";
 import { Icon } from "@/components/ui/Icon";
 import { playSound } from "@/lib/sound";
 
 /**
- * A child's picture that opens the free pictures when tapped. One tap on a new
+ * A child's picture that opens the free pictures when tapped. The rest are in the toy shop. One tap on a new
  * picture saves it and closes. Pass `child` when a parent is choosing for them.
  */
 export function AvatarChanger({ avatar, child, className = "" }: { avatar: string; child?: { id: string; name: string }; className?: string }) {
@@ -63,7 +64,7 @@ function PictureDialog({ avatar, child, onSaved, onClose }: { avatar: string; ch
   }
 
   return (
-    <dialog ref={dialog} onCancel={onClose} aria-labelledby={titleId} className="app-dialog picture-dialog">
+    <dialog ref={dialog} onCancel={onClose} aria-labelledby={titleId} className="app-dialog picture-dialog is-short">
       <header>
         <h2 id={titleId}>{child ? `Pick a picture for ${child.name}` : "Pick your picture"}</h2>
         <button type="button" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
@@ -72,10 +73,10 @@ function PictureDialog({ avatar, child, onSaved, onClose }: { avatar: string; ch
         label="Pictures"
         minWidth={84}
         minHeight={92}
-        maxHeight={150}
-        maxCols={7}
+        maxHeight={220}
+        maxCols={4}
         gap={8}
-        items={AVATAR_DEFS.map((a) => ({
+        items={AVATAR_DEFS.filter((a) => FREE_AVATARS.includes(a.id)).map((a) => ({
           key: a.id,
           node: (
             <button type="button" className="picture-choice" onClick={() => pick(a.id)} disabled={busy} aria-pressed={picked === a.id}>
@@ -86,6 +87,8 @@ function PictureDialog({ avatar, child, onSaved, onClose }: { avatar: string; ch
         }))}
       />
       {error && <p role="alert">{error}</p>}
+      {child ? <p className="picture-more">{child.name} can earn more toys by practicing.</p>
+        : <Link href="/world" className="btn-pop picture-more"><Icon name="world" size={24} /> More toys in my world</Link>}
     </dialog>
   );
 }

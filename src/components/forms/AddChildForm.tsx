@@ -3,8 +3,8 @@
 import { useActionState, useEffect, useState } from "react";
 import { createChild, type ChildFormState } from "@/app/actions/children";
 import { GRADES } from "@/lib/types";
-import { AVATAR_DEFS, DEFAULT_AVATAR, Avatar } from "@/components/Avatar";
 import { OpenChildButton } from "@/components/OpenChildButton";
+import { AVATAR_DEFS, DEFAULT_AVATAR, FREE_AVATARS, Avatar } from "@/components/Avatar";
 import { gaEvent } from "@/lib/gtag";
 
 const initial: ChildFormState = { error: null, success: null };
@@ -85,7 +85,7 @@ export function AddChildForm({ cost }: { cost?: string | null }) {
         <div role="group" aria-label="Avatar">
           <p className="p-label">Pick an avatar</p>
           <div className="avatar-picker">
-            {AVATAR_DEFS.map((a) => (
+            {AVATAR_DEFS.filter((a) => FREE_AVATARS.includes(a.id)).map((a) => (
               <button
                 type="button"
                 key={a.id}
@@ -98,6 +98,7 @@ export function AddChildForm({ cost }: { cost?: string | null }) {
               </button>
             ))}
           </div>
+          <p className="picture-more">Your child can earn more by practicing.</p>
           <input type="hidden" name="avatar" value={avatar} />
         </div>
 

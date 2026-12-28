@@ -16,7 +16,7 @@ const INCLUDED: { icon: IconName; title: string; desc: string }[] = [
   { icon: "book", title: "Every subject", desc: "Math, reading and science from Pre-K to grade 5, with geography, history, civics and economics from kindergarten up." },
   { icon: "target", title: "Questions that fit", desc: "Practice moves up or down with your child, and a miss turns into a short lesson." },
   { icon: "sound", title: "Read aloud", desc: "A friendly voice reads questions for children who are still learning to read." },
-  { icon: "world", title: "The whole 3D world", desc: "Seven lands to open and explore, with treasure chests, rides and animals." },
+  { icon: "world", title: "The whole 3D world", desc: "Seven lands to open and explore, with treasure chests, rides and toy friends." },
   { icon: "chart", title: "The parent dashboard", desc: "See progress by subject and skill, and what to practice together next." },
   { icon: "clock", title: "Goals and emails", desc: "Set days and minutes for each child. We email you when a goal is met or about to slip." },
 ];

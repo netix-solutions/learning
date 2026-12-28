@@ -1,10 +1,10 @@
 "use server";
+import { atStep, readProgress, type Progress } from "@/lib/journey";
 import { createClient } from "@/lib/supabase/server";
 
-/** How far the signed-in child is along the trail. Zero when it can't be read, so practice always opens. */
-export async function getMySteps(): Promise<number> {
+/** How far the signed-in child is along the trail. The start when it can't be read, so practice always opens. */
+export async function getMyJourney(): Promise<Progress> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_my_journey");
-  const steps = error ? 0 : Number((data as { steps?: number } | null)?.steps);
-  return Number.isFinite(steps) ? steps : 0;
+  return (!error && readProgress(data)) || atStep(0);
 }

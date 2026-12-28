@@ -12,7 +12,7 @@ import { SunBuddy } from "@/components/ui/SunBuddy";
 import { LandPicture } from "@/components/world/LandPicture";
 import { TrailPips } from "@/components/world/TrailPips";
 import { findAt, LANDS, nextFindWords, placeAt } from "@/lib/journey";
-import { journeyNow, onJourney } from "@/lib/park/cues";
+import { journeyNow, newJourney, onJourney } from "@/lib/park/cues";
 import { prefersStill } from "@/lib/particles";
 import { playSound } from "@/lib/sound";
 import type { Grade } from "@/lib/types";
@@ -33,7 +33,10 @@ function Results({ grade, total, correct, fixed = 0, from, preview, onAgain }: P
   }, [correct]);
 
   // Where the round took the child on the trail, and what turned up on the way.
-  const steps = useSyncExternalStore(onJourney, () => journeyNow().steps, () => from);
+  const journey = useSyncExternalStore(onJourney, journeyNow, newJourney);
+  const { steps } = journey;
+  // A right answer or a worked-out miss is a token (see tokens_earned).
+  const tokens = correct + fixed;
   const finds = Array.from({ length: Math.max(0, steps - from) }, (_, i) => ({ step: from + i + 1, ...findAt(from + i + 1) })).filter((find) => find.name);
 
   return (
@@ -48,14 +51,14 @@ function Results({ grade, total, correct, fixed = 0, from, preview, onAgain }: P
           <div className="round-complete-stars" aria-hidden="true">
             {Array.from({ length: total }, (_, i) => <span key={i} data-on={i < correct} style={{ "--i": i } as React.CSSProperties}><Icon name="star" size={30} /></span>)}
           </div>
-          <p className="round-complete-tokens" style={{ "--wait": `${1.25 + Math.min(correct, 12) * 0.13}s` } as React.CSSProperties}>
-            {Array.from({ length: Math.min(total, 6) }, (_, i) => <span key={i} className="flying-token" aria-hidden="true" style={{ "--i": i } as React.CSSProperties}><Token size={34} /></span>)}
-            <Token size={34} /> <strong>+{total}</strong> {total === 1 ? "token" : "tokens"}
-          </p>
+          {tokens > 0 && <p className="round-complete-tokens" style={{ "--wait": `${1.25 + Math.min(correct, 12) * 0.13}s` } as React.CSSProperties}>
+            {Array.from({ length: Math.min(tokens, 6) }, (_, i) => <span key={i} className="flying-token" aria-hidden="true" style={{ "--i": i } as React.CSSProperties}><Token size={34} /></span>)}
+            <Token size={34} /> <strong>+{tokens}</strong> {tokens === 1 ? "token" : "tokens"}
+          </p>}
           {preview && <p className="round-complete-note">Preview complete · nothing was saved.</p>}
           <div className="round-trail">
             <span className="round-trail-picture"><LandPicture id={LANDS[placeAt(steps).land].id} sizes="130px" /></span>
-            <p><TrailPips steps={steps} /><span aria-hidden="true">{nextFindWords(steps)}</span></p>
+            <p><TrailPips progress={journey} /><span aria-hidden="true">{nextFindWords(journey)}</span></p>
           </div>
           {finds.length > 0 && <p className="round-finds">{finds.map((find) => <span key={find.step}><Icon name={find.kind === "land" ? "world" : "gift"} size={22} /> {find.name}</span>)}</p>}
           {fixed > 0 && <p className="round-complete-fixed"><Icon name="check" size={22} /> You worked out {fixed} tricky {fixed === 1 ? "one" : "ones"}</p>}

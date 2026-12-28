@@ -8,7 +8,7 @@ import { MAX_KIDS } from "@/lib/billing";
 import { syncSubscriptionSeats } from "@/lib/billing-sync";
 import { getParentEntitlement } from "@/lib/entitlement";
 import { isNativeRequest } from "@/lib/native-request";
-import { AVATARS, DEFAULT_AVATAR, GRADES, type Grade } from "@/lib/types";
+import { DEFAULT_AVATAR, FREE_AVATARS, GRADES, type Grade } from "@/lib/types";
 
 export type ChildFormState = {
   error: string | null;
@@ -73,7 +73,7 @@ export async function createChild(
   if (ent.codeKids != null && ent.kids >= ent.codeKids)
     return { error: `Your code covers up to ${ent.codeKids} ${ent.codeKids === 1 ? "child" : "children"}. Contact us to add more.`, success: null };
 
-  const safeAvatar = AVATARS.includes(avatar) ? avatar : DEFAULT_AVATAR;
+  const safeAvatar = FREE_AVATARS.includes(avatar) ? avatar : DEFAULT_AVATAR;
   const admin = createAdminClient();
 
   const { data, error } = await admin.auth.admin.createUser({
@@ -156,7 +156,7 @@ export async function removeChild(childId: string): Promise<{ error: string | nu
  * the shop are worn through the shop, which goes back to this picture later.
  */
 export async function changeAvatar(avatar: string, childId?: string): Promise<{ error: string | null }> {
-  if (!AVATARS.includes(avatar)) return { error: "Pick one of the pictures." };
+  if (!FREE_AVATARS.includes(avatar)) return { error: "Pick one of the pictures." };
   const failed = { error: "That picture could not be saved. Please try again." };
 
   if (childId === undefined) {

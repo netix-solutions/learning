@@ -53,6 +53,9 @@ export const AVATAR_DEFS: AvatarDef[] = [
   { id: "knight", name: "Knight" },
 ];
 
+/** Free to play as from the start. The others are bought with tokens in the toy shop. */
+export const FREE_AVATARS = ["fox", "dog", "cat", "bunny"];
+
 const DEF_BY_ID: Record<string, AvatarDef> = Object.fromEntries(
   AVATAR_DEFS.map((d) => [d.id, d]),
 );
