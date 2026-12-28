@@ -16,7 +16,7 @@ const QUESTIONS = [
   { subject: "Reading", prompt: "Which word rhymes with slide?", choices: ["ride", "slip", "glad"], answer: 0, hint: "Listen to how it ends: sl-ide.", why: "Slide and ride end with the same sound." },
   { subject: "Science", prompt: "Which part of a plant takes in water from the soil?", choices: ["Petals", "Roots", "Leaves"], answer: 1, hint: "It is the part down in the soil.", why: "Roots take in water and hold the plant in place." },
 ];
-/** Sunny Park, at its rainbow gate, where every child starts. */
+/** Sunny Park, just past its gate, where every child starts. */
 const START = 0;
 const TREASURE = findAt(START + CHEST_EVERY)!.name;
 const READ_MS = 1500;

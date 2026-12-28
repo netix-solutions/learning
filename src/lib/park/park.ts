@@ -1,11 +1,11 @@
 import {
   Color, DirectionalLight, Fog, HemisphereLight, type InstancedMesh, Matrix4, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Ray,
-  Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Mesh, type ShaderMaterial, type Object3D,
+  Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Mesh, type Object3D,
 } from "three";
 import { chestsOpen, findAt, LAND_STEPS, LANDS, placeAt, type Find, type SkyTime } from "@/lib/journey";
 import { playSound } from "@/lib/sound";
-import { PETALS, rainbow } from "./build";
-import { birds, Sun } from "./cast";
+import { PETALS } from "./build";
+import { Balloons, birds, Sun } from "./cast";
 import type { ParkCue, ParkState } from "./cues";
 import { breeze, clock, dice, paint, TAU } from "./kit";
 import { height, PATH } from "./land";
@@ -76,7 +76,7 @@ export class Park {
   private flock!: InstancedMesh;
   private sprouts: Sprout[] = [];
   private planted = 0;
-  private bow = rainbow();
+  private balloons = new Balloons(paint());
   private random = dice(99);
 
   private time = 0;
@@ -98,9 +98,6 @@ export class Park {
   private glee = 0;
   private joyLeft = 0;
   private party = 0;
-  private bowGoal = 0;
-  private bowLeft = 0;
-  private bowGrown = 0;
   private flockLeft = 0;
   private lively = 6;
   private gust = 1;
@@ -143,9 +140,8 @@ export class Park {
     light.shadow.normalBias = 0.05;
     light.shadow.radius = 2;
     this.sun = new Sun();
-    this.bow.renderOrder = 1;
     this.faceLight.position.set(-3, 5, 4);
-    this.camera.add(this.sun.group, this.bow, this.faceLight, this.faceLight.target);
+    this.camera.add(this.sun.group, this.balloons.mesh, this.faceLight, this.faceLight.target);
     this.faceLight.target.position.set(0, 0, -10);
     const wings = paint({ side: 2 });
     this.flock = birds(wings, 7);
@@ -325,7 +321,7 @@ export class Park {
     const friends = this.everyone;
     if (cue.type === "gather") {
       this.stage = "gather";
-      this.bowGoal = 0;
+      this.balloons.stop();
     } else if (cue.type === "question") {
       if (this.stage !== "round") this.angle = this.heading(placeAt(this.steps).stop);
       this.stage = "round";
@@ -350,7 +346,7 @@ export class Park {
       this.joyLeft = 3.5;
       this.grow(Math.min(18, 9 + this.streak * 2));
       if (this.streak >= 2) this.flockLeft = 5;
-      if (this.streak >= 3) { this.bowGoal = 1; this.bowLeft = 14; }
+      if (this.streak >= 3) this.balloons.rise(4);
     } else if (cue.type === "miss") {
       // Nothing sad ever happens here. The friends wave, and a soft wind goes by.
       friends.forEach((f) => { f.watch(0); f.greet(); });
@@ -362,8 +358,7 @@ export class Park {
     } else {
       this.stage = "finish";
       this.lively = 14;
-      this.bowGoal = 1;
-      this.bowLeft = Infinity;
+      this.balloons.rise(12);
       this.flockLeft = 7;
       this.glee = 1;
       this.joyLeft = 9;
@@ -436,7 +431,7 @@ export class Park {
         this.hero.jump(3, true);
         this.near = 0.35; this.swing = 0;
         this.onFind(find);
-        this.bowGoal = 1; this.bowLeft = 6; this.flockLeft = 5; this.glee = 1; this.joyLeft = 4; this.party = 4;
+        this.balloons.rise(4); this.flockLeft = 5; this.glee = 1; this.joyLeft = 4; this.party = 4;
         this.view(0.001, true);
         void this.iris(true);
         playSound("win");
@@ -667,7 +662,7 @@ export class Park {
   draw() { this.renderer.render(this.scene, this.camera); }
   celebrate(seconds: number) { this.glee = 1; this.joyLeft = seconds; this.party = seconds; this.sun.feel("joy", seconds, 1); }
 
-  /** Everything that hangs in front of the camera: the sun and the rainbow. */
+  /** Everything that hangs in front of the camera: the sun and the party balloons. */
   private sky(dt: number) {
     this.sunAt.lerp(this.sunGoal, 1 - Math.exp(-3.6 * dt));
     const far = 60;
@@ -678,23 +673,9 @@ export class Park {
     this.sun.group.visible = this.sunAt.y > -0.2;
     this.sun.update(dt, this.time);
 
-    this.bowLeft -= dt;
-    if (this.bowLeft < 0) this.bowGoal = 0;
-    this.bowGrown = this.bowGoal ? Math.min(1, this.bowGrown + dt / 1.5) : this.bowGrown;
-    const { shown, grown, thick } = (this.bow.material as ShaderMaterial).uniforms;
-    shown.value = damp(shown.value, this.bowGoal, 2.4, dt);
-    if (!this.bowGoal && shown.value < 0.02) this.bowGrown = 0;
-    this.bow.visible = this.bowGrown > 0;
-    if (!this.bow.visible) return;
-    grown.value = glide(this.bowGrown);
-    const { width: w, height: h, top } = this.frame;
-    const crest = Math.max(0.1, this.shift - Math.max(0.02, (top + 10) / h));
-    const reach = Math.min(0.46, (crest * h * 2.1) / w);
-    thick.value = Math.min(0.24, 46 / (crest * h) + 0.06);
-    const deep = 130;
+    const deep = 80;
     const high = Math.tan((FOV * Math.PI) / 360) * deep * 2;
-    this.bow.position.set(0, (crest / 2) * high, -deep);
-    this.bow.scale.set(Math.max(reach, w < h ? 0.44 : 0.4) * high * this.camera.aspect, crest * high, 1);
+    this.balloons.update(dt, high, high * this.camera.aspect, this.shift * high, deep);
   }
 
   /** The friends, the butterflies and the birds. */

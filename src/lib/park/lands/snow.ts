@@ -121,7 +121,7 @@ export function* build(site: Site): Generator<void> {
   for (let i = 0; i < 9; i++) kit.box(1.7, 0.4, 0.75, { color: "#cfe6fa", top: SNOW_TOP, at: [0, 3.3 * (1 - i / 8) ** 1.35 + 0.05, -0.7 + i * 0.6], turn: [0.62 * (1 - i / 9), 0, 0] }, 0.15);
   for (let i = 0; i < 4; i++) for (const x of [-1.15, 1.15]) { const y = 3.3 * (1 - (i * 2) / 8) ** 1.35; kit.bar([x, y - 0.2, -0.5 + i * 1.2], [x, y + 1, -0.5 + i * 1.2], 0.04, { color: i % 2 ? RED : BLUE }).box(0.4, 0.28, 0.04, { color: i % 2 ? RED : BLUE, at: [x + 0.2, y + 0.85, -0.5 + i * 1.2], sway: 0.03 }, 0.01, 1); }
   site.solid(2.7, [0, 0, -1.2]);
-  site.play("Ski hill", { hit: [0, 2, 0], reach: 3, stand: [0, 0, 5.4] }, () => { playSound("whoosh"); return site.along([[2, 0, 4.4], [3.4, 0.6, 1], [2.2, 2.8, -1.4], [0, 3.62, -1], [0.4, 2.5, 0.4], [-0.4, 1.3, 1.8], [0.3, 0.4, 3.4], [0, 0, 5.6]], 5.5); });
+  site.play("Ski hill", { hit: [0, 2, 0], reach: 3, stand: [0, 0, 5.4] }, () => { playSound("whoosh"); return site.along([[1.9, 0, 4.4], [2.5, 0, 1.8], [2.3, 1.95, 0], [1.4, 3.1, -1], [0, 3.62, -1], [0.4, 2.5, 0.4], [-0.4, 1.3, 1.8], [0.3, 0.4, 3.4], [0, 0, 5.6]], 5.5); });
   site.settle(); kit = site.still;
   yield;
 

@@ -57,6 +57,8 @@ function wrap(geometry: BufferGeometry, scale: Vector3, surface: Surface, from: 
       u = uv.getX(i) * TAU * Math.max(round.radiusTop, round.radiusBottom) * Math.max(scale.x, scale.z);
       v = uv.getY(i) * size[1];
       if (grain) [u, v] = [v, u];
+    } else if (uv && kind === "Sheet") {
+      [u, v] = [uv.getX(i), uv.getY(i)];
     } else if (uv && (kind === "SphereGeometry" || kind === "TorusGeometry")) {
       u = uv.getX(i) * (kind === "SphereGeometry" ? TAU * scale.x : (round.arc ?? TAU) * round.radius * scale.x);
       v = uv.getY(i) * (kind === "SphereGeometry" ? Math.PI * scale.y : TAU * round.tube * scale.y);

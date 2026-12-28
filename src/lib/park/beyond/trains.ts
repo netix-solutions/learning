@@ -44,8 +44,8 @@ export const land: Beyond = {
     (site) => {
       railway(site, "Mine train", [[0, 0.4, 5], [-4.8, 0.5, 4.4], [-8.4, 0.9, 1.4], [-8, 3, -3.4], [-3.4, 5, -5.6], [1.4, 5.6, -3.2], [4.2, 3, -0.4], [7.4, 1, -2.8], [9, 0.8, 0.6], [6.8, 0.6, 3.6], [3.4, 0.4, 5]], cart(WOOD_LIGHT, IRON, WOOD), [0, 0.72, -0.15], { rail: STEEL, tie: WOOD, post: WOOD, wide: 0.62 });
       const kit = site.still;
-      for (const x of [-1.5, 1.5]) kit.box(0.3, 2.9, 0.3, { color: WOOD, at: [-8.2 + x, 1.45, 1.6] }, 0.04);
-      kit.box(3.8, 0.34, 0.4, { color: WOOD, at: [-8.2, 3, 1.6] }, 0.05);
+      for (const x of [-1.5, 1.5]) kit.box(0.3, 4.2, 0.3, { color: WOOD, at: [-8.2 + x, 2.1, 1.6] }, 0.04);
+      kit.box(3.8, 0.34, 0.4, { color: WOOD, at: [-8.2, 4.3, 1.6] }, 0.05);
       for (let i = 0; i < 9; i++) kit.add(new IcosahedronGeometry(0.5 + site.random() * 0.8, 1), { color: STONE, at: [-3 + site.random() * 5, 0.2, -1.5 + site.random() * 3], of: "stone" });
       for (let i = 0; i < 7; i++) kit.add(new IcosahedronGeometry(0.24, 0), { color: ["#5fc4c0", "#b56fc4", BRASS][i % 3], of: "glass", at: [-2.6 + i * 0.7, 0.95 + (i % 3) * 0.2, -0.4 + (i % 2)], turn: [i, i, 0], size: [1, 1.7, 1] });
       site.solid(2.4, [-0.6, 0, 0]);
@@ -82,7 +82,7 @@ export const land: Beyond = {
       for (let i = 0; i <= 8; i++) { const t = i / 8; kit.box(0.6, 0.1, 1.1, { color: BRASS, at: [1.6 + t * 3.6, 1.95 * (1 - t) ** 1.2 + 0.25, -2.2], turn: [0, 0, -0.5 * (1 - t * 0.8)] }, 0.03); }
       for (let i = 0; i < 6; i++) kit.bar([-1.7 + i * 0.09, 0.3 + i * 0.34, -2.6], [-1.7 + i * 0.09, 0.3 + i * 0.34, -1.8], 0.05, { color: IRON });
       site.solid(1.7, [0, 0, 1]); site.solid(1.6, [0, 0, -2.2]);
-      site.play("Engine slide", { hit: [0, 2.4, 0], reach: 3.2, stand: [5.4, 0, -0.6] }, () => { playSound("whistle"); return site.along([[5.4, 0, -0.6], [1.6, 0.2, -5], [-2.4, 0.2, -3.6], [-1.8, 0.8, -2.2], [-1.2, 2.2, -2.2], [0, 2.15, -2.2], [1.3, 2.15, -2.2], [2.6, 1.35, -2.2], [4, 0.6, -2.2], [5.6, 0.3, -2.2], [6.2, 0, -1.4]], 7); });
+      site.play("Engine slide", { hit: [0, 2.4, 0], reach: 3.2, stand: [5.4, 0, -0.6] }, () => { playSound("whistle"); return site.along([[5.4, 0, -0.6], [6.7, 0, -2], [5.2, 0, -4.8], [1.6, 0, -5.8], [-2.6, 0, -5], [-1.8, 0.8, -2.2], [-1.2, 2.2, -2.2], [0, 2.15, -2.2], [1.3, 2.15, -2.2], [2.6, 1.35, -2.2], [4, 0.6, -2.2], [5.6, 0.3, -2.2], [6.2, 0, -1.4]], 7); });
     },
   ],
 };

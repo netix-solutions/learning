@@ -9,10 +9,10 @@ import { getAudioContext } from '@/lib/sound';
 import { speechState, subscribe as subscribeSpeech } from '@/lib/speech';
 
 /**
- * How loud the music is, from 0 to 1. It has to be heard on a phone's own speaker, and still
+ * How loud the music is, from 0 to 1. It is there to be noticed, never to lead: it has to
  * stay under a voice, the sound effects and a child's thinking.
  */
-const LOUD = { play: 0.42, question: 0.24, voice: 0.045 };
+const LOUD = { play: 0.2, question: 0.12, voice: 0.025 };
 
 /** One player survives navigation. A Web Audio gain controls iOS volume too. */
 export function BackgroundMusic() {
