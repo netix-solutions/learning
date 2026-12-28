@@ -2,39 +2,92 @@ import {
   BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry,
   Quaternion, ShaderMaterial, SphereGeometry, Vector3, type Material,
 } from "three";
-import { clock, dice, Kit, TAU, type Triple } from "./kit";
+import { clock, dice, Kit, type LeafKind, TAU, type Triple } from "./kit";
 import { PATH, spot, STOPS, type Look } from "./land";
 import { STEP, type Site } from "./site";
+import { pictures, RIPPLES } from "./surface";
 
 const CREAM = "#fff6e3";
 
-/** A leafy crown: round clumps, darker underneath. */
-export function puffs(kit: Kit, random: () => number, at: Triple, wide: number, tall: number, dark: string, bright: string, sway = 0.05, count = 6) {
-  kit.ball({ color: dark, top: bright, at, size: [wide, tall, wide], sway }, 12);
-  for (let i = 0; i < count; i++) {
-    const a = (i / count) * TAU + random();
-    const up = (random() - 0.35) * tall * 0.9;
-    const s = 0.5 + random() * 0.2;
-    const out = wide * (0.62 - Math.max(0, up / tall) * 0.3);
-    kit.ball({ color: dark, top: bright, at: [at[0] + Math.sin(a) * out, at[1] + up, at[2] + Math.cos(a) * out], size: [wide * s, tall * s, wide * s], sway }, 9);
+const spin = new Quaternion();
+const lean = new Quaternion();
+const FRONT = new Vector3(0, 0, 1);
+/** A picture card facing `out`, turned any which way around it. */
+const facingOut = (out: Vector3, roll: number) => spin.setFromUnitVectors(FRONT, out).multiply(lean.setFromAxisAngle(FRONT, roll)).clone();
+
+/** A leafy crown: twigs all around, darker and dimmer inside and underneath. */
+export function puffs(kit: Kit, random: () => number, at: Triple, wide: number, tall: number, dark: string, bright: string, sway = 0.05, count = 6, kind: LeafKind = "twig") {
+  const [low, high] = [new Color(dark).multiplyScalar(0.5), new Color(bright).lerp(new Color(dark), 0.35)];
+  const cards = count * 5;
+  const middle = new Vector3(...at);
+  for (let i = 0; i < cards; i++) {
+    // Evenly spread over a ball, a little out of line.
+    const up = 1 - (2 * (i + 0.5)) / cards;
+    const a = i * 2.39996 + random() * 0.6;
+    const flat = Math.sqrt(1 - up * up);
+    const way = new Vector3(Math.sin(a) * flat, up, Math.cos(a) * flat);
+    const depth = 0.6 + random() * 0.34;
+    const place = new Vector3(way.x * wide * depth, way.y * tall * depth, way.z * wide * depth).add(middle);
+    const size = Math.min(wide, tall) * (0.95 + random() * 0.4);
+    const light = way.clone().setY(way.y + 0.35).normalize();
+    const lit = Math.min(1, Math.max(0, 0.25 + way.y * 0.42 + (depth - 0.6) * 0.9 + random() * 0.16));
+    const tone = low.clone().lerp(high, lit);
+    // Half face outward, half show their edge, so the outline stays ragged from everywhere.
+    const out = i % 2 ? way : new Vector3(way.z, way.y * 0.4, -way.x).normalize();
+    kit.leaf(kind, place, facingOut(out, random() * TAU), size, size, light, tone, tone, sway);
   }
 }
 
-export const LEAVES: [string, string][] = [["#2f9e4c", "#8fdf5e"], ["#3aa845", "#b4ea62"], ["#23946a", "#74dd8c"]];
+export const LEAVES: [string, string][] = [["#3f7a34", "#86b04a"], ["#4c8436", "#9dbb52"], ["#2f6b45", "#6f9f58"]];
+/** A fir: rings of drooping boughs around a straight trunk. */
+function fir(kit: Kit, random: () => number) {
+  kit.rod(0.2, 0.05, 5.6, { color: "#5b4433", at: [0, 2.8, 0], of: "bark" }, 7);
+  const [low, high] = [new Color("#2c5638"), new Color("#6f9f5c")];
+  for (let ring = 0; ring < 6; ring++) {
+    const up = 1.05 + ring * 0.8;
+    const long = 2.35 - ring * 0.32;
+    const around = 9 - ring;
+    for (let i = 0; i < around; i++) {
+      const a = ((i + random() * 0.4) / around) * TAU + ring * 0.7;
+      const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 1.9 - ring * 0.13 + random() * 0.12));
+      const light = new Vector3(Math.sin(a) * 0.8, 0.75, Math.cos(a) * 0.8).normalize();
+      const tone = low.clone().lerp(high, 0.35 + ring * 0.1 + random() * 0.2);
+      kit.leaf("fir", new Vector3(0, up + 0.55, 0), turn, long * 1.5, long * 1.3, light, low, tone, 0.006 * (ring + 1), false, false);
+    }
+  }
+  const tip = high.clone();
+  for (const a of [0, Math.PI / 2]) kit.leaf("fir", new Vector3(0, 5, 0), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a), 0.7, 1.3, new Vector3(0, 1, 0), low, tip, 0.02, false, false);
+}
 export function tree(kit: Kit, random: () => number, place: Matrix4) {
   kit.base = place;
   const kind = random();
-  if (kind < 0.24) {
-    // A tidy fir.
-    kit.rod(0.24, 0.18, 1.2, { color: "#8a5a34", top: "#a8713f", at: [0, 0.6, 0] }, 8);
-    for (let i = 0; i < 4; i++) kit.cone(1.75 - i * 0.36, 1.9, { color: "#1f8a5f", top: "#5fd191", at: [0, 1.7 + i * 1.05, 0], sway: 0.012 * (i + 1) }, 12);
-  } else {
-    const blossom = kind > 0.86;
-    const [dark, bright] = blossom ? ["#f0699f", "#ffc6dc"] : LEAVES[Math.floor(random() * 3)];
-    const tall = 1.9 + random() * 0.9;
-    kit.rod(0.34, 0.2, tall, { color: "#8a5a34", top: "#b57c48", at: [0, tall / 2, 0] }, 8);
-    puffs(kit, random, [0, tall + 1.35, 0], 1.65, 1.6, dark, bright, 0.05, 6);
+  if (kind < 0.3) return fir(kit, random);
+  const blossom = kind > 0.9;
+  const [dark, bright] = blossom ? ["#b0607e", "#eeb6c8"] : LEAVES[Math.floor(random() * 3)];
+  const tall = 2 + random() * 0.9;
+  kit.rod(0.3, 0.16, tall + 1, { color: "#6b5340", at: [0, (tall + 1) / 2, 0], of: "bark" }, 9).rod(0.46, 0.27, 0.4, { color: "#6b5340", at: [0, 0.16, 0], of: "bark" }, 9);
+  for (let i = 0; i < 4; i++) { const a = i * 1.7 + random(); kit.bar([0, tall * 0.72, 0], [Math.sin(a) * 1.05, tall + 1 + random() * 0.6, Math.cos(a) * 1.05], 0.07, { color: "#6b5340", of: "bark" }); }
+  // One big crown and two or three smaller ones beside it.
+  puffs(kit, random, [0, tall + 1.5, 0], 1.65, 1.45, dark, bright, 0.04, 5);
+  for (let i = 0; i < 3; i++) { const a = i * 2.1 + random(); puffs(kit, random, [Math.sin(a) * 0.95, tall + 0.9 + random() * 1, Math.cos(a) * 0.95], 1.05, 0.9, dark, bright, 0.05, 2); }
+}
+/** Woods on the hills, too far away to be more than leaves. */
+export function woods(leafy: Material, look: Look, count: number) {
+  const kit = new Kit();
+  const random = dice(77);
+  const [low, high, haze] = [new Color(look.blades![0]).multiplyScalar(0.45), new Color(look.blades![1]).multiplyScalar(0.75), new Color(look.fog)];
+  for (let i = 0; i < count; i++) {
+    const a = random() * TAU;
+    const far = 60 + random() ** 0.8 * 44;
+    const place = new Vector3(...spot(a, far));
+    const s = 4.2 + random() * 3.2;
+    for (let k = 0; k < 3; k++) {
+      const tone = low.clone().lerp(high, 0.15 + random() * 0.6).lerp(haze, 0.04 + (far - 60) * 0.003);
+      const at = place.clone().add(new Vector3((random() - 0.5) * s, s * (0.3 + random() * 0.28), (random() - 0.5) * s));
+      kit.leaf(k ? "hedge" : "twig", at, new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a + (random() - 0.5) * 0.9), s, s, new Vector3(-Math.sin(a) * 0.5, 0.9, -Math.cos(a) * 0.5).normalize(), tone.clone().multiplyScalar(0.55), tone);
+    }
   }
+  return kit.takeLeaves()!.mesh(leafy);
 }
 
 export function bunting(kit: Kit, from: Triple, to: Triple, droop: number, flags: string[]) {
@@ -71,69 +124,65 @@ export function hotAirBalloon(colors: [string, string]) {
 }
 
 const glsl = (color: string) => { const c = new Color(color); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
-export function sky(look: Look, night: boolean) {
+const SKY = (look: Look) => {
   const [low, middle, high] = look.sky.map(glsl);
+  const [dim, bright] = (look.cloud ?? ["#ffffff", "#ffffff"]).map(glsl);
+  return `
+    uniform float time; uniform sampler2D parkClouds;
+    vec3 parkSky(vec3 way) {
+      float up = way.y;
+      vec3 c = mix(${low}, ${middle}, smoothstep(-0.02, 0.2, up)); c = mix(c, ${high}, smoothstep(0.12, 0.75, up));
+      ${look.cloud ? `float turn = atan(way.x, way.z);
+      vec2 at = vec2(turn / 6.28318 + time * 0.0009, 0.0);
+      // Up to 40 degrees above the horizon. Nothing in the picture ever wraps upward.
+      float tall = clamp(asin(clamp(up, -1.0, 1.0)) / 0.72, 0.0, 1.0);
+      float light = textureLod(parkClouds, at + vec2(0.0, 0.502 + tall * 0.497), 0.0).r;
+      float solid = textureLod(parkClouds, at + vec2(0.0, 0.001 + tall * 0.497), 0.0).r * smoothstep(1.0, 0.86, tall) * smoothstep(0.0, 0.05, up);
+      c = mix(c, mix(${dim}, ${bright}, smoothstep(0.42, 1.0, light)), solid);` : ""}
+      return c;
+    }`;
+};
+export function sky(look: Look, night: boolean) {
   // A dark sky has stars in it.
-  const stars = night ? "vec3 p = floor(way * 90.0); float s = fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float d = length(fract(way * 90.0) - 0.5); c += step(0.988, s) * smoothstep(0.42, 0.05, d) * smoothstep(0.02, 0.2, up) * (0.65 + 0.35 * sin(time * 2.0 + s * 900.0));" : "";
+  const stars = night ? "vec3 p = floor(way * 90.0); float s = fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); float d = length(fract(way * 90.0) - 0.5); c += step(0.988, s) * smoothstep(0.42, 0.05, d) * smoothstep(0.02, 0.2, way.y) * (0.65 + 0.35 * sin(time * 2.0 + s * 900.0));" : "";
   const dome = new Mesh(new SphereGeometry(160, 24, 16), new ShaderMaterial({
-    side: BackSide, depthWrite: false, uniforms: { time: clock },
+    side: BackSide, depthWrite: false, uniforms: { time: clock, parkClouds: pictures.clouds },
     vertexShader: "varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `varying vec3 way; uniform float time; void main() { vec3 way = normalize(way); float up = way.y; vec3 c = mix(${low}, ${middle}, smoothstep(0.0, 0.26, up)); c = mix(c, ${high}, smoothstep(0.2, 0.8, up)); ${stars} gl_FragColor = vec4(c, 1.0);
+    fragmentShader: `varying vec3 way; ${SKY(look)} void main() { vec3 way = normalize(way); vec3 c = parkSky(way); ${stars} gl_FragColor = vec4(c, 1.0);
       #include <colorspace_fragment>
     }`,
   }));
-  dome.renderOrder = -1;
+  // Drawn after everything else, so only the sky that shows is worked out.
+  dome.renderOrder = 2;
   dome.frustumCulled = false;
   return dome;
-}
-
-export function clouds(look: Look) {
-  if (!look.cloud) return null;
-  const random = dice(5);
-  const cloud = new Kit();
-  for (let i = 0; i < 11; i++) {
-    const a = (i / 11) * TAU + random() * 0.3;
-    const far = 92 + random() * 14;
-    const at: Triple = [Math.sin(a) * far, 23 + random() * 20, Math.cos(a) * far];
-    const s = 3 + random() * 1.8;
-    for (let k = -2; k <= 2; k++) cloud.ball({ color: look.cloud[0], top: look.cloud[1], at: [at[0] + Math.cos(a) * k * s * 0.85, at[1] + (k ? 0 : s * 0.25) + random(), at[2] - Math.sin(a) * k * s * 0.85], size: s * (1.05 - Math.abs(k) * 0.24) }, 14);
-  }
-  return cloud.mesh(new MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false }));
 }
 
 /** The pond in the middle: water, lemonade, ice or moon goo, depending on its colors. */
 export function pond(look: Look) {
   const [deep, shallow, foam] = look.water.map(glsl);
-  const [low, , high] = look.sky.map(glsl);
-  const water = new Mesh(new CircleGeometry(11.4, 64), new ShaderMaterial({
-    uniforms: { time: clock },
-    vertexShader: "varying vec2 at; varying vec3 eye; void main() { at = position.xy; vec3 e = cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz; eye = vec3(e.x, -e.z, e.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `varying vec2 at; varying vec3 eye; uniform float time;
-      vec2 slope(vec2 p) {
-        vec2 s = vec2(0.0);
-        for (int i = 0; i < 5; i++) {
-          float k = float(i); float a = k * 2.4 + 0.5; vec2 d = vec2(cos(a), sin(a)); float f = 1.1 + k * 1.25;
-          s += d * cos(dot(p, d) * f + time * (0.8 + k * 0.32) + sin(p.x * 0.7 + k)) * (0.13 / (1.0 + k * 0.35));
-        }
-        return s;
-      }
+  const water = new Mesh(new CircleGeometry(11.4, 48), new ShaderMaterial({
+    uniforms: { time: clock, parkClouds: pictures.clouds, parkSkins: pictures.skins },
+    vertexShader: "varying vec2 at; varying vec3 eye; void main() { at = position.xy; eye = cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `varying vec2 at; varying vec3 eye; uniform mediump sampler2DArray parkSkins; ${SKY(look)}
       void main() {
         float r = length(at);
-        vec2 s = slope(at);
-        vec3 normal = normalize(vec3(-s.x, -s.y, 1.0));
+        // Two sheets of ripples sliding over each other.
+        vec4 one = texture(parkSkins, vec3(at * 0.13 + vec2(time * 0.011, time * 0.007), ${RIPPLES}.0));
+        vec4 two = texture(parkSkins, vec3(at.yx * 0.31 - vec2(time * 0.017, -time * 0.012), ${RIPPLES}.0));
+        vec2 tilt = (one.gb + two.gb - 1.0) * 2.4;
         vec3 look = normalize(eye);
-        float edge = pow(1.0 - max(0.0, dot(normal, look)), 3.0);
-        vec3 bounce = reflect(-look, normal);
-        vec3 above = mix(${low}, ${high}, smoothstep(0.05, 0.85, bounce.z));
-        vec3 color = mix(${deep}, ${shallow}, smoothstep(2.5, 11.0, r + s.x * 2.0));
-        color = mix(color, above, 0.1 + 0.4 * edge);
-        // The light plays over the bottom near the shore.
-        float play = pow(1.0 - abs(sin(at.x * 1.7 + s.y * 9.0 + time * 0.5) * sin(at.y * 1.7 + s.x * 9.0 - time * 0.4)), 6.0);
-        color += ${foam} * play * 0.13 * smoothstep(4.0, 10.0, r);
-        // Sun glitter.
-        vec3 sun = normalize(vec3(26.0, -20.0, 52.0));
-        color += vec3(1.0, 0.95, 0.82) * pow(max(0.0, dot(bounce, sun)), 90.0) * 1.6;
-        color = mix(color, ${foam}, smoothstep(0.34, 0.0, abs(r - 10.55 - 0.16 * sin(time * 1.1 + atan(at.y, at.x) * 9.0))) * 0.72);
+        // Far ripples blur together.
+        tilt *= mix(0.35, 1.0, clamp(look.y * 2.5, 0.0, 1.0));
+        vec3 normal = normalize(vec3(-tilt.x, 1.0, tilt.y));
+        float edge = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(normal, look)), 5.0);
+        vec3 bounce = reflect(-look, normal); bounce.y = abs(bounce.y);
+        // Hills and trees stand in the water just above the far shore.
+        vec3 above = mix(${glsl(look.far)} * 0.35, parkSky(bounce), smoothstep(0.07, 0.17, bounce.y));
+        vec3 color = mix(${deep}, ${shallow}, smoothstep(5.5, 11.2, r + (one.r - 0.5) * 2.2)) * (0.82 + 0.36 * two.r);
+        color = mix(color, above, clamp(edge * 1.25 + 0.06, 0.0, 0.92));
+        color += vec3(1.0, 0.93, 0.78) * pow(max(0.0, dot(bounce, normalize(vec3(26.0, 40.0, 20.0)))), 260.0) * 3.0;
+        color = mix(color, ${foam}, smoothstep(0.42, 0.0, abs(r - 10.75 - 0.3 * (one.r - 0.5) - 0.07 * sin(time * 0.9))) * 0.32 * two.r);
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -180,12 +229,12 @@ export function scatter(site: Site, count: number, kind: "bush" | "stone", [dark
     if (kind === "stone") {
       const [x, y, z] = spot(random() * TAU, 10.6 + random() * 0.9);
       const s = 0.16 + random() * 0.26;
-      kit.ball({ color: dark, top: bright, at: [x, y + s * 0.2, z], size: [s * 1.3, s * 0.75, s] }, 9);
+      kit.ball({ color: dark, top: bright, at: [x, y + s * 0.2, z], size: [s * 1.3, s * 0.75, s], of: "stone" }, 7);
       continue;
     }
     const [x, y, z] = spot(random() * TAU, i % 3 ? 21.6 + random() * 0.7 : 14.2 + random() * 0.6);
     const s = 0.42 + random() * 0.3;
-    for (let k = 0; k < 3; k++) kit.ball({ color: dark, top: bright, at: [x + (k - 1) * s * 0.8, y + s * 0.5, z + (random() - 0.5) * s], size: [s, s * 0.85, s], sway: 0.02 }, 10);
+    for (let k = 0; k < 2; k++) puffs(kit, random, [x + (k - 0.5) * s * 1.1, y + s * 0.5, z + (random() - 0.5) * s], s * 1.05, s * 0.85, dark, bright, 0.012, 3);
   }
 }
 /** The rainbow gate at the end of the trail. Going through it leads to the next land. */
@@ -202,30 +251,26 @@ export function gate(site: Site) {
 }
 
 /** Grass in tufts along the walk, thickest where the camera passes. */
-export function grass(paint: Material, count: number, [low, tip]: [string, string]) {
+export function grass(leafy: Material, count: number, [low, tip]: [string, string]) {
   const kit = new Kit();
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU;
-    const [x, z, tall] = [Math.sin(a), Math.cos(a), 0.4 + (i % 2) * 0.16];
-    // One curved blade: three triangles, lit like the ground it grows from.
-    const blade = new BufferGeometry();
-    const at = (out: number, up: number, wide: number) => [x * out + z * wide, up, z * out - x * wide];
-    blade.setAttribute("position", new BufferAttribute(new Float32Array([...at(0.06, 0, -0.05), ...at(0.06, 0, 0.05), ...at(0.1, tall * 0.55, -0.034), ...at(0.1, tall * 0.55, 0.034), ...at(0.22, tall, 0)]), 3));
-    blade.setAttribute("normal", new BufferAttribute(new Float32Array(Array.from({ length: 5 }, () => [x * 0.2, 0.97, z * 0.2]).flat()), 3));
-    blade.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4]);
-    kit.add(blade, { color: low, top: tip, sway: 0.03 });
-  }
-  const mesh = kit.many(paint, count);
+  const [dark, bright] = [new Color(low), new Color(tip)];
+  for (const a of [0.2, 1.75]) kit.leaf("tuft", new Vector3(0, -0.04, 0), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a), 0.95, 0.56, new Vector3(0, 1, 0), dark, bright, 0.035, true, false);
+  const mesh = kit.takeLeaves()!.many(leafy, count);
   const random = dice(21);
   const place = new Matrix4();
   const turn = new Quaternion();
   const up = new Vector3(0, 1, 0);
+  const tone = new Color();
   for (let i = 0; i < count; i++) {
-    let r = 27.6 + random() ** 1.4 * 11;
-    if (i % 4 === 0) r = 14 + random() * 8;
-    const s = 0.65 + random() * 0.75;
-    place.compose(new Vector3(...spot(random() * TAU, r)), turn.setFromAxisAngle(up, random() * TAU), new Vector3(s, s, s));
+    let r = 27.4 + random() ** 1.5 * 12;
+    if (i % 4 === 0) r = 14 + random() * 8.6;
+    const s = 0.55 + random() * 0.7;
+    const at = spot(random() * TAU, r);
+    place.compose(new Vector3(...at), turn.setFromAxisAngle(up, random() * TAU), new Vector3(s, s * (0.75 + random() * 0.5), s));
     mesh.setMatrixAt(i, place);
+    // Dry and lush patches, as in the ground below.
+    const dry = 0.5 + 0.5 * Math.sin(at[0] * 0.21) * Math.sin(at[2] * 0.19 + 1);
+    mesh.setColorAt(i, tone.setRGB(0.86 + dry * 0.26 + random() * 0.12, 0.88 + random() * 0.16, 0.8 + random() * 0.2));
   }
   mesh.receiveShadow = true;
   return mesh;
@@ -234,18 +279,26 @@ export function grass(paint: Material, count: number, [low, tip]: [string, strin
 /** One flower: green stays green, the petals take the color of the instance. */
 function flowerKit(kind: number) {
   const kit = new Kit();
-  kit.rod(0.035, 0.028, 0.62, { color: "#2f9e4c", top: "#6fd05a", at: [0, 0.31, 0], sway: 0.02 }, 6);
-  for (const x of [-1, 1]) kit.ball({ color: "#2f9e4c", top: "#7ed957", at: [x * 0.13, 0.2, 0], size: [0.15, 0.03, 0.06], turn: [0, 0, x * 0.6], sway: 0.01 }, 6);
+  kit.rod(0.02, 0.014, 0.62, { color: "#4d7a35", at: [0, 0.31, 0], sway: 0.02 }, 4);
+  /** One petal or leaf: a sheet folded along its middle. */
+  const sheet = (long: number, wide: number, fold: number, part: Parameters<Kit["add"]>[1]) => {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(new Float32Array([0, 0, 0, -wide, fold, long * 0.55, 0, 0, long * 0.6, wide, fold, long * 0.55, 0, fold * 0.6, long]), 3));
+    geometry.setIndex([0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3]);
+    geometry.computeVertexNormals();
+    kit.add(geometry, part);
+  };
+  for (const [a, y] of [[0.4, 0.05], [2.6, 0.12], [4.4, 0.02]]) sheet(0.34, 0.04, 0.05, { color: "#4a7a33", top: "#6f9a48", at: [0, y, 0], turn: [-0.75, a, 0], sway: 0.008 });
   if (kind === 0) {
-    for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; kit.ball({ color: "#e9e9f2", top: "#ffffff", tint: true, at: [Math.sin(a) * 0.17, 0.66 + Math.cos(a) * 0.12, 0.03 + Math.cos(a) * -0.09], size: [0.1, 0.1, 0.045], turn: [-0.6, 0, 0], sway: 0.03 }, 6); }
-    kit.ball({ color: "#ffb21f", top: "#ffd84d", at: [0, 0.67, 0.07], size: [0.1, 0.09, 0.07], sway: 0.03 }, 8);
+    for (let i = 0; i < 11; i++) sheet(0.2, 0.042, 0.018, { color: "#d8d8dc", top: "#ffffff", tint: true, at: [0, 0.62, 0], turn: [-0.28 - (i % 2) * 0.14, (i / 11) * TAU, 0], sway: 0.03 });
+    kit.ball({ color: "#b9791c", top: "#e8b23a", at: [0, 0.635, 0], size: [0.062, 0.035, 0.062], sway: 0.03 }, 8);
   } else {
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; kit.ball({ color: "#d5d5e2", top: "#ffffff", tint: true, at: [Math.sin(a) * 0.08, 0.72, Math.cos(a) * 0.08], size: [0.085, 0.17, 0.06], turn: [Math.cos(a) * 0.2, a, -Math.sin(a) * 0.2], sway: 0.03 }, 6); }
+    for (let i = 0; i < 6; i++) sheet(0.27, 0.088, -0.035, { color: "#c4c4cc", top: "#ffffff", tint: true, at: [0, 0.6, 0], turn: [-1.12 - (i % 2) * 0.1, (i / 6) * TAU, 0], sway: 0.03 });
   }
   return kit;
 }
 
-const PETALS = ["#ff6fa8", "#ffffff", "#ff5a4f", "#a78bff", "#ffd23f", "#ff9a4d", "#59b8ff"].map((c) => new Color(c));
+const PETALS = ["#e0628f", "#f6f3ea", "#d2412f", "#8f74cf", "#efbd2c", "#e8823a", "#5b8fd6"].map((c) => new Color(c));
 /** Beds of flowers that are always there. */
 export function flowerBeds(paint: Material, kind: number, count: number): InstancedMesh {
   const mesh = flowerKit(kind).many(paint, count);
