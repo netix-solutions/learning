@@ -10,10 +10,11 @@ import assert from "node:assert/strict";
 import { coachLesson } from "../src/lib/coach/index.ts";
 import { questionUpgradeRows, readBank } from "./generate-question-upgrade.mjs";
 import { numberLineQuestions } from "./number-line-content.mjs";
+import { buildMorePractice } from "./generate-more-practice.mjs";
 import { mathProgressionQuestions } from "./math-progression-content.mjs";
 
 const root = new URL("../", import.meta.url);
-const bank = [...readBank(new URL("supabase/seeds/questions.sql", root)), ...questionUpgradeRows(), ...numberLineQuestions(), ...mathProgressionQuestions()].filter((q) => q.grade !== "PK");
+const bank = [...readBank(new URL("supabase/seeds/questions.sql", root)), ...questionUpgradeRows(), ...numberLineQuestions(), ...mathProgressionQuestions(), ...buildMorePractice()].filter((q) => q.grade !== "PK");
 const show = process.argv.includes("--show") ? process.argv[process.argv.indexOf("--show") + 1] : null;
 
 const texts = (v) => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(texts) : []);
