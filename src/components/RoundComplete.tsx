@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { PreKRoundComplete } from "@/components/prek/PreKRoundComplete";
 import { CountUp } from "@/components/app/CountUp";
@@ -11,11 +11,13 @@ import { DriftShapes } from "@/components/app/DriftShapes";
 import { SunBuddy } from "@/components/ui/SunBuddy";
 import { LandPicture } from "@/components/world/LandPicture";
 import { TrailPips } from "@/components/world/TrailPips";
+import { tellWorldTime } from "@/components/world/useWorldTime";
 import { findAt, LANDS, nextFindWords, placeAt } from "@/lib/journey";
 import { journeyNow, newJourney, onJourney } from "@/lib/park/cues";
 import { prefersStill } from "@/lib/particles";
 import { playSound } from "@/lib/sound";
 import type { Grade } from "@/lib/types";
+import { minutes, moreTimeWords, type WorldTime } from "@/lib/world-time";
 
 /** The end of a round: what they did, counted up star by star, and where to go next. */
 type Props = { grade: Grade; total: number; correct: number; fixed?: number; from: number; preview: boolean; onAgain: () => void };
@@ -31,6 +33,16 @@ function Results({ grade, total, correct, fixed = 0, from, preview, onAgain }: P
       setTimeout(() => playSound("star", 1 + Math.min(i, 7) * 0.04), 1150 + i * 130));
     return () => timers.forEach(clearTimeout);
   }, [correct]);
+
+  // Time to play, which the round has just added to.
+  const [time, setTime] = useState<WorldTime | null>(null);
+  useEffect(() => {
+    if (preview) return;
+    let gone = false;
+    void tellWorldTime().then((now) => { if (!gone) setTime(now); });
+    return () => { gone = true; };
+  }, [preview]);
+  const locked = time?.left === 0;
 
   // Where the round took the child on the trail, and what turned up on the way.
   const journey = useSyncExternalStore(onJourney, journeyNow, newJourney);
@@ -61,10 +73,11 @@ function Results({ grade, total, correct, fixed = 0, from, preview, onAgain }: P
             <p><TrailPips progress={journey} /><span aria-hidden="true">{nextFindWords(journey)}</span></p>
           </div>
           {finds.length > 0 && <p className="round-finds">{finds.map((find) => <span key={find.step}><Icon name={find.kind === "land" ? "world" : "gift"} size={22} /> {find.name}</span>)}</p>}
+          {time && <p className="round-finds"><span><Icon name="clock" size={22} /> {locked ? moreTimeWords(time) : `${minutes(time.left)} to play in your world`}</span></p>}
           {fixed > 0 && <p className="round-complete-fixed"><Icon name="check" size={22} /> You worked out {fixed} tricky {fixed === 1 ? "one" : "ones"}</p>}
           <div className="round-complete-actions">
-            <Link href="/world" className="btn-pop is-main"><Icon name="world" size={24} /> Play in my world</Link>
-            <button type="button" onClick={onAgain} className="btn-pop">Practice again</button>
+            {!locked && <Link href="/world" className="btn-pop is-main"><Icon name="world" size={24} /> Play in my world</Link>}
+            <button type="button" onClick={onAgain} className={`btn-pop ${locked ? "is-main" : ""}`}>Practice again</button>
             <Link href="/home" className="btn-pop">Done for now</Link>
           </div>
         </div>
