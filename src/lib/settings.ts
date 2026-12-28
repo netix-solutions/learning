@@ -5,40 +5,40 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const ROW_ID = "singleton";
 
 /**
- * The master "is billing on?" flag. Operator-controlled from /admin and stored
- * in app_settings, so it flips with a single click — no redeploy.
- *
- * Falls back to the BILLING_ENABLED env var if the app_settings table/row isn't
- * there yet, so this is safe to deploy before the migration is applied. Cached
- * per request (React cache) to dedupe within a single render.
+ * The operator's billing switch, and when charging first started. Stored in
+ * app_settings, so it flips from /admin with no redeploy. Accounts made before
+ * `freeBefore` stay free. Falls back to the env vars when the row can't be read.
+ * Cached per request (React cache) to dedupe within a single render.
  */
-export const isBillingOn = cache(async (): Promise<boolean> => {
+export const getBillingSettings = cache(async (): Promise<{ billingOn: boolean; freeBefore: string | null }> => {
   try {
-    const admin = createAdminClient();
-    const { data, error } = await admin
+    const { data, error } = await createAdminClient()
       .from("app_settings")
-      .select("billing_enabled")
+      .select("billing_enabled, free_before")
       .eq("id", ROW_ID)
       .maybeSingle();
     if (error) throw error;
-    if (data) return !!data.billing_enabled;
-  } catch {
-    // app_settings not migrated yet — fall back to the env var.
+    if (data) return { billingOn: !!data.billing_enabled, freeBefore: data.free_before ?? null };
+  } catch (err) {
+    console.error("[billing] could not read app_settings", err);
   }
-  return process.env.BILLING_ENABLED === "true";
+  return { billingOn: process.env.BILLING_ENABLED === "true", freeBefore: process.env.BILLING_LAUNCH_AT || null };
 });
 
-/** Set the billing flag (caller must authorize — see adminSetBilling). */
-export async function setBillingOn(
-  enabled: boolean,
-): Promise<{ error: string | null }> {
+export const isBillingOn = async () => (await getBillingSettings()).billingOn;
+
+/**
+ * Set the billing switch (caller must authorize; see adminSetBilling). The first
+ * time it goes on, every account that already exists is marked free for good.
+ */
+export async function setBillingOn(enabled: boolean): Promise<{ error: string | null }> {
   const admin = createAdminClient();
-  const { error } = await admin
-    .from("app_settings")
-    .upsert({
-      id: ROW_ID,
-      billing_enabled: enabled,
-      updated_at: new Date().toISOString(),
-    });
-  return { error: error ? "Could not save the setting." : null };
+  const now = new Date().toISOString();
+  const { error } = await admin.from("app_settings").upsert({ id: ROW_ID, billing_enabled: enabled, updated_at: now });
+  if (error) return { error: "Could not save the setting." };
+  if (enabled) {
+    const { error: dateError } = await admin.from("app_settings").update({ free_before: now }).eq("id", ROW_ID).is("free_before", null);
+    if (dateError) return { error: "Could not save the setting." };
+  }
+  return { error: null };
 }

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function TermsOfUse() {
   return (
-    <LegalPage title="Terms of Use" effectiveDate="June 14, 2026">
+    <LegalPage title="Terms of Use" effectiveDate="December 28, 2026">
       <p>
         These Terms of Use (the &ldquo;Terms&rdquo;) are a binding agreement between
         you and <strong>Netix Solutions, LLC</strong> (&ldquo;Netix,&rdquo;
@@ -50,36 +50,42 @@ export default function TermsOfUse() {
 
       <h2>3. Subscriptions, Pricing, and Billing</h2>
       <p>
-        Access to children&rsquo;s learning practice on SunSharp requires a paid
+        Access to children&rsquo;s learning practice on the SunSharp website requires a paid
         subscription, which is managed entirely on the <strong>parent</strong> account.
         We may also offer free, trial, or promotional access from time to time.
       </p>
       <ul>
         <li>
-          <strong>Pricing.</strong> The subscription is billed monthly based on the
+          <strong>Pricing.</strong> The subscription is billed yearly based on the
           number of child profiles (&ldquo;seats&rdquo;) on your account:{" "}
-          <strong>$4.00 per month for your first child</strong>, plus{" "}
-          <strong>$2.00 per month for each additional child</strong>. The price that
+          <strong>$10.00 per year for your first child</strong>, plus{" "}
+          <strong>$4.00 per year for each additional child</strong>. The price that
           applies to your account is shown before you subscribe. Amounts are in U.S.
           dollars and may exclude applicable taxes.
         </li>
         <li>
-          <strong>Free trial.</strong> New subscriptions may include a{" "}
-          <strong>7-day free trial</strong>. If you do not cancel before the trial
+          <strong>Free trial.</strong> A family&rsquo;s first subscription includes a{" "}
+          <strong>7-day free trial</strong>, which requires a payment card. If you do not cancel before the trial
           ends, your subscription begins automatically and your payment method is
           charged the then-current price.
         </li>
         <li>
           <strong>Automatic renewal.</strong> Subscriptions renew automatically each
-          month, and your payment method is charged at the start of each billing
+          year, and your payment method is charged at the start of each billing
           period, until you cancel. By subscribing, you authorize these recurring
           charges.
         </li>
         <li>
-          <strong>Adding or removing children.</strong> Adding or removing a child
-          profile changes the number of seats and therefore the amount billed; such
-          changes are applied according to our payment processor&rsquo;s proration and
-          billing rules.
+          <strong>Adding or removing children.</strong> Adding a child during a paid
+          year charges your card for the share of that year that is left; we show the
+          amount first. Removing a child lowers your next yearly renewal. Nothing is
+          charged for changes made during a free trial.
+        </li>
+        <li>
+          <strong>Free codes.</strong> A free code gives your family access without
+          charge until we expire the code. We may expire a code at any time. Your
+          account and progress are kept, and you are never charged unless you start a
+          subscription yourself.
         </li>
         <li>
           <strong>Payment processing.</strong> Payments are processed by our

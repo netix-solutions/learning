@@ -128,6 +128,14 @@
 .auth-side { padding: calc(16px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 24px; }
 .auth-side-inner { width: 100%; max-width: 470px; margin-inline: auto; }
 .auth-form { display: grid; gap: 16px; }
+.signup-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 18px; border-radius: 22px; background: #eef1ff; grid-column: 1 / -1; }
+.signup-plan .seat-stepper { gap: 10px; margin: 0; }
+.signup-plan .seat-stepper button { width: 48px; height: 48px; border-radius: 16px; background: #fff; }
+.signup-plan .seat-stepper p { min-width: 48px; font-size: 14px; }
+.signup-plan .seat-stepper strong { font-size: 34px; }
+.signup-plan > p { font-size: 17px; line-height: 1.35; }
+.signup-code-open { min-height: 44px; margin-left: auto; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.signup-terms { font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
 .auth-form-panel > h2 { font-size: 36px; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; }
 .auth-form-panel > p { margin: 8px 0 24px; font-size: 17px; line-height: 1.5; color: var(--ink-soft); }
 .legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; margin-top: 8px; font-size: 14px; color: var(--ink-soft); }

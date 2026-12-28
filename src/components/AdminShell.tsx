@@ -25,7 +25,7 @@ export function AdminShell({
             <NavLink href="/admin" label="Dashboard" on={active === "dashboard"} />
             <NavLink href="/admin/users" label="Users" on={active === "users"} />
             <NavLink href="/admin/billing" label="Billing" on={active === "billing"} />
-            <NavLink href="/admin/coupons" label="Coupons" on={active === "coupons"} />
+            <NavLink href="/admin/coupons" label="Codes" on={active === "coupons"} />
             <NavLink href="/admin/shop" label="Shop" on={active === "shop"} />
             <NavLink href="/admin/art" label="Art" on={active === "art"} />
           </nav>

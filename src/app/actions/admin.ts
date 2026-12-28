@@ -1,5 +1,6 @@
 "use server";
 
+import { randomInt } from "crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -188,7 +189,13 @@ export async function adminOpenParentPortal(
 
 // --- Coupons ---------------------------------------------------------------
 
-export type CouponFormState = { error: string | null; ok?: boolean };
+export type CouponFormState = { error: string | null; code?: string };
+
+/** Easy to read out loud: no letters or numbers that look alike. */
+function madeUpCode() {
+  const letters = "abcdefghjkmnpqrstuvwxyz23456789";
+  return `sun-${Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join("")}`;
+}
 
 /** Create a coupon code (operator only). */
 export async function adminCreateCoupon(
@@ -197,13 +204,11 @@ export async function adminCreateCoupon(
 ): Promise<CouponFormState> {
   if (!(await isAdminAuthed())) return { error: "Not authorized." };
 
-  const code = String(formData.get("code") ?? "").trim().toLowerCase();
+  const code = String(formData.get("code") ?? "").trim().toLowerCase() || madeUpCode();
   const kind = String(formData.get("kind") ?? "");
   const description = String(formData.get("description") ?? "").trim() || null;
   const maxRedRaw = String(formData.get("max_redemptions") ?? "").trim();
-  const expiresRaw = String(formData.get("expires_at") ?? "").trim();
 
-  if (!code) return { error: "Enter a code." };
   if (!/^[a-z0-9-]+$/.test(code))
     return { error: "Code can use letters, numbers, and dashes only." };
   if (kind !== "free" && kind !== "trial_days")
@@ -220,8 +225,9 @@ export async function adminCreateCoupon(
     }
   } else {
     trial_days = Number(String(formData.get("trial_days") ?? "").trim());
-    if (!Number.isInteger(trial_days) || trial_days < 1)
-      return { error: "Trial days must be a whole number ≥ 1." };
+    // Stripe allows a trial of up to two years.
+    if (!Number.isInteger(trial_days) || trial_days < 1 || trial_days > 730)
+      return { error: "Trial days must be a whole number from 1 to 730." };
   }
 
   let max_redemptions: number | null = null;
@@ -230,23 +236,21 @@ export async function adminCreateCoupon(
     if (!Number.isInteger(max_redemptions) || max_redemptions < 1)
       return { error: "Max redemptions must be a whole number ≥ 1 (or blank for unlimited)." };
   }
-  const expires_at = expiresRaw ? new Date(expiresRaw).toISOString() : null;
 
   const db = createAdminClient();
   const { error } = await db
     .from("coupons")
-    .insert({ code, kind, description, max_kids, trial_days, max_redemptions, expires_at });
+    .insert({ code, kind, description, max_kids, trial_days, max_redemptions });
   if (error) {
     if (error.code === "23505") return { error: "That code already exists." };
     console.error("[admin] create coupon failed", error);
     return { error: "Could not create the coupon." };
   }
 
-  revalidatePath("/admin/coupons");
-  return { error: null, ok: true };
+  return { error: null, code };
 }
 
-/** Activate or deactivate a coupon (operator only). */
+/** Expire a code, which also ends free access for families using it, or turn it back on. */
 export async function adminSetCouponActive(
   code: string,
   active: boolean,
@@ -258,6 +262,5 @@ export async function adminSetCouponActive(
   const { error } = await db.from("coupons").update({ active }).eq("code", code);
   if (error) return { error: "Could not update the coupon." };
 
-  revalidatePath("/admin/coupons");
   return { error: null };
 }

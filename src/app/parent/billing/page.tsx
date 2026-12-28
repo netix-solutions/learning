@@ -17,10 +17,12 @@ import {
   BASE_PRICE_CENTS,
   EXTRA_PRICE_CENTS,
   TRIAL_DAYS,
+  UNPAID_STATUSES,
 } from "@/lib/billing";
 import { SupportCallout } from "@/components/SupportCallout";
 
-export default async function BillingPage() {
+export default async function BillingPage({ searchParams }: PageProps<"/parent/billing">) {
+  const { code } = await searchParams;
   const { user, profile } = await getSessionProfile();
   if (!user) redirect("/login");
   if (profile?.role !== "parent") redirect("/home");
@@ -46,6 +48,8 @@ export default async function BillingPage() {
       })
     : null;
 
+  const unpaid = ent.reason === "locked" && UNPAID_STATUSES.includes(ent.status);
+  const owed = unpaid ? invoices.find((invoice) => invoice.status === "open" && invoice.hostedUrl) : undefined;
   const subscribed = ent.reason === "subscribed" || ent.reason === "trialing";
 
   return (
@@ -60,12 +64,12 @@ export default async function BillingPage() {
             <h2>SunSharp Family</h2>
             <p className="plan-price">
               {formatCents(price)}
-              <span>/mo</span>
+              <span> a year</span>
             </p>
             <p>
               for {seats} {seats === 1 ? "kid" : "kids"} on your account.{" "}
-              {formatCents(BASE_PRICE_CENTS)}/mo for your first kid,{" "}
-              {formatCents(EXTRA_PRICE_CENTS)}/mo per extra kid.
+              {formatCents(BASE_PRICE_CENTS)} for one child, plus{" "}
+              {formatCents(EXTRA_PRICE_CENTS)} for each extra child.
             </p>
 
             {/* State-specific call to action */}
@@ -81,15 +85,15 @@ export default async function BillingPage() {
                 </>
               ) : ent.reason === "grandfathered" ? (
                 <>
-                  <strong>You&apos;re a founding family</strong>
+                  <strong>You&apos;re an early family</strong>
                   <p>Thanks for being here early. Your account stays free.</p>
                 </>
               ) : ent.reason === "coupon" ? (
                 <>
                   <strong>Free with your code</strong>
                   <p>
-                    A coupon is covering your plan
-                    {ent.kids ? ` for your ${ent.kids} ${ent.kids === 1 ? "kid" : "kids"}` : ""}. No charge.
+                    Your code covers {ent.codeKids ? `up to ${ent.codeKids} ${ent.codeKids === 1 ? "child" : "children"}` : "all your children"}. No charge.
+                    {sub?.cancel_at_period_end && sub.status !== "canceled" ? " Your paid plan will not renew." : ""}
                   </p>
                 </>
               ) : subscribed ? (
@@ -99,7 +103,7 @@ export default async function BillingPage() {
                     {sub?.cancel_at_period_end
                       ? `Your plan ends on ${periodEnd}.`
                       : periodEnd
-                        ? `${ent.reason === "trialing" ? "Trial ends" : "Renews"} ${periodEnd}.`
+                        ? `${ent.reason === "trialing" ? `Your card is charged ${formatCents(price)} on` : `Renews for ${formatCents(price)} on`} ${periodEnd}, then every year until you cancel.`
                         : ""}
                   </p>
                   <SubscriptionActions
@@ -107,11 +111,30 @@ export default async function BillingPage() {
                     periodEndLabel={periodEnd}
                   />
                 </>
+              ) : unpaid ? (
+                <>
+                  <strong>Your payment didn&apos;t go through</strong>
+                  <p>Update your card{owed ? ", then pay the open bill" : ""} and your kids can keep going.</p>
+                  <BillingButtons mode="manage" label="Update my card" />
+                  {owed?.hostedUrl && <p className="mt-3"><a href={owed.hostedUrl} className="p-link">Pay {formatCents(owed.amountCents)} now</a></p>}
+                </>
+              ) : ent.reason === "locked" ? (
+                <>
+                  <strong>Your plan has ended</strong>
+                  <p>
+                    Start again for {formatCents(price)}, charged today. Renews every year until you cancel, anytime
+                    on this page.
+                  </p>
+                  <BillingButtons mode="subscribe" label="Restart my plan" />
+                </>
               ) : (
                 <>
                   <strong>Start with a {TRIAL_DAYS}-day free trial</strong>
-                  <p>Cancel anytime.</p>
-                  <BillingButtons mode="subscribe" />
+                  <p>
+                    Your card isn&apos;t charged until the trial ends. Then it&apos;s {formatCents(price)} a year until
+                    you cancel, anytime on this page.
+                  </p>
+                  <BillingButtons mode="subscribe" label="Start free trial" />
                 </>
               )}
             </div>
@@ -119,7 +142,7 @@ export default async function BillingPage() {
 
             {/* Redeem a coupon — hidden once a comp is already in effect. */}
             {ent.billingEnabled && ent.reason !== "grandfathered" && ent.reason !== "coupon" && (
-              <RedeemCoupon />
+              <RedeemCoupon initial={typeof code === "string" ? code.slice(0, 60) : ""} />
             )}
 
             {/* Invoice history — shown once there's a billing customer to have any. */}

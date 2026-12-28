@@ -1,108 +1,86 @@
 import type Stripe from "stripe";
+import { priceForKids, formatCents } from "@/lib/billing";
+import { syncSubscriptionSeats } from "@/lib/billing-sync";
+import { sendEmail } from "@/lib/email";
+import { planReminderEmail } from "@/lib/email-templates";
 import { getStripe } from "@/lib/stripe";
+import { periodEndOf, syncSubscription } from "@/lib/stripe-sync";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Node runtime: we verify the Stripe signature over the raw body and write the
 // subscriptions table with the service-role key (bypasses RLS).
 export const runtime = "nodejs";
 
-function tsToIso(unix: number | null | undefined): string | null {
-  return unix ? new Date(unix * 1000).toISOString() : null;
+const idOf = (value: unknown) => (typeof value === "string" ? value : ((value as { id?: string } | null | undefined)?.id ?? null));
+
+/** Tell the parent about the next charge before it happens. */
+async function remind(parentId: string, sub: Stripe.Subscription) {
+  const seconds = periodEndOf(sub);
+  if (!seconds || sub.cancel_at_period_end || sub.cancel_at) return;
+  const { data } = await createAdminClient().auth.admin.getUserById(parentId);
+  if (!data.user?.email) return;
+  const kids = Math.max(1, sub.items.data[0]?.quantity ?? 1);
+  await sendEmail({
+    to: data.user.email,
+    ...planReminderEmail({
+      name: (data.user.user_metadata as { display_name?: string }).display_name,
+      trial: sub.status === "trialing",
+      price: formatCents(priceForKids(kids)),
+      kids,
+      date: new Date(seconds * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" }),
+    }),
+  });
 }
 
 export async function POST(req: Request) {
   const stripe = getStripe();
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!stripe || !secret) {
-    return new Response("Billing not configured.", { status: 503 });
-  }
+  if (!stripe || !secret) return new Response("Billing not configured.", { status: 503 });
 
   const sig = req.headers.get("stripe-signature");
   if (!sig) return new Response("Missing signature.", { status: 400 });
 
-  const body = await req.text();
   let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(body, sig, secret);
+    event = stripe.webhooks.constructEvent(await req.text(), sig, secret);
   } catch {
     return new Response("Invalid signature.", { status: 400 });
   }
 
-  const admin = createAdminClient();
-
-  // Resolve a subscription back to a parent: prefer metadata, then the
-  // stripe_customer_id we persisted at checkout, then the customer's metadata.
-  async function resolveParentId(
-    sub: Stripe.Subscription,
-  ): Promise<string | null> {
-    if (sub.metadata?.parent_id) return sub.metadata.parent_id;
-    const customerId =
-      typeof sub.customer === "string" ? sub.customer : sub.customer.id;
-    const { data } = await admin
-      .from("subscriptions")
-      .select("parent_id")
-      .eq("stripe_customer_id", customerId)
-      .maybeSingle();
-    if (data?.parent_id) return data.parent_id as string;
-    try {
-      const customer = await stripe!.customers.retrieve(customerId);
-      if (!("deleted" in customer)) return customer.metadata?.parent_id ?? null;
-    } catch {
-      /* ignore */
+  try {
+    switch (event.type) {
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        await syncSubscription(event.data.object.id);
+        break;
+      case "checkout.session.completed": {
+        const id = idOf(event.data.object.subscription);
+        if (id) await syncSubscription(id);
+        break;
+      }
+      // Three days before a trial ends.
+      case "customer.subscription.trial_will_end": {
+        const plan = await syncSubscription(event.data.object.id);
+        if (plan?.sub.status === "trialing") await remind(plan.parentId, plan.sub);
+        break;
+      }
+      // Days before a yearly renewal. Children added in the iPhone and iPad app,
+      // which takes no payment, join the plan here, before the email names a price.
+      case "invoice.upcoming": {
+        const invoice = event.data.object as Stripe.Invoice & { subscription?: unknown };
+        const id = idOf(invoice.parent?.subscription_details?.subscription ?? invoice.subscription);
+        const plan = id ? await syncSubscription(id) : null;
+        if (plan?.sub.status === "active") {
+          await syncSubscriptionSeats(plan.parentId, { charge: false });
+          await remind(plan.parentId, await stripe.subscriptions.retrieve(plan.sub.id));
+        }
+        break;
+      }
     }
-    return null;
+  } catch (err) {
+    console.error("[stripe webhook]", event.type, event.id, err);
+    return new Response("Could not save. Please send again.", { status: 500 });
   }
-
-  async function syncSubscription(sub: Stripe.Subscription) {
-    const parentId = await resolveParentId(sub);
-    if (!parentId) {
-      console.error("[stripe webhook] could not map subscription to a parent", sub.id);
-      return;
-    }
-    const item = sub.items.data[0];
-    // current_period_end lives on the subscription in older API versions and on
-    // the item in newer ones — read whichever is present.
-    const periodEnd =
-      (sub as unknown as { current_period_end?: number }).current_period_end ??
-      (item as unknown as { current_period_end?: number })?.current_period_end ??
-      null;
-
-    await admin.from("subscriptions").upsert(
-      {
-        parent_id: parentId,
-        status: sub.status,
-        stripe_customer_id:
-          typeof sub.customer === "string" ? sub.customer : sub.customer.id,
-        stripe_subscription_id: sub.id,
-        stripe_price_id: item?.price?.id ?? null,
-        seats: item?.quantity ?? 0,
-        current_period_end: tsToIso(periodEnd),
-        trial_end: tsToIso(sub.trial_end),
-        cancel_at_period_end: sub.cancel_at_period_end ?? false,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "parent_id" },
-    );
-  }
-
-  switch (event.type) {
-    case "customer.subscription.created":
-    case "customer.subscription.updated":
-    case "customer.subscription.deleted":
-      await syncSubscription(event.data.object as Stripe.Subscription);
-      break;
-    case "checkout.session.completed": {
-      const session = event.data.object as Stripe.Checkout.Session;
-      const subId =
-        typeof session.subscription === "string"
-          ? session.subscription
-          : session.subscription?.id;
-      if (subId) await syncSubscription(await stripe.subscriptions.retrieve(subId));
-      break;
-    }
-    default:
-      break;
-  }
-
   return new Response("ok", { status: 200 });
 }

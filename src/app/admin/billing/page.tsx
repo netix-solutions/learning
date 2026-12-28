@@ -72,7 +72,7 @@ function SubRow({ s }: { s: AdminSubscription }) {
             {s.seats} {s.seats === 1 ? "kid" : "kids"}
           </div>
           <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-            {formatCents(priceForKids(Math.max(1, s.seats)))}/mo
+            {formatCents(priceForKids(Math.max(1, s.seats)))}/yr
           </div>
         </div>
         <div className="hidden sm:block">

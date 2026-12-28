@@ -6,8 +6,8 @@ import { GridPager } from "@/components/app/GridPager";
 import { ViewTabs } from "@/components/app/ViewTabs";
 
 /** The family screen: one card per child, with "Add a child" on its own page. */
-export function FamilyBoard({ heading, cards, addChild }: { heading: ReactNode; cards: { key: string; node: ReactNode }[]; addChild: ReactNode }) {
-  const [view, setView] = useState<"kids" | "add">(cards.length ? "kids" : "add");
+export function FamilyBoard({ heading, cards, addChild, adding = false }: { adding?: boolean; heading: ReactNode; cards: { key: string; node: ReactNode }[]; addChild: ReactNode }) {
+  const [view, setView] = useState<"kids" | "add">(cards.length && !adding ? "kids" : "add");
   return (
     <>
       <div className="parent-top">

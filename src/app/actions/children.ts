@@ -4,12 +4,17 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { childEmail, childPassword, getSessionProfile } from "@/lib/auth";
+import { MAX_KIDS } from "@/lib/billing";
 import { syncSubscriptionSeats } from "@/lib/billing-sync";
+import { getParentEntitlement } from "@/lib/entitlement";
+import { isNativeRequest } from "@/lib/native-request";
 import { AVATARS, DEFAULT_AVATAR, GRADES, type Grade } from "@/lib/types";
 
 export type ChildFormState = {
   error: string | null;
   success: string | null;
+  /** The new child, so the page can offer to start playing right away. */
+  child?: { id: string; name: string };
 };
 
 /** Confirm the caller is a signed-in parent; returns their user id. */
@@ -61,6 +66,13 @@ export async function createChild(
   if (!/^\d{4}$/.test(pin))
     return { error: "PIN must be exactly 4 digits.", success: null };
 
+  const native = await isNativeRequest();
+  const ent = await getParentEntitlement(auth.parentId);
+  if (!ent.entitled) return { error: "Start your plan first, then add your children.", success: null };
+  if (ent.kids >= MAX_KIDS) return { error: `An account can have up to ${MAX_KIDS} children.`, success: null };
+  if (ent.codeKids != null && ent.kids >= ent.codeKids)
+    return { error: `Your code covers up to ${ent.codeKids} ${ent.codeKids === 1 ? "child" : "children"}. Contact us to add more.`, success: null };
+
   const safeAvatar = AVATARS.includes(avatar) ? avatar : DEFAULT_AVATAR;
   const admin = createAdminClient();
 
@@ -94,13 +106,21 @@ export async function createChild(
     return { error: "Could not link that child. Please try again.", success: null };
   }
 
-  // Keep the subscription seat count in step (no-op unless billing is live).
-  await syncSubscriptionSeats(auth.parentId).catch(() => {});
+  // Match the plan to the new number of kids. The app never takes a payment.
+  const plan = ent.reason === "subscribed" || ent.reason === "trialing" || native
+    ? await syncSubscriptionSeats(auth.parentId, { charge: !native })
+    : null;
+  if (plan && !native) {
+    await admin.auth.admin.deleteUser(data.user.id);
+    return { error: plan.error, success: null };
+  }
 
-  revalidatePath("/parent");
+  // No revalidatePath: re-rendering this page in place left the button on
+  // "Adding…" for good about one time in four. The form links onward instead.
   return {
     error: null,
     success: `${displayName} is ready! Username: ${username} · PIN: ${pin}`,
+    child: { id: data.user.id, name: displayName },
   };
 }
 
@@ -124,7 +144,7 @@ export async function removeChild(childId: string): Promise<{ error: string | nu
   if (error) return { error: "Could not remove that child." };
 
   // Drop the freed-up seat from the subscription (no-op unless billing is live).
-  await syncSubscriptionSeats(auth.parentId).catch(() => {});
+  await syncSubscriptionSeats(auth.parentId, { charge: false });
 
   revalidatePath("/parent");
   return { error: null };

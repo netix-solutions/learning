@@ -138,7 +138,7 @@ export function welcomeGuideEmail(opts: { name?: string }): EmailContent {
   const li = "margin-bottom:8px;";
 
   const bodyHtml = `
-    <p style="margin:0 0 14px;">Hi ${escapeHtml(name)}, welcome aboard — your free trial is on! 🎉</p>
+    <p style="margin:0 0 14px;">Hi ${escapeHtml(name)}, welcome aboard! 🎉</p>
     <p style="margin:0 0 6px;">SunSharp keeps kids sharp over the break with quick, fun daily practice. Here's everything you need to get going.</p>
 
     <h2 style="${h2}">☀️ How it works</h2>
@@ -181,7 +181,7 @@ export function welcomeGuideEmail(opts: { name?: string }): EmailContent {
       cta: { label: "Open my dashboard", url: `${SITE}/parent` },
     }),
     text:
-      `Hi ${name}, welcome to SunSharp — your free trial is on!\n\n` +
+      `Hi ${name}, welcome to SunSharp!\n\n` +
       `HOW IT WORKS\n` +
       `- Give each child a username & PIN (no email needed for them)\n` +
       `- They practice Math, Reading & Science, growing their learning garden\n` +
@@ -197,6 +197,26 @@ export function welcomeGuideEmail(opts: { name?: string }): EmailContent {
       `NEED HELP? We're here 24/7: ${SUPPORT_PHONE} · ${SUPPORT_EMAIL} · ${SUPPORT_URL}\n\n` +
       `Open your dashboard: ${SITE}/parent\n\n` +
       `© 2026 Netix Solutions, LLC`,
+  };
+}
+
+/** Before a card is charged: three days before a trial ends, and before each yearly renewal. */
+export function planReminderEmail(opts: { name?: string; trial: boolean; price: string; kids: number; date: string }): EmailContent {
+  const { trial, price, kids, date } = opts;
+  const name = (opts.name || "there").trim();
+  const heading = trial ? "Your free trial ends soon" : "Your plan renews soon";
+  const what = `${trial ? "Your free trial ends" : "Your SunSharp plan renews"} on ${date}. Your card will be charged ${price} for a year of SunSharp for ${kids} ${kids === 1 ? "child" : "children"}, and then every year until you cancel.`;
+  const how = `Happy with it? There's nothing to do. To cancel, open Plan & billing before ${date} and choose Cancel subscription.${trial ? " You won't be charged." : ""}`;
+  const url = `${SITE}/parent/billing`;
+  return {
+    subject: trial ? `Your SunSharp trial ends ${date}` : `SunSharp renews ${date} for ${price}`,
+    html: layout({
+      preheader: `${price} on ${date}. Cancel anytime before then.`,
+      heading,
+      bodyHtml: `<p style="margin:0 0 14px;">Hi ${escapeHtml(name)},</p><p style="margin:0 0 14px;">${escapeHtml(what)}</p><p style="margin:0;">${escapeHtml(how)}</p>`,
+      cta: { label: "Open Plan & billing", url },
+    }),
+    text: `Hi ${name},\n\n${what}\n\n${how}\n\nPlan & billing: ${url}\n\n© 2026 Netix Solutions, LLC`,
   };
 }
 

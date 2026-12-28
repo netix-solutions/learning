@@ -1,21 +1,19 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { redeemCoupon } from "@/app/actions/billing";
 import { gaEvent } from "@/lib/gtag";
 
 /**
  * A small "have a code?" redeemer. A `free` code comps the account immediately
- * (we refresh so the gate/labels update); a `trial_days` code extends the trial
+ * (we reload so the page updates); a `trial_days` code extends the trial
  * that applies at checkout, so we tell them to continue to checkout.
  */
-export function RedeemCoupon({ compact = false }: { compact?: boolean }) {
-  const [code, setCode] = useState("");
+export function RedeemCoupon({ compact = false, initial = "" }: { compact?: boolean; initial?: string }) {
+  const [code, setCode] = useState(initial);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const router = useRouter();
 
   function submit() {
     const c = code.trim();
@@ -30,17 +28,12 @@ export function RedeemCoupon({ compact = false }: { compact?: boolean }) {
       }
       gaEvent("redeem_coupon", { kind: res.kind });
       if (res.kind === "free") {
-        const cap = res.maxKids
-          ? ` Your plan is free for up to ${res.maxKids} ${res.maxKids === 1 ? "kid" : "kids"}.`
-          : " Your plan is free.";
-        setSuccess(`Code applied!${cap}`);
-      } else {
-        setSuccess(
-          `Code applied! Your free trial is now ${res.trialDays} days — continue to checkout to start it.`,
-        );
+        // The page then says the code covers the family. Refreshing in place can hang.
+        window.location.reload();
+        return;
       }
+      setSuccess(`Code applied! Your free trial is now ${res.trialDays} days. Start it to use it.`);
       setCode("");
-      router.refresh();
     });
   }
 
@@ -53,7 +46,7 @@ export function RedeemCoupon({ compact = false }: { compact?: boolean }) {
           onChange={(e) => setCode(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
           placeholder="Enter code"
-          aria-label="Coupon code"
+          aria-label="Code"
           autoCapitalize="off"
           autoComplete="off"
           spellCheck={false}
