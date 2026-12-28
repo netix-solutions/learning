@@ -1,10 +1,12 @@
 /**
- * The adventure: a trail through seven lands. Every right answer, and every miss a
- * child works out, is one step. A chest waits every third step, and the twelfth
- * opens the next land. Past the last land the trail starts again under a new sky.
+ * The adventure: a trail through seven lands. A step takes a few right answers, more
+ * of them in the higher grades, and a miss that was worked out counts for half. A chest
+ * waits every third step, and the twelfth opens the next land once the child gets most
+ * answers right. Past the last land the trail starts again under a new sky.
  *
- * Everything a child has unlocked follows from one number, the steps the server
- * counted (see get_my_journey), so nothing here can be lost or fall out of step.
+ * The server counts all of it from the saved work (see journey_progress in
+ * supabase/migrations). Everything a child has unlocked follows from the steps, so
+ * nothing here can be lost or fall out of step.
  */
 export const LAND_STEPS = 12;
 export const CHEST_EVERY = 3;
@@ -61,19 +63,43 @@ export function nextFind(steps: number) {
   const left = CHEST_EVERY - (placeAt(steps).steps % CHEST_EVERY);
   return { left, find: findAt(placeAt(steps).steps + left)! };
 }
-export function nextFindWords(steps: number) {
-  const { left, find } = nextFind(steps);
-  return `${left} more right ${left === 1 ? "answer" : "answers"} to ${find.kind === "land" ? find.name : "a treasure chest"}`;
+
+/** Points in one step. */
+export const STEP_POINTS = 24;
+/** How far a child is, as the server counted it. */
+export type Progress = {
+  steps: number;
+  /** Points toward the next step, up to STEP_POINTS. */
+  part: number;
+  /** Points one right answer gives in the child's grade. */
+  each: number;
+  /** Waiting at the gate of the next land: `need` of the last ten answers have to be right on the first try. */
+  gate: { right: number; need: number } | null;
+};
+/** Standing exactly on a step, in grade 2. */
+export const atStep = (steps: number): Progress => ({ steps, part: 0, each: 8, gate: null });
+/** Reads what get_my_journey answered. A database that only counts steps gives one for each right answer. */
+export function readProgress(data: unknown): Progress | null {
+  const { steps, part = 0, each = STEP_POINTS, gate = null } = (data ?? {}) as Partial<Progress>;
+  return Number.isFinite(steps) ? { steps: steps!, part, each, gate } : null;
+}
+/** Right answers still needed to reach a step. */
+export const answersTo = (progress: Progress, step: number) =>
+  Math.max(0, Math.ceil(((step - progress.steps) * STEP_POINTS - progress.part) / progress.each));
+export const moreAnswers = (count: number) => `${count} more right ${count === 1 ? "answer" : "answers"}`;
+export function nextFindWords(progress: Progress) {
+  const { left, find } = nextFind(progress.steps);
+  if (progress.gate) return `${progress.gate.right} of ${progress.gate.need} right on the first try to open ${find.name}`;
+  return `${moreAnswers(answersTo(progress, progress.steps + left))} to ${find.kind === "land" ? find.name : "a treasure chest"}`;
 }
 
-export type Journey = {
-  steps: number;
+export type Journey = Progress & {
   /** The child's own picture, which picks the figure that walks the trail. */
   avatar: string;
   /** Pictures of the friends the child brought along, longest first. */
   friends: string[];
 };
-export const NEW_JOURNEY: Journey = { steps: 0, avatar: "fox", friends: [] };
+export const NEW_JOURNEY: Journey = { ...atStep(0), avatar: "fox", friends: [] };
 
 /** Characters with a 3D figure in public/toys3d. */
 const FIGURES = new Set(

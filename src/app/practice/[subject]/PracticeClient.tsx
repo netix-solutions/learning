@@ -16,7 +16,9 @@ import { DriftShapes } from "@/components/app/DriftShapes";
 import { PracticeLoading } from "@/components/PracticeLoading";
 import { SunBuddy, type SunMood } from "@/components/ui/SunBuddy";
 import { prefersStill } from "@/lib/particles";
-import { arrived, beginJourney, journeyNow, parkCue, travel } from "@/lib/park/cues";
+import { arrived, beginJourney, journeyNow, learned, newJourney, onJourney, parkCue, walkOn } from "@/lib/park/cues";
+import { atStep, readProgress, type Progress } from "@/lib/journey";
+import { TrailPips } from "@/components/world/TrailPips";
 import { FindBanner } from "@/components/world/FindBanner";
 import { CorrectCelebration } from "@/components/CorrectCelebration";
 import { ActivityTracker } from "@/components/ActivityTracker";
@@ -56,6 +58,9 @@ const FIXED_CHEERS = ["You fixed it!", "You worked it out!", "Now you've got it!
 const COMEBACK_GAP = 3;
 /** Tries at the same question after its lesson, before the answer is shown. */
 const RETRIES = 2;
+/** Longest the next question waits to hear how far the last answer took the child. */
+const COUNT_MS = 2000;
+const START = atStep(0);
 export type PracticePreview = {question: PracticeQuestion; result: AttemptResult}[];
 
 
@@ -69,7 +74,7 @@ export function PracticeClient({
   studentId = "preview",
   preview,
   skill,
-  steps = 0,
+  progress: arrivedAt = START,
   avatar = "fox",
   friends = NOBODY,
 }: {
@@ -79,7 +84,7 @@ export function PracticeClient({
   preview?: PracticePreview;
   skill?: string;
   /** How far along the trail this child is, and which figure walks it. */
-  steps?: number;
+  progress?: Progress;
   avatar?: string;
   /** Pictures of the friends who walk along. */
   friends?: string[];
@@ -114,8 +119,10 @@ export function PracticeClient({
   const [lesson, setLesson] = useState<CoachLesson | null>(null);
   const [tries, setTries] = useState<SubmittedAnswer[]>([]);
   const [followUp, setFollowUp] = useState(false);
-  const traveled = useRef(-1);
-  const [setOff, setSetOff] = useState(steps);
+  /** Settles when the server has counted the latest answer. */
+  const counted = useRef<Promise<void>>(Promise.resolve());
+  const trail = useSyncExternalStore(onJourney, journeyNow, newJourney);
+  const [setOff, setSetOff] = useState(arrivedAt.steps);
   const comebacks = useRef<{ skill: string; subject: string; at: number }[]>([]);
   const [secondLook, setSecondLook] = useState<string | null>(null);
   // Pre-answer "Teach me how" for arithmetic (animated numbers + voiceover).
@@ -150,7 +157,7 @@ export function PracticeClient({
       });
   }, [samples]);
 
-  useEffect(() => { beginJourney(studentId, steps, avatar, friends); }, [studentId, steps, avatar, friends]);
+  useEffect(() => { beginJourney(studentId, arrivedAt, avatar, friends); }, [studentId, arrivedAt, avatar, friends]);
 
   function clearCoach() { setCoach(null); setLesson(null); setTries([]); }
 
@@ -166,7 +173,7 @@ export function PracticeClient({
     setCorrectCount(0);
     setCombo(0);
     setMarks([]);
-    clearCoach(); setFollowUp(false); setSecondLook(null); comebacks.current=[]; traveled.current=-1;
+    clearCoach(); setFollowUp(false); setSecondLook(null); comebacks.current=[];
 
     try {
       if(samples){setQuestions(samples.map(sample=>sample.question));setPhase(samples.length?'playing':'empty');return;}
@@ -308,6 +315,8 @@ export function PracticeClient({
 
     const res = data as AttemptResult;
     setResult(res);
+    if (!samples) counted.current = countLearning();
+    else if (res.is_correct) learned(atStep(journeyNow().steps + 1));
     setMarks((all) => [...all.slice(0, index), res.is_correct ? "right" : "tried"]);
     if (res.is_correct) {
       playCorrect(combo);
@@ -317,7 +326,7 @@ export function PracticeClient({
       setCombo(newCombo);
       parkCue({ type: "right", streak: newCombo });
 
-      setCheer(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
+      setCheer(CHEERS[index % CHEERS.length]);
     } else {
       playWrong();
       parkCue({ type: "miss" });
@@ -361,7 +370,8 @@ export function PracticeClient({
       setMarks((all) => all.map((mark, i) => (i === index ? "fixed" : mark)));
       setCoach("fixed");
       parkCue({ type: "fixed" });
-      if (!samples && requestId.current) void saveFix(requestId.current, answer);
+      if (!samples && requestId.current) counted.current = saveFix(requestId.current, answer);
+      else learned(atStep(journeyNow().steps + 1));
       return;
     }
     playWrong();
@@ -385,11 +395,10 @@ export function PracticeClient({
   }
   function returnCard() { cardExit.current?.cancel(); cardExit.current = null; }
 
-  /** A right answer, or a miss that was worked out, moves the child one step along the trail. In Pre-K trying is enough. */
-  function takeStep() {
-    if (traveled.current === index || !(isPreK ? result : result?.is_correct || coach === "fixed")) return Promise.resolve();
-    traveled.current = index;
-    return travel();
+  /** Walks on when the answers have added up to a step. A count that is late is walked after the next question. */
+  async function takeStep() {
+    await Promise.race([counted.current, new Promise((done) => setTimeout(done, COUNT_MS))]);
+    await walkOn();
   }
 
   async function next() {
@@ -589,6 +598,7 @@ export function PracticeClient({
                 Review
               </span>
             )}
+            <TrailPips progress={trail} />
           </div>
           {(() => {
             if (readingParts || current.subject_id === "science") return null;
@@ -806,12 +816,19 @@ export function PracticeClient({
   );
 }
 
+/** Asks the server how far the saved answers have taken the child. */
+async function countLearning() {
+  const { data } = await createClient().rpc("get_my_journey").then((response) => response, () => ({ data: null }));
+  const progress = readProgress(data);
+  if (progress) learned(progress);
+}
+
 /** Tells the server a missed question was worked out. A slow connection gets a second and a third go. */
 async function saveFix(request: string, answer: SubmittedAnswer) {
   for (let go = 0; go < 3; go++) {
     if (go) await new Promise((done) => setTimeout(done, 2500 * go));
-    const saved = await createClient().rpc("fix_practice_attempt", { p_request_id: request, p_answer: answer }).then(({ error }) => !error, () => false);
-    if (saved) return;
+    const progress = readProgress(await createClient().rpc("fix_practice_attempt", { p_request_id: request, p_answer: answer }).then(({ data, error }) => (error ? null : data), () => null));
+    if (progress) { learned(progress); return; }
   }
 }
 

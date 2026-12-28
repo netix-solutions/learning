@@ -28,7 +28,7 @@ body:has(.world-screen) .student-navigation { display: none; }
 
 /* Steps to the next chest. */
 .trail-pips { display: inline-flex; align-items: center; gap: 7px; }
-.trail-pips i { width: 15px; height: 15px; border: 3px solid currentColor; border-radius: 50%; }
+.trail-pips i { width: 15px; height: 15px; border: 3px solid currentColor; border-radius: 50%; background: linear-gradient(to top, #ffd23f var(--fill, 0%), transparent var(--fill, 0%)); }
 .trail-pips i[data-on=true] { background: #ffd23f; border-color: #ffd23f; }
 
 /* ---- Map and toys ---- */
@@ -128,3 +128,5 @@ body:has(.world-screen) .student-navigation { display: none; }
   .world-dock > *, .map-land, .home-world > a { transition: none; }
   .picture-choice[aria-busy=true] { animation: none; }
 }
+/* On a question card: how close the next chest or land is. */
+.quiz-question .trail-pips { margin-left: auto; color: var(--action); }

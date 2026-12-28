@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { Icon } from "@/components/ui/Icon";
 import { TrailPips } from "@/components/world/TrailPips";
-import { CHEST_EVERY, findAt, LANDS } from "@/lib/journey";
+import { atStep, CHEST_EVERY, findAt, LANDS } from "@/lib/journey";
 import type { FrontWorld } from "@/lib/park/front";
 import type { ParkPose } from "@/lib/park/park";
 import { playCorrect, playSound, playWrong, preloadSounds, unlockAudio } from "@/lib/sound";
@@ -134,7 +134,7 @@ export function FrontStage({ picture, children, cta }: { picture: ReactNode; chi
         </div>
         <Link href="/signup" className="cta">{cta}<Icon name="right" size={24} /></Link>
       </div> : <div className="front-card">
-        <div className="front-card-top"><span>{question.subject}, grade 2</span><TrailPips steps={steps} /></div>
+        <div className="front-card-top"><span>{question.subject}, grade 2</span><TrailPips progress={atStep(steps)} /></div>
         <h2 ref={heading} tabIndex={-1}>{question.prompt}</h2>
         <div className="front-answers" role="group" aria-label="Choose your answer">{question.choices.map((choice, i) => <button key={choice} type="button" aria-pressed={picked === i} aria-disabled={right} className={picked === i ? (right ? "is-correct" : "try-again") : ""} onClick={() => choose(i)}>{choice}</button>)}</div>
         <p role="status" className="front-hint">{picked === null ? (index ? `${CHEST_EVERY - index} more to open the chest.` : "Answer three to open this chest.") : right ? question.why : question.hint}</p>
