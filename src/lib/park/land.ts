@@ -17,10 +17,18 @@ export function height(x: number, z: number) {
   const r = Math.hypot(x, z);
   const a = Math.atan2(x, z);
   const rolls = 0.35 * Math.sin(x * 0.17 + 1) * Math.cos(z * 0.15) * smooth(13, 22, r);
-  const hills = smooth(46, 92, r) * (7.5 + 4 * Math.sin(a * 5 + 0.6) + 2.6 * Math.sin(a * 9 + 2) + 1.4 * Math.sin(a * 17));
+  const hills = smooth(60, 106, r) * (7.5 + 4 * Math.sin(a * 5 + 0.6) + 2.6 * Math.sin(a * 9 + 2) + 1.4 * Math.sin(a * 17));
   const pond = -1.5 * (1 - smooth(8.5, 11.6, r));
   return rolls + hills + pond;
 }
+
+/** Side trails from the walk to the big places outside. 1 in the middle of one, 0 beside it. */
+export const trail = (a: number, r: number) => {
+  if (r < PATH || r > 47) return 0;
+  const turn = Math.PI / 2;
+  const off = Math.abs(((((a - (1.5 / STOPS) * TAU + turn / 2) % turn) + turn) % turn) - turn / 2) * r;
+  return (1 - smooth(0.7, 2, off)) * (1 - smooth(42, 46.5, r));
+};
 
 /** A spot by its angle around the pond and its distance from the middle. */
 export function spot(angle: number, radius: number, lift = 0): Triple {
@@ -48,6 +56,8 @@ export type Look = {
   blades: [string, string] | null;
   air: "snow" | "sprinkles" | "stars" | "leaves" | null;
   cloud: [string, string] | null;
+  /** Shaded and sunny leaves of the woods on the hills, when they are not green. */
+  woods?: [string, string];
 };
 
 export function buildLand(look: Look, solids: { x: number; z: number; r: number }[]) {
@@ -56,8 +66,8 @@ export function buildLand(look: Look, solids: { x: number; z: number; r: number 
   for (let r = 8; r < 13; r += 0.6) rings.push(r);
   for (let r = 13; r < 23; r += 1.6) rings.push(r);
   rings.push(23, 23.4, 23.8, 24.4, PATH, 25.6, 26.2, 26.6, 27);
-  for (let r = 28; r < 46; r += 2) rings.push(r);
-  for (let r = 46; r < 140; r *= 1.06) rings.push(r);
+  for (let r = 28; r < 60; r += 2) rings.push(r);
+  for (let r = 60; r < 160; r *= 1.06) rings.push(r);
   const around = 144;
   const place = new Float32Array(rings.length * (around + 1) * 3);
   const colors = new Float32Array(place.length);
@@ -78,9 +88,9 @@ export function buildLand(look: Look, solids: { x: number; z: number; r: number 
       const n = (i * (around + 1) + j) * 3;
       place.set([x, height(x, z), z], n);
       color.copy(grass).lerp(light, 0.5 + 0.5 * Math.sin(x * 0.21) * Math.sin(z * 0.19 + 1));
-      color.lerp(far, smooth(44, 90, ring) * (0.55 + 0.45 * Math.sin(a * 11 + ring * 0.1)));
+      color.lerp(far, smooth(56, 104, ring) * (0.55 + 0.45 * Math.sin(a * 11 + ring * 0.1)));
       if (ring < 11.5) color.copy(shore).lerp(grass, smooth(10.4, 11.4, ring));
-      trodden[n / 3] = ring < 12 ? 1 - smooth(10.4, 11.4, ring) : smooth(22.9, 23.9, ring) * (1 - smooth(26.1, 27.1, ring));
+      trodden[n / 3] = ring < 12 ? 1 - smooth(10.4, 11.4, ring) : Math.max(smooth(22.9, 23.9, ring) * (1 - smooth(26.1, 27.1, ring)), trail(a, ring));
       colors.set([color.r, color.g, color.b], n);
       if (i && j) {
         const d = i * (around + 1) + j;
@@ -133,16 +143,16 @@ export function buildLand(look: Look, solids: { x: number; z: number; r: number 
   return land;
 }
 
-const FOOTING = 48;
+const FOOTING = 62;
 /** A picture of the ground from above, dark where something stands on it. */
 function footing(solids: { x: number; z: number; r: number }[]) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 512;
+  canvas.width = canvas.height = 640;
   const pen = canvas.getContext("2d")!;
   pen.fillStyle = "#000";
-  pen.fillRect(0, 0, 512, 512);
+  pen.fillRect(0, 0, 640, 640);
   pen.globalCompositeOperation = "lighten";
-  const per = 512 / (FOOTING * 2);
+  const per = 640 / (FOOTING * 2);
   for (const { x, z, r } of solids) {
     const at = [(x + FOOTING) * per, (z + FOOTING) * per] as const;
     const out = (r * 1.35 + 0.5) * per;

@@ -4,11 +4,13 @@ import { playSound } from "@/lib/sound";
 import { TAU } from "./kit";
 import { height, PATH } from "./land";
 import { damp, type Park } from "./park";
+import { HIDDEN } from "./beyond/parts";
+import { foundIn, keepFound } from "./finds";
 import { PARTY, smooth, sparks, STEP, type Act, type Play } from "./site";
+import { EDGE, keepOut } from "./wilds";
 
-const POND = 12;
-const EDGE = 44;
 const SPEED = 7.2;
+const DRIVING = 14;
 const BODY = 0.45;
 /** Farther than this from what was tapped, and the character flies there in one great leap. */
 const LEAP = 11;
@@ -19,6 +21,8 @@ const UP = new Vector3(0, 1, 0);
 export type RoamEvent =
   | { type: "play"; name: string }
   | { type: "locked"; chest: number }
+  | { type: "drive"; name: string }
+  | { type: "found"; name: string; count: number; of: number }
   | { type: "done" };
 
 /** Walking around a land freely: tap the ground to go there, tap a thing to use it, drag to look around. */
@@ -40,6 +44,10 @@ export class Roam {
   private markers = new InstancedMesh(new OctahedronGeometry(0.2), new MeshBasicMaterial({ color: "#ffd23f", toneMapped: false }), MARKERS);
   private ring = new Mesh(new RingGeometry(0.42, 0.6, 32).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false, toneMapped: false }));
   private ringLeft = 0;
+  private riding = false;
+  /** Meters per second, smoothed. */
+  private pace = 0;
+  private before = new Vector3();
 
   constructor(private park: Park, private tell: (event: RoamEvent) => void) {
     this.markers.frustumCulled = false;
@@ -52,8 +60,10 @@ export class Roam {
     this.ring.geometry.dispose();
     this.park.hero.homeward = true;
     this.drop();
+    this.park.realm.wilds.group.visible = false;
+    this.park.realm.site.walker = null;
   }
-  get busy() { return !!(this.goal || this.act || this.leap || this.steer.x || this.steer.y || this.ringLeft > 0); }
+  get busy() { return !!(this.goal || this.act || this.leap || this.steer.x || this.steer.y || this.ringLeft > 0 || this.riding || this.park.realm.wilds.busy); }
   get playing() { return !!this.act; }
 
   /** Starts at the child's own stop on the trail, or at the first stop of a land visited on the map. */
@@ -70,8 +80,15 @@ export class Roam {
     this.yaw = a;
     this.wantYaw = null;
     this.fresh = true;
+    const { wilds, site, land } = realm;
+    wilds.group.visible = true;
+    wilds.park(Math.sin(a + 0.3) * 29.5, Math.cos(a + 0.3) * 29.5, a + 1.9);
+    wilds.remember(foundIn(land));
+    wilds.onFound = (_i, count) => { keepFound(land, wilds.found); this.tell({ type: "found", name: wilds.name, count, of: HIDDEN }); hero.jump(count === HIDDEN ? 4 : 2, true); };
+    site.walker = hero.at;
+    this.before.copy(hero.at);
   }
-  private drop() { this.goal = this.then = this.act = this.leap = null; this.stuck = 0; this.wantFar = 1; }
+  private drop() { this.goal = this.then = this.act = this.leap = null; this.stuck = 0; this.wantFar = 1; this.riding = false; }
 
   /* ---- Hands ---- */
   turn(dx: number) { this.yaw -= dx * 0.0055; this.wantYaw = null; }
@@ -87,7 +104,10 @@ export class Roam {
     // Things come before the ground behind them. A finger is allowed to miss a little.
     let best: { play: Play; d: number } | null = null;
     const open = chestsOpen(park.steps, park.realm.land);
+    const { wilds } = park.realm;
+    if (this.riding && ray.distanceToPoint(wilds.rover.play.at) < 1.3) { this.stepOut(); return; }
     for (const play of park.realm.site.plays) {
+      if (this.riding && play.drive) continue;
       if (play.chest !== undefined && play.chest >= open) continue;
       const along = play.at.clone().sub(ray.origin).dot(ray.direction);
       if (along < 1 || along > 48) continue;
@@ -102,6 +122,7 @@ export class Roam {
       this.tell({ type: "locked", chest: shut.index });
       return;
     }
+    if (!this.riding && wilds.touch(ray, Math.min(best?.d ?? 48, 48))) { park.hero.greet(); return; }
     if (best && !(ground && ground.distanceTo(ray.origin) < best.d * 0.55)) { this.use(best.play); return; }
     if (!ground) { park.hero.jump(1); return; }
     const r = Math.hypot(ground.x, ground.z);
@@ -112,6 +133,7 @@ export class Roam {
     playSound("click");
   }
   use(play: Play) {
+    if (this.riding) this.stepOut();
     const far = play.stand.distanceTo(this.park.hero.at);
     const begin = () => this.begin(play);
     if (far > LEAP) this.jumpTo(play.stand, begin); else this.go(play.stand.clone(), begin);
@@ -127,6 +149,14 @@ export class Roam {
   private begin(play: Play) {
     const { park } = this;
     this.goal = this.then = null;
+    if (play.drive) {
+      this.riding = true;
+      this.wantFar = 1.35;
+      this.wantYaw = null;
+      this.tell({ type: "drive", name: play.name });
+      playSound("whoosh", 1.2);
+      return;
+    }
     this.tell({ type: "play", name: play.name });
     const act = play.start();
     this.act = { act, t: 0, home: play.stand, end: false };
@@ -137,6 +167,19 @@ export class Roam {
     park.buddy.jump(3);
   }
 
+  /** Hops out beside the vehicle, which waits right there. */
+  private stepOut() {
+    const { hero, realm } = this.park;
+    const { rover } = realm.wilds;
+    this.riding = false;
+    this.goal = this.then = null;
+    this.wantFar = 1;
+    const to = this.push(rover.play.stand.clone());
+    hero.letGo(to.x, to.z, rover.yaw);
+    hero.jump(1);
+    playSound("hop");
+  }
+
   advance(dt: number, time: number) {
     const { hero, buddy } = this.park;
     hero.size = damp(hero.size, 1.15, 5, dt);
@@ -144,6 +187,11 @@ export class Roam {
     if (this.act) this.perform(dt);
     else if (this.leap) this.fly(dt);
     else this.walk(dt);
+    if (dt > 0) this.pace = damp(this.pace, Math.min(16, Math.hypot(hero.at.x - this.before.x, hero.at.z - this.before.z) / dt), 10, dt);
+    this.before.copy(hero.at);
+    const { wilds, site } = this.park.realm;
+    wilds.advance(dt, time, hero.at, this.act || this.leap ? 0 : this.pace, site.solids);
+    if (this.riding) { wilds.seat(seatAt, seatTurn); hero.carry(seatAt, seatTurn); }
     // The buddy keeps close, and stays out of the way.
     const gap = buddy.at.distanceTo(hero.at);
     if (!this.act && !this.leap && gap > 2.1) {
@@ -152,13 +200,14 @@ export class Roam {
       if (gap > 16) buddy.snap(to.x, to.z); else buddy.goTo(to.x, to.z);
     }
     hero.update(dt, time, this.eye, false, 14);
-    buddy.update(dt, time, this.eye, false, 3.2);
+    buddy.update(dt, time, this.eye, false, this.riding ? 6 : 3.2);
     this.mark(dt, time);
   }
 
   private walk(dt: number) {
     const { hero } = this.park;
-    const at = hero.at;
+    const { wilds } = this.park.realm;
+    const at = this.riding ? wilds.rover.at : hero.at;
     let dx = 0;
     let dz = 0;
     if (this.steer.x || this.steer.y) {
@@ -172,10 +221,18 @@ export class Roam {
       const left = Math.hypot(dx, dz);
       if (left < 0.3) { const then = this.then; this.goal = this.then = null; then?.(); return; }
       // The view drifts around behind the walker.
-      if (left > 3) { const behind = Math.atan2(-dx, -dz); this.yaw += Math.atan2(Math.sin(behind - this.yaw), Math.cos(behind - this.yaw)) * (1 - Math.exp(-0.9 * dt)); }
+      if (left > 3) { const behind = Math.atan2(-dx, -dz); this.yaw += Math.atan2(Math.sin(behind - this.yaw), Math.cos(behind - this.yaw)) * (1 - Math.exp((this.riding ? -1.6 : -0.9) * dt)); }
     }
     const long = Math.hypot(dx, dz);
     if (!long) { this.hop = 0; return; }
+    if (this.riding) {
+      const step = Math.min(damp(wilds.rover.speed, DRIVING, 3, dt) * dt, this.goal ? long : Infinity);
+      let moved = wilds.drive((dx / long) * step, (dz / long) * step, dt);
+      // Around whatever is in the way.
+      if (moved < step * 0.5) moved += wilds.drive((-dz / long) * step, (dx / long) * step, dt);
+      if (this.goal && (this.stuck += moved < step * 0.5 ? dt * 4 : dt) > 9) this.goal = null;
+      return;
+    }
     const step = Math.min(SPEED * dt, this.goal ? long : Infinity);
     const next = new Vector3(at.x + (dx / long) * step, 0, at.z + (dz / long) * step);
     const free = next.clone();
@@ -196,18 +253,7 @@ export class Roam {
     }
   }
   /** Keeps a walker out of the pond, off the far hills and out of solid things. */
-  private push(p: Vector3) {
-    for (const { x, z, r } of this.park.realm.site.solids) {
-      const dx = p.x - x;
-      const dz = p.z - z;
-      const d = Math.hypot(dx, dz) || 0.001;
-      const keep = r + BODY;
-      if (d < keep) { p.x = x + (dx / d) * keep; p.z = z + (dz / d) * keep; }
-    }
-    const r = Math.hypot(p.x, p.z) || 0.001;
-    if (r < POND) { p.x *= POND / r; p.z *= POND / r; } else if (r > EDGE) { p.x *= EDGE / r; p.z *= EDGE / r; }
-    p.y = height(p.x, p.z);
-  }
+  private push(p: Vector3) { return keepOut(p, BODY, this.park.realm.site.solids); }
   private fly(dt: number) {
     const leap = this.leap!;
     const { hero } = this.park;
@@ -231,6 +277,7 @@ export class Roam {
     const { hero } = this.park;
     now.t = now.end ? 1 : Math.min(1, now.t + dt / now.act.seconds);
     now.act.frame(now.t, dt, hero);
+    if (typeof now.act.yaw === "number") this.wantYaw = now.act.yaw;
     if (now.t < 1) return;
     this.act = null;
     this.wantFar = 1;
@@ -252,7 +299,7 @@ export class Roam {
     const open = chestsOpen(steps, realm.land);
     let n = 0;
     if (!this.act) for (const play of realm.site.plays) {
-      if (n >= MARKERS || (play.chest !== undefined && play.chest >= open)) continue;
+      if (n >= MARKERS || (this.riding && play.drive) || (play.chest !== undefined && play.chest >= open)) continue;
       const near = 1 - smooth(13, 19, play.at.distanceTo(hero.at));
       if (near <= 0) continue;
       const s = near * (1.15 + 0.2 * Math.sin(time * 4 + n));
@@ -298,3 +345,5 @@ export class Roam {
 }
 const put = new Matrix4();
 const size = new Vector3();
+const seatAt = new Vector3();
+const seatTurn = new Quaternion();

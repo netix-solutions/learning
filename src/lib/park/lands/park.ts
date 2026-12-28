@@ -4,6 +4,7 @@ import { belt, hotAirBalloon, lamps, puffs, scatter, tree } from "../build";
 import { Kit, TAU, type Triple } from "../kit";
 import type { Look } from "../land";
 import type { Site } from "../site";
+import { made } from "../surface";
 
 const WOOD = "#c98a4e";
 const WOOD_LIGHT = "#e9b878";
@@ -16,6 +17,11 @@ const GREEN = "#2fbf77";
 const VIOLET = "#9a86ff";
 const ORANGE = "#ff9447";
 const LEMON = "#ffd84d";
+
+made("wood", WOOD, WOOD_LIGHT, "#a8602c", "#83522c", "#8a5a34", "#b57c48", "#d9924a");
+made("enamel", RED, BLUE, SKY, PINK, GREEN, VIOLET, ORANGE, LEMON);
+made("iron", "#77809c", "#7b89a8", "#9fa9c4");
+made("stone", "#dfe6f7", "#cfd6ea", "#e6ebf8");
 
 export const look: Look = {
   grass: "#79cf4b", light: "#a5e35f", far: "#58b957", path: "#f8dfa4", edge: "#fff2cf", shore: "#f3dc9b",

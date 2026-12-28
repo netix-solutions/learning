@@ -4,6 +4,7 @@ import { belt, lamps, scatter } from "../build";
 import { Kit, TAU, type Triple } from "../kit";
 import type { Look } from "../land";
 import { sparks, type Site } from "../site";
+import { made } from "../surface";
 
 const CREAM = "#fff8f0";
 const PINK = "#ff6fa8";
@@ -21,10 +22,13 @@ const BISCUIT = "#d99a54";
 const BISCUIT_TOP = "#f3c98a";
 const SWEETS = [RED, LEMON, SKY, PINK, MINT, GRAPE, ORANGE];
 
+made("enamel", RED, LEMON, ORANGE, GRAPE, SKY, PINK, MINT);
+made("biscuit", BISCUIT, BISCUIT_TOP, COCOA, COCOA_TOP, "#b87a3c");
+
 export const look: Look = {
   grass: "#8fe3b4", light: "#c6f5cf", far: "#ff9fc7", path: "#e8b377", edge: "#fff5ea", shore: "#ffe0ee",
   sky: ["#fff0f7", "#ffb9dc", "#8fb8ff"], fog: "#ffe3f1", shade: ["#fff2fa", "#a8dcc0"], sun: "#fff2dc",
-  water: ["#7a4226", "#a9653c", "#ffe9d2"], blades: ["#6fd9a0", "#dcffd6"], air: "sprinkles", cloud: ["#ffc7e0", "#fff4fa"],
+  water: ["#7a4226", "#a9653c", "#ffe9d2"], blades: ["#6fd9a0", "#dcffd6"], woods: ["#8f4f78", "#e79abf"], air: "sprinkles", cloud: ["#ffc7e0", "#fff4fa"],
 };
 
 /** A lollipop with a swirl on both faces. */
