@@ -5,6 +5,7 @@
 @import "../styles/prek.css";
 @import "../styles/world.css";
 @import "../styles/public.css";
+@import "../styles/front.css";
 @import "../styles/parent.css";
 @import "../styles/app.css";
 @import "../styles/coach.css";
@@ -17,7 +18,7 @@
  * Flat, bright colour with ink text. Sky for the brand, blue for actions, the
  * sun only as a character, and a colour that belongs to each subject. No gradients, no soft shadows, no
  * scenery behind content: colour fields do that work. Practice is the exception: it is played in a
- * living 3D park (styles/park.css, lib/park).
+ * living 3D park (styles/park.css, lib/park), and the front page opens in it (styles/front.css).
  *
  * The Tailwind neutrals and hues below are retuned to the palette, so utility
  * classes such as text-slate-600 or bg-sky-700 already match.

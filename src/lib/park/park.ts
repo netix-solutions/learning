@@ -25,7 +25,11 @@ export type ParkFrame = {
   dock: number | null;
   /** Another sun is already the star of this screen. */
   sunTaken: boolean;
+  /** A page that sets its own scene, such as the front page, says where everything goes. */
+  pose?: ParkPose;
 };
+/** Places are parts of the screen, from 0 to 1. Sizes are in CSS pixels. */
+export type ParkPose = { horizon: number; spots: [[number, number], [number, number]]; size: number; sun: { x: number; y: number; size: number } | null };
 
 const FOV = 52;
 const AWAY = 36;
@@ -224,6 +228,16 @@ export class Park {
       const room = Math.min(w * 0.3, h * 0.24, 200);
       this.sunShown = !sunTaken;
       this.sunGoal.set(w < h ? 0.76 : 0.72, (top + room * 0.56) / h, room / h);
+      return;
+    }
+    const { pose } = this.frame;
+    if (pose) {
+      this.horizon = pose.horizon;
+      pose.spots.forEach(([x, y], i) => this.spots[i].set(x, y));
+      this.spotSize = pose.size;
+      this.sunShown = !!pose.sun;
+      if (pose.sun) this.sunGoal.set(pose.sun.x, pose.sun.y, pose.sun.size / h);
+      else this.sunGoal.set(this.sunGoal.x, -0.3, this.sunGoal.z);
       return;
     }
     if (this.legs.length || !card || this.stage !== "round") {
@@ -658,7 +672,7 @@ export class Park {
           // Big enough to see, small enough to stay clear of the card.
           const depth = at.clone().sub(eye).dot(ahead);
           const perMeter = this.frame.height / (Math.tan((FOV * Math.PI) / 360) * 2 * depth);
-          const want = this.stage === "round" && this.frame.card ? this.spotSize / (friend.tall * perMeter) : this.spotSize;
+          const want = this.stage === "round" && (this.frame.card || this.frame.pose) ? this.spotSize / (friend.tall * perMeter) : this.spotSize;
           friend.size = damp(friend.size, Math.min(2, Math.max(0.35, want)), 4, dt);
         }
       }
