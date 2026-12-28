@@ -145,6 +145,7 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
     last = now;
     scene.advance(Math.min(0.05, gap / 1000));
     scene.draw();
+    root.toggleAttribute("data-park-sun", scene.sunShown || !!frame?.sunTaken);
     if (!scene.busy || gap > 1000 || now - openedAt < 1500) { sampled = spent = 0; return; }
     spent += gap;
     if (++sampled < SAMPLE_FRAMES && spent < SAMPLE_MS) return;
