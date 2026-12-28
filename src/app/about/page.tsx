@@ -1,124 +1,60 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Image from "next/image";
+import dashboard from "@/assets/world/dashboard.webp";
+import dinos from "@/assets/world/dinos.webp";
+import lessonStep from "@/assets/world/lesson.webp";
+import toysTall from "@/assets/world/toys-tall.webp";
+import toysWide from "@/assets/world/toys-wide.webp";
+import { Dusk } from "@/components/marketing/Dusk";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
-import { Icon, type IconName } from "@/components/ui/Icon";
-import { Sun } from "@/components/ui/Art";
+import { offerFor } from "@/components/marketing/offer";
+import { ScenePicture } from "@/components/marketing/ScenePicture";
+import { isBillingOn } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: "About — SunSharp",
-  description:
-    "SunSharp gives Florida K–5 kids fun, adaptive practice in math, reading, and science. Built by Netix Solutions.",
+  description: "SunSharp turns a few minutes of math, reading and science into a 3D adventure for children in Pre-K to grade 5. Built by Netix Solutions.",
   alternates: { canonical: "/about" },
 };
 
-const STEPS = [
-  { title: "Grown-ups set it up", desc: "A parent creates the account and adds each child with a fun username and 4-digit PIN — no email or personal info from kids." },
-  { title: "Kids practice & play", desc: "Short, game-like rounds in math, reading, and science. Every right answer moves them along a trail through a 3D world." },
-  { title: "You watch them grow", desc: "Your dashboard shows progress by subject and skill, alongside grade-level goals — so you always know how they're doing." },
+const BELIEFS = [
+  { picture: dinos, alt: "Toys in Dinosaur Valley, in front of a volcano and a long-necked dinosaur", title: "Learning comes first, then the fun.", copy: "New lands, chests and toys open with right answers. There is always something to look forward to, and practice is the way there." },
+  { picture: lessonStep, alt: "A short lesson showing 10 groups of 2 as dots, then 1 more group", tall: true, title: "A mistake is a place to start.", copy: "When a child misses a question, SunSharp shows how it works, step by step, and lets them try again. Working it out counts." },
+  { picture: dashboard, alt: "The parent dashboard, comparing one child’s last two weeks with the two before", title: "Parents should know how it’s going.", copy: "The dashboard keeps answers they got alone apart from answers with help, so what you see is honest." },
 ];
 
-const VALUES: { icon: IconName; title: string; desc: string }[] = [
-  { icon: "shield", title: "Safe & private", desc: "Kids never share an email or personal details. No ads, no tracking, ever. COPPA-aware by design." },
-  { icon: "target", title: "Actually adaptive", desc: "Questions adjust to each child and re-teach the moment they miss something — not just a wall of worksheets." },
-  { icon: "heart", title: "Made for Florida", desc: "Built for Florida families, with grade-level practice in math, reading, science, and social studies. Curriculum and benchmark coverage are expanding." },
-  { icon: "smile", title: "Genuinely fun", desc: "Bright visuals, a friendly read-aloud voice, and rewards that make kids want to come back tomorrow." },
-];
+export default async function AboutPage() {
+  const offer = offerFor(await isBillingOn());
+  return <>
+    <MarketingNav />
+    <main>
+      <section className="toy-crowd about-hero">
+        <ScenePicture first strip wide={toysWide} tall={toysTall} alt="Toy characters gathered in Sunny Park" />
+        <div className="wrap"><h1 className="headline">Practice should feel like going somewhere.</h1></div>
+      </section>
 
-export default function AboutPage() {
-  return (
-    <>
-      <MarketingNav />
+      <section className="band band-white"><div className="wrap faq">
+        <h2>Why we built it.</h2>
+        <div className="story-prose">
+          <p>Worksheets are a chore, and many learning apps are either games with little learning in them or full of ads. We wanted something children ask to open and parents feel good about.</p>
+          <p>So SunSharp is real practice, matched to grade level and Florida’s B.E.S.T. standards, inside a world that opens up as children learn. A few minutes a day is enough to move along the trail.</p>
+        </div>
+      </div></section>
 
-      <main>
-        <section className="page-hero">
-          <div className="wrap">
-            <h1 className="headline">Keep summer fun and brains sharp</h1>
-            <p>
-              Over a long summer, kids can lose months of learning — the
-              &ldquo;summer slide.&rdquo; SunSharp turns a few minutes a day into
-              a sunny habit that keeps Florida K–5 students ready for the next
-              grade, without it ever feeling like homework.
-            </p>
-          </div>
-          <Sun className="page-hero-sun" />
-        </section>
+      <section className="band"><div className="wrap">
+        <h2>What we believe.</h2>
+        <ul className="beliefs">{BELIEFS.map(({ picture, alt, title, copy, tall }) => <li key={title}><Image src={picture} alt={alt} sizes="(max-width: 900px) 92vw, 560px" data-tall={tall || undefined} /><div><h3>{title}</h3><p>{copy}</p></div></li>)}</ul>
+      </div></section>
 
-        <section className="band band-white">
-          <div className="wrap faq">
-            <h2>Why we built it</h2>
-            <div className="story-prose">
-              <p>
-                Parents kept telling us the same thing: they want their kids to
-                stay sharp over the break, but printable worksheets are a chore
-                and most apps are either babysitting or buried in ads.
-              </p>
-              <p>
-                So we built the thing we wished existed — a bright, friendly app
-                that&apos;s genuinely fun for kids and genuinely useful for
-                parents. Every question is grounded in Florida&apos;s B.E.S.T.
-                standards, the practice adapts to each child, and a parent
-                dashboard shows exactly where they shine and where they need a
-                little help.
-              </p>
-            </div>
-          </div>
-        </section>
+      <section className="band band-white"><div className="wrap faq">
+        <h2>Private and safe.</h2>
+        <div className="story-prose">
+          <p>There are no ads. Children log in with a username and PIN that a parent makes, so they never need an email address. The account belongs to the parent.</p>
+          <p>SunSharp is designed and built by <a href="https://netixsolutions.com" target="_blank" rel="noopener noreferrer" className="font-bold underline underline-offset-4">Netix Solutions, LLC</a>.</p>
+        </div>
+      </div></section>
 
-        <section className="band">
-          <div className="wrap">
-            <h2>How it works</h2>
-            <ol className="steps">
-              {STEPS.map((s, i) => (
-                <li key={s.title}>
-                  <span>{i + 1}</span>
-                  <h3>{s.title}</h3>
-                  <p>{s.desc}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="band band-white">
-          <div className="wrap">
-            <h2>What we believe</h2>
-            <div className="feature-grid">
-              {VALUES.map((v) => (
-                <div key={v.title} className="feature">
-                  <span className="feature-icon">
-                    <Icon name={v.icon} size={28} />
-                  </span>
-                  <h3>{v.title}</h3>
-                  <p>{v.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="sunrise band">
-          <div className="wrap">
-            <h2>Come and try it</h2>
-            <p className="band-lede">
-              SunSharp is designed and built by{" "}
-              <a
-                href="https://netixsolutions.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold underline underline-offset-4"
-              >
-                Netix Solutions, LLC
-              </a>
-              .
-            </p>
-            <Link href="/signup" className="cta">
-              Create your family account
-              <Icon name="right" size={24} />
-            </Link>
-          </div>
-          <Sun className="sunrise-sun" sway />
-        </section>
-      </main>
-    </>
-  );
+      <Dusk title="Come and try it." cta={offer.cta} offer={offer.short} />
+    </main>
+  </>;
 }
