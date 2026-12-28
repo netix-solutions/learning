@@ -21,9 +21,6 @@ for(const grade of ['K','1','2','3','4','5']){
    }
    if(width===390)await p.locator('main').screenshot({path:`/tmp/sunsharp-final-${surface}-${grade}.png`});
   }
-  await p.goto((process.env.APP_URL||'http://localhost:3001')+`/home-preview?grade=${grade}&garden=full&flowers=23`);
-  await p.getByText('Patch 3 of 3',{exact:true}).waitFor();await p.getByRole('button',{name:'← Previous',exact:true}).tap();await p.getByText('Patch 2 of 3',{exact:true}).waitFor();
-  assert(await p.getByText('23 flowers grown',{exact:true}).isVisible());assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`garden/${grade}/${width} overflow`);
  }
- console.log(`${grade}: home, reading, science, all lesson choices, and garden passed four phone/iPad sizes.`);
+ console.log(`${grade}: home, reading, science, all lesson choices passed four phone/iPad sizes.`);
 }await b.close()})().catch(e=>{console.error(e);process.exit(1)});

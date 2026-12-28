@@ -18,7 +18,7 @@ const INCLUDED: { icon: IconName; title: string; desc: string }[] = [
   { icon: "plus", title: "Math, Reading & Science", desc: "Thousands of K–5 questions tagged to Florida B.E.S.T." },
   { icon: "target", title: "Adaptive practice", desc: "Questions adjust to each kid and re-teach what they miss." },
   { icon: "sound", title: "Read-aloud voice", desc: "A friendly voice reads questions to early readers." },
-  { icon: "star", title: "A learning garden", desc: "Lessons and practice grow flowers. Effort counts, even when answers need another try." },
+  { icon: "star", title: "A 3D world to explore", desc: "Right answers open seven lands to walk around and play in. A miss they work out counts, too." },
   { icon: "chart", title: "Parent dashboard", desc: "See progress per subject and skill, alongside grade-level goals." },
   { icon: "clock", title: "Time goals & alerts", desc: "Set days/week + minutes/day; we email you when goals are met or about to slip." },
   { icon: "phone", title: "Installable app", desc: "Works on any phone or tablet, even offline." },

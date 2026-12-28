@@ -1,7 +1,5 @@
-import type { RewardTheme } from '@/lib/train';
-
-type Settings = { music: boolean; effects: boolean; theme: RewardTheme };
-const initial: Settings = { music: true, effects: true, theme: 'garden' };
+type Settings = { music: boolean; effects: boolean };
+const initial: Settings = { music: true, effects: true };
 let settings = initial;
 let initialized = false;
 const listeners = new Set<() => void>();
@@ -18,4 +16,3 @@ export function setAudioEnabled(kind: 'music' | 'effects', enabled: boolean) {
   publish({ ...settings, [kind]: enabled });
   try { localStorage.setItem(kind === 'music' ? 'ss-music-enabled' : 'ss-effects-enabled', enabled ? '1' : '0'); } catch { /* Keep the session preference. */ }
 }
-export function setRewardMusicTheme(theme: RewardTheme) { if (settings.theme !== theme) publish({ ...settings, theme }); }

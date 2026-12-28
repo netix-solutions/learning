@@ -1,136 +1,191 @@
 [
   {
-    "file": "/music/life-of-riley.m4a",
-    "source_sha256": "1916f05cd1860949f9241e17966d334c39852b531329e4a05802720bb154c564",
-    "sha256": "72446d5f5c46af022af8fc82e588866d19a569a4dd96e4f7ca139b9000972fb7",
-    "bytes": 2882673
+    "file": "/music/beach.m4a",
+    "sha256": "b6c6c46eb73b48073be4e133005b849e84b92efb8459ce00a8e71d8d9394f99b",
+    "bytes": 825568,
+    "duration": 67.19,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/music/bassa-island.m4a",
-    "source_sha256": "b33590971b03689711c0b47c230b72c613211d5df07ae10c4e7c165019d6db39",
-    "sha256": "92e8911a968c24a8ee1f5182020da75ed163bcc7186d42415127e79846bc1c3d",
-    "bytes": 390586
+    "file": "/music/candy.m4a",
+    "sha256": "50a76a46e148ab071226f1443151ea00d9b17b9ba4df586a201fa0fbda8ed8be",
+    "bytes": 739502,
+    "duration": 60.0,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/music/friendly-day.m4a",
-    "source_sha256": "3edfdfbd5ed38f2c723d9ea77736ac090dd19682d402c807694aaff831a63feb",
-    "sha256": "4ef8d332b4e8776836f7e5c93113a1594b34b39fcc487df3e51ac9ee8ed0834b",
-    "bytes": 836141
+    "file": "/music/dinos.m4a",
+    "sha256": "c51b19ece4c3bc3b3d3c979bc9924ea67afba3a564aa3524f2d818d368813029",
+    "bytes": 741032,
+    "duration": 60.0,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/music/fluffing-a-duck.m4a",
-    "source_sha256": "cb23b1833c35e391de10d998d6a40cfc760565ce31d23014c86025523ca8239b",
-    "sha256": "1be6cc889fb6c39611ab42305f3e1b1d779caa5b8d0c17db8aed445967842532",
-    "bytes": 820820
+    "file": "/music/home.m4a",
+    "sha256": "cc8986cd27b5444447d06a4873d89d367b319567c9bdc01bd9a2d19b88aa8558",
+    "bytes": 734656,
+    "duration": 60.0,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/music/monkeys.m4a",
-    "source_sha256": "a5bb345c23849ad0786aa0bc5157a9f2d4039660fe00282e55754d475f36dc14",
-    "sha256": "5df22bee5a2e0b531e9fa9a20b7e667071681a795bb4c1bcae65d9c9f46a73bc",
-    "bytes": 1549939
+    "file": "/music/park.m4a",
+    "sha256": "c6b0d3d86beb43090256dfa79398b0914b268f82f9d05f23918faf8ab9e656d8",
+    "bytes": 654722,
+    "duration": 53.33,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/music/carefree.m4a",
-    "source_sha256": "8433b770a630d9b1594fd484442c677907ece899a4d149954cd2e74fd733e311",
-    "sha256": "6331cf9b33bb8abfd4c3c2cdaa7b5de908f0234dec1ddf429717780c340fe3cd",
-    "bytes": 2499259
+    "file": "/music/snow.m4a",
+    "sha256": "d679e97d60e393b438ff1ff7863fe8fbdb8a69c04fed7829799b7452a56ba9e6",
+    "bytes": 706195,
+    "duration": 57.6,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/sounds/correct-1.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "5dafc5f962554abfe541b8ddc1081dd99180cb8fbb1d4958788993dc0877f85b",
-    "bytes": 64044,
-    "duration": 1.0
+    "file": "/music/space.m4a",
+    "sha256": "a376ce2695a611cfa3b870c9259a213b16eb800141cd4933999cea953c0a2639",
+    "bytes": 802663,
+    "duration": 64.62,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/sounds/correct-2.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "f0fbf2ca95a6ae64eb03ade8cc0b97f92252ab65a94f8e4666dc5a671ce41088",
-    "bytes": 64044,
-    "duration": 1.0
+    "file": "/music/trains.m4a",
+    "sha256": "c6f3caf154a45fde6a3ad228e05686752da3e887d54dc6993cbaa67d73e4603b",
+    "bytes": 645874,
+    "duration": 52.75,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/sounds/correct-3.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "a75ed4993019208ffc26a9aed0515164988ee69cf268f91a79ffced01b7ae0dd",
-    "bytes": 64044,
-    "duration": 1.0
+    "file": "/sounds/bell.wav",
+    "sha256": "19a5f891816c28809a09b03d811c3aa18d7c5fb302a24d61dfe1e3e317057d03",
+    "bytes": 80248,
+    "duration": 1.25,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/sounds/correct-4.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "aa842fa3c9b1b2596d15f81916fc436a6bb643144f098e64019820ebcef46231",
-    "bytes": 64044,
-    "duration": 1.0
+    "file": "/sounds/boing.wav",
+    "sha256": "4cfc51d5513074158ff461c25b4e9c16b3e242d4591d22f73d2dde26014310ca",
+    "bytes": 29366,
+    "duration": 0.46,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/sounds/correct-5.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "02b86a5bbfeb36932dee07cfc280963010ac85ca260667349bf2918afe5d4079",
-    "bytes": 64044,
-    "duration": 1.0
+    "file": "/sounds/chest.wav",
+    "sha256": "422525789928b0ac4f289b03df8cd4c980b9e6a5d677896c01a6af65c1ae265a",
+    "bytes": 80982,
+    "duration": 1.26,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/sounds/answer-retry.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "5399e688e2af3b8a68f0aabdd62be4fe6e3217f600ca0dea4e9b3ea7b4d2a685",
-    "bytes": 39724,
-    "duration": 0.62
+    "file": "/sounds/chug.wav",
+    "sha256": "9cbf4335d823a419fe908c6fd5e67a92cc182a258d968439af8bc3a374b6e57b",
+    "bytes": 116800,
+    "duration": 1.82,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/sounds/round-start.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "f75d686106497cb5aedd13a45f6f16817d31a2d2c9188abb67e30ba21cb51841",
-    "bytes": 54444,
-    "duration": 0.85
+    "file": "/sounds/correct.wav",
+    "sha256": "2d5c1f0f602003af22d3d6b4ad9a41e29b8db2cb5638eaabeb076c128df804ca",
+    "bytes": 44634,
+    "duration": 0.7,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/sounds/round-win.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "650c8d956696bf13a18c0366553c4dfb1ebac49c21c1f3f92815405441d170c6",
-    "bytes": 121644,
-    "duration": 1.9
+    "file": "/sounds/gate.wav",
+    "sha256": "7d2d850051504f17418a0146cfbb8feed2b5c39a8089e1ca08eba6e8f4e056a3",
+    "bytes": 135878,
+    "duration": 2.12,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
-    "file": "/sounds/star.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "166124a97dede89d5a7559a5461468be061e17827583392a76c8fd6d8fb51b4b",
-    "bytes": 26924,
-    "duration": 0.42
-  },
-  {
-    "file": "/sounds/reward-purchase.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "7c41a7da81dee31ee6eaa09bff8127379ee420c26cfed58aabf0ba3527ae64dc",
-    "bytes": 73644,
-    "duration": 1.15
-  },
-  {
-    "file": "/sounds/reward-move.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "0a904861106c8bf0b47b0e35981e6d9134a4be4cf8d808911083d0b7cc650f35",
-    "bytes": 12844,
-    "duration": 0.2
-  },
-  {
-    "file": "/sounds/reward-sell.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "12b31f4bf38ea40a315ae5d3633ea0500e344d4520ebbc694b48ba3571e9197d",
-    "bytes": 35244,
-    "duration": 0.55
-  },
-  {
-    "file": "/sounds/ui-click.wav",
-    "source": "scripts/make-sounds.py",
-    "sha256": "dfeb7324448c5ec3069a71aadb91bea1870cfb64f83b95e7c599ef217b5cf984",
-    "bytes": 4844,
-    "duration": 0.075
+    "file": "/sounds/hop.wav",
+    "sha256": "3b8ecdac79ee50cbcf4f8253e913375849fe35e59f3d55a30e9837c0698ba188",
+    "bytes": 30798,
+    "duration": 0.48,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
     "file": "/sounds/page-turn.wav",
-    "source": "scripts/make-sounds.py",
     "sha256": "67151bc42913e6d815422bf5616b59ffa9fc51826551300823ce1fa12e61bf93",
     "bytes": 21804,
-    "duration": 0.34
+    "duration": 0.34,
+    "source": "SunSharp original"
+  },
+  {
+    "file": "/sounds/pop.wav",
+    "sha256": "278af2843a30bd1bf854853f1b09427f9564aad06b78ad2116a7661e756f584e",
+    "bytes": 6758,
+    "duration": 0.1,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/ready.wav",
+    "sha256": "39e81530cf35a07a728c7e9cd8314bfb123f71a29aadd832ec8bc3e91ad73cd3",
+    "bytes": 69014,
+    "duration": 1.08,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/roar.wav",
+    "sha256": "bee83a4103932aedbe8c45cc357f65731d6dcd360d609aaba764adf672e1b1dd",
+    "bytes": 46922,
+    "duration": 0.73,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/rocket.wav",
+    "sha256": "40e61bb8c66cc0c016e6fb9539cc508397b7ab48da79d15e8c7525629f433ea0",
+    "bytes": 92740,
+    "duration": 1.45,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/sparkle.wav",
+    "sha256": "7acfd3ca77bfc2f5647a04b9051f99258bd3b970bedba36d1803a81ca15802b8",
+    "bytes": 27776,
+    "duration": 0.43,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/splash.wav",
+    "sha256": "08533777357a94e9328d2cdf2afc469bd8d45ca776caa03fce230ee9fac5e8f0",
+    "bytes": 54496,
+    "duration": 0.85,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/tap.wav",
+    "sha256": "8999a42ef1abbff19e64772e9b999cc54f8cdf5ec80ce1dcd54bbb806dd5ecac",
+    "bytes": 26254,
+    "duration": 0.41,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/whistle.wav",
+    "sha256": "a12497726887ba9c13fea335c0b8c7a7eed2a35c90fa8c5ed7f77fbbbb0d9e9d",
+    "bytes": 63946,
+    "duration": 1.0,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/whoosh.wav",
+    "sha256": "c87b095ff30d75d635f06be2ec12ae3c8765754122e5ba967ebb25877533b565",
+    "bytes": 35392,
+    "duration": 0.55,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/win.wav",
+    "sha256": "da221fb15965571490ec1f1ca36f9f2a2c73d55b98a5c9dfd79fe2df1ddf2bd7",
+    "bytes": 110244,
+    "duration": 1.72,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/wrong.wav",
+    "sha256": "e3bffb99e460cc86bd5c1f4f49585a9443423ef79e96ebcabcd31680021eb05f",
+    "bytes": 43362,
+    "duration": 0.68,
+    "source": "Made for SunSharp with ElevenLabs"
   }
 ]

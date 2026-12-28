@@ -15,7 +15,8 @@ import { DriftShapes } from "@/components/app/DriftShapes";
 import { PracticeLoading } from "@/components/PracticeLoading";
 import { SunBuddy, type SunMood } from "@/components/ui/SunBuddy";
 import { prefersStill } from "@/lib/particles";
-import { parkCue } from "@/lib/park/cues";
+import { arrived, beginJourney, journeyNow, parkCue, travel } from "@/lib/park/cues";
+import { FindBanner } from "@/components/world/FindBanner";
 import { CorrectCelebration } from "@/components/CorrectCelebration";
 import { ActivityTracker } from "@/components/ActivityTracker";
 import { playCorrect, playWrong, playQuizStart, playSound } from "@/lib/sound";
@@ -66,12 +67,17 @@ export function PracticeClient({
   studentId = "preview",
   preview,
   skill,
+  steps = 0,
+  avatar = "fox",
 }: {
   subject: Subject;
   grade: Grade;
   studentId?: string;
   preview?: PracticePreview;
   skill?: string;
+  /** How far along the trail this child is, and which figure walks it. */
+  steps?: number;
+  avatar?: string;
 }) {
   const samples=process.env.NODE_ENV==='development'?preview:undefined;
   const experience = experienceFor(grade);
@@ -103,6 +109,8 @@ export function PracticeClient({
   const [lesson, setLesson] = useState<CoachLesson | null>(null);
   const [tries, setTries] = useState<SubmittedAnswer[]>([]);
   const [followUp, setFollowUp] = useState(false);
+  const traveled = useRef(-1);
+  const [setOff, setSetOff] = useState(steps);
   const comebacks = useRef<{ skill: string; subject: string; at: number }[]>([]);
   const [secondLook, setSecondLook] = useState<string | null>(null);
   // Pre-answer "Teach me how" for arithmetic (animated numbers + voiceover).
@@ -137,6 +145,8 @@ export function PracticeClient({
       });
   }, [samples]);
 
+  useEffect(() => { beginJourney(studentId, steps, avatar); }, [studentId, steps, avatar]);
+
   function clearCoach() { setCoach(null); setLesson(null); setTries([]); }
 
   const loadQuestions = useCallback(async () => {
@@ -151,7 +161,7 @@ export function PracticeClient({
     setCorrectCount(0);
     setCombo(0);
     setMarks([]);
-    clearCoach(); setFollowUp(false); setSecondLook(null); comebacks.current=[];
+    clearCoach(); setFollowUp(false); setSecondLook(null); comebacks.current=[]; traveled.current=-1;
 
     try {
       if(samples){setQuestions(samples.map(sample=>sample.question));setPhase(samples.length?'playing':'empty');return;}
@@ -189,6 +199,7 @@ export function PracticeClient({
       }
 
       setQuestions(qs);
+      setSetOff(journeyNow().steps);
       setPhase(qs.length ? "playing" : "empty");
       if (qs.length) playQuizStart();
     } catch { setPhase("error"); }
@@ -345,6 +356,7 @@ export function PracticeClient({
       setMarks((all) => all.map((mark, i) => (i === index ? "fixed" : mark)));
       setCoach("fixed");
       parkCue({ type: "fixed" });
+      if (!samples && requestId.current) void saveFix(requestId.current, answer);
       return;
     }
     playWrong();
@@ -368,20 +380,30 @@ export function PracticeClient({
   }
   function returnCard() { cardExit.current?.cancel(); cardExit.current = null; }
 
+  /** A right answer, or a miss that was worked out, moves the child one step along the trail. In Pre-K trying is enough. */
+  function takeStep() {
+    if (traveled.current === index || !(isPreK ? result : result?.is_correct || coach === "fixed")) return Promise.resolve();
+    traveled.current = index;
+    return travel();
+  }
+
   async function next() {
     if(transitionInFlight.current || adapting || tryingMore)return;
     transitionInFlight.current=true;
     setTransitionError('');
     stop();
     if (index + 1 >= questions.length) {
+      setAdapting(true);
+      await tossCard().then(takeStep);
       playSound("win");
       setPhase("done");
       setConfettiKey((k) => k + 1);
+      returnCard(); arrived(); setAdapting(false);
       transitionInFlight.current=false;
       return;
     }
     setAdapting(true);
-    const tossed=tossCard();
+    const tossed=tossCard().then(takeStep);
     try {
       const upcoming=questions[index+1];
       const ask=(subjectId:string,skillId?:string)=>createClient().rpc("get_progressive_questions",{
@@ -408,7 +430,7 @@ export function PracticeClient({
       setIndex((i) => i + 1);
       setSelected(null);setUnsavedAnswer(null);setResult(null);setView("evidence");clearCoach();setFollowUp(false);
     } catch {setTransitionError('The next question couldn’t load. Your saved answer is safe. Try again.');}
-    finally {returnCard();transitionInFlight.current=false;setAdapting(false);}
+    finally {returnCard();arrived();transitionInFlight.current=false;setAdapting(false);}
   }
 
   // After a miss, pull a fresh question of the SAME skill and slot it in next,
@@ -429,10 +451,11 @@ export function PracticeClient({
       const queued=questions.findIndex((q,i)=>i>index&&q.skill===current.skill);
       if(!extra&&queued<0){setTransitionError('No new question for this skill right now. You can continue your round.');return;}
       setQuestions(qs=>{const copy=qs.slice();const followUp=extra??copy.splice(queued,1)[0];copy.splice(index+1,0,followUp);return copy;});
+      await tossCard().then(takeStep);
       requestId.current=null;supportUsed.current=true;
       setSelected(null);setUnsavedAnswer(null);setResult(null);setView("evidence");clearCoach();setFollowUp(true);setIndex(i=>i+1);
     } catch {setTransitionError('That practice question couldn’t load. Try again, or continue your round.');}
-    finally {transitionInFlight.current=false;setTryingMore(false);}
+    finally {returnCard();arrived();transitionInFlight.current=false;setTryingMore(false);}
   }
 
   // ---- Render states ------------------------------------------------------
@@ -472,7 +495,7 @@ export function PracticeClient({
   if (phase === "done") {
     return <>
       <Confetti fire={confettiKey} />
-      <RoundComplete grade={grade} total={questions.length} correct={correctCount} fixed={marks.filter((mark) => mark === "fixed").length} preview={!!samples} onAgain={loadQuestions} />
+      <RoundComplete grade={grade} total={questions.length} correct={correctCount} fixed={marks.filter((mark) => mark === "fixed").length} from={setOff} preview={!!samples} onAgain={loadQuestions} />
     </>;
   }
 
@@ -480,6 +503,7 @@ export function PracticeClient({
   if (isPreK && (!current.kind || current.kind === "mcq")) {
     return <>
       <CorrectCelebration fire={correctKey} streak={0} />
+      <FindBanner say={!samples} />
       {!samples&&<ActivityTracker />}
       <PreKQuestion card={card} question={current} result={result} selected={selected} busy={submitting||unsavedAnswer!==null} silent={!!samples} cheer={cheer} moving={adapting} onAnswer={submit} onNext={next}
         header={<header className="practice-top">
@@ -510,6 +534,7 @@ export function PracticeClient({
   return (
     <>
       <CorrectCelebration fire={correctKey} streak={combo} />
+      <FindBanner say={!samples && autoRead} />
       {!samples&&<ActivityTracker />}
       <main ref={playingMain} tabIndex={-1} data-grade={grade} data-subject={current.subject_id} data-streak={Math.min(combo, 5)} className={`app-screen grade-quiz practice-screen ${graded&&coach!=='lesson'?'has-feedback':''}`}>
         <DriftShapes subject={current.subject_id} />
@@ -772,6 +797,15 @@ export function PracticeClient({
       {mathHelp && <MathTeachMe parsed={mathHelp} onClose={() => setMathHelp(null)} />}
     </>
   );
+}
+
+/** Tells the server a missed question was worked out. A slow connection gets a second and a third go. */
+async function saveFix(request: string, answer: SubmittedAnswer) {
+  for (let go = 0; go < 3; go++) {
+    if (go) await new Promise((done) => setTimeout(done, 2500 * go));
+    const saved = await createClient().rpc("fix_practice_attempt", { p_request_id: request, p_answer: answer }).then(({ error }) => !error, () => false);
+    if (saved) return;
+  }
 }
 
 function Centered({ children, subject }: { children: React.ReactNode; subject: string }) {

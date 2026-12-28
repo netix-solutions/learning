@@ -13,7 +13,7 @@ const TABS: { id: string; label: string; href: string; icon: IconName }[] = [
   { id: 'home', label: 'Home', href: '/home', icon: 'home' },
   { id: 'practice', label: 'Practice', href: '/practice/daily', icon: 'bolt' },
   { id: 'learn', label: 'Lessons', href: '/learn', icon: 'bulb' },
-  { id: 'rewards', label: 'My rewards', href: '/rewards', icon: 'gift' },
+  { id: 'world', label: 'My world', href: '/world', icon: 'world' },
 ];
 
 export function StudentNavigation() {

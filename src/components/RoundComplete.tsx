@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { PreKRoundComplete } from "@/components/prek/PreKRoundComplete";
 import { CountUp } from "@/components/app/CountUp";
@@ -9,17 +9,21 @@ import { Icon } from "@/components/ui/Icon";
 import { Token } from "@/components/ui/Art";
 import { DriftShapes } from "@/components/app/DriftShapes";
 import { SunBuddy } from "@/components/ui/SunBuddy";
+import { LandPicture } from "@/components/world/LandPicture";
+import { TrailPips } from "@/components/world/TrailPips";
+import { findAt, LANDS, nextFindWords, placeAt } from "@/lib/journey";
+import { journeyNow, onJourney } from "@/lib/park/cues";
 import { prefersStill } from "@/lib/particles";
 import { playSound } from "@/lib/sound";
 import type { Grade } from "@/lib/types";
 
 /** The end of a round: what they did, counted up star by star, and where to go next. */
-type Props = { grade: Grade; total: number; correct: number; fixed?: number; preview: boolean; onAgain: () => void };
+type Props = { grade: Grade; total: number; correct: number; fixed?: number; from: number; preview: boolean; onAgain: () => void };
 export function RoundComplete(props: Props) {
   return props.grade === "PK" ? <PreKRoundComplete total={props.total} preview={props.preview} onAgain={props.onAgain} /> : <Results {...props} />;
 }
 
-function Results({ grade, total, correct, fixed = 0, preview, onAgain }: Props) {
+function Results({ grade, total, correct, fixed = 0, from, preview, onAgain }: Props) {
   // Each star rings as it lands (the delay matches .round-complete-stars), a little higher every time.
   useEffect(() => {
     if (prefersStill()) return;
@@ -27,6 +31,10 @@ function Results({ grade, total, correct, fixed = 0, preview, onAgain }: Props) 
       setTimeout(() => playSound("star", 1 + Math.min(i, 7) * 0.04), 1150 + i * 130));
     return () => timers.forEach(clearTimeout);
   }, [correct]);
+
+  // Where the round took the child on the trail, and what turned up on the way.
+  const steps = useSyncExternalStore(onJourney, () => journeyNow().steps, () => from);
+  const finds = Array.from({ length: Math.max(0, steps - from) }, (_, i) => ({ step: from + i + 1, ...findAt(from + i + 1) })).filter((find) => find.name);
 
   return (
     <main data-grade={grade} className="app-screen grade-quiz round-complete">
@@ -44,10 +52,15 @@ function Results({ grade, total, correct, fixed = 0, preview, onAgain }: Props) 
             {Array.from({ length: Math.min(total, 6) }, (_, i) => <span key={i} className="flying-token" aria-hidden="true" style={{ "--i": i } as React.CSSProperties}><Token size={34} /></span>)}
             <Token size={34} /> <strong>+{total}</strong> {total === 1 ? "token" : "tokens"}
           </p>
-          <p className="round-complete-note">{preview ? "Preview complete · no answers or rewards saved." : "Every question you tried adds to your rewards."}</p>
+          {preview && <p className="round-complete-note">Preview complete · nothing was saved.</p>}
+          <div className="round-trail">
+            <span className="round-trail-picture"><LandPicture id={LANDS[placeAt(steps).land].id} sizes="130px" /></span>
+            <p><TrailPips steps={steps} /><span aria-hidden="true">{nextFindWords(steps)}</span></p>
+          </div>
+          {finds.length > 0 && <p className="round-finds">{finds.map((find) => <span key={find.step}><Icon name={find.kind === "land" ? "world" : "gift"} size={22} /> {find.name}</span>)}</p>}
           {fixed > 0 && <p className="round-complete-fixed"><Icon name="check" size={22} /> You worked out {fixed} tricky {fixed === 1 ? "one" : "ones"}</p>}
           <div className="round-complete-actions">
-            <Link href="/rewards" className="btn-pop is-main"><Icon name="gift" size={24} /> See my rewards</Link>
+            <Link href="/world" className="btn-pop is-main"><Icon name="world" size={24} /> Play in my world</Link>
             <button type="button" onClick={onAgain} className="btn-pop">Practice again</button>
             <Link href="/home" className="btn-pop">Done for now</Link>
           </div>

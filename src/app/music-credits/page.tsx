@@ -1,18 +1,14 @@
 import Link from 'next/link';
-import { MUSIC } from '@/lib/music';
 export const metadata = { title: 'Music & sound credits — SunSharp' };
 export default function MusicCredits() {
   return <main className="mx-auto max-w-3xl px-5 py-10 text-slate-800">
     <Link href="/home" className="btn-pop bg-white px-5">Back to SunSharp</Link>
     <h1 className="headline mt-8 text-4xl sm:text-5xl">Music & sound credits</h1>
-    <p className="mt-3 leading-relaxed">Thank you to the musicians and creators who help make our little worlds sound wonderful.</p>
-    <section className="mt-7 rounded-3xl bg-white p-6"><h2 className="text-2xl font-bold">Music by Kevin MacLeod</h2>
-      <p className="mt-3">These recordings are by <a href="https://incompetech.com/" className="font-bold underline">Kevin MacLeod (incompetech.com)</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" className="font-bold underline">Creative Commons Attribution 4.0 International</a>.</p>
-      <ul className="mt-4 space-y-3">{MUSIC.map(track=><li key={track.file}><a className="font-bold text-sky-800 underline" href={`https://incompetech.com/music/royalty-free/index.html?isrc=${track.isrc}`}>{track.title}</a> — Kevin MacLeod</li>)}</ul>
-      <p className="mt-4 text-sm leading-relaxed">Adaptations: converted to AAC for smaller downloads. Playback volume is reduced; tracks may repeat or play in a sequence. No endorsement by the composer is implied.</p>
+    <section className="mt-7 rounded-3xl bg-white p-6"><h2 className="text-2xl font-bold">Music</h2>
+      <p className="mt-3 leading-relaxed">Every land has its own tune. The music was made for SunSharp with ElevenLabs.</p>
     </section>
     <section className="mt-5 rounded-3xl bg-white p-6"><h2 className="text-2xl font-bold">Sound effects</h2>
-      <p className="mt-3">The taps, chimes and cheers are SunSharp originals.</p>
+      <p className="mt-3 leading-relaxed">The hops, splashes, whistles and cheers were made for SunSharp with ElevenLabs.</p>
     </section>
   </main>;
 }

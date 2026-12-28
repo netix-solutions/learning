@@ -299,7 +299,7 @@ export function LessonJourney({ lessons, studentId, trackActivity = true, initia
                   <Link href={`/practice/${lesson.subject}`} onClick={stop} className={quiet}>Practice {subject.label.toLowerCase()}</Link>
                   {!currentDone ? <button onClick={finish} className={`${main} !bg-emerald-600`}>I explained it</button>
                     : !allComplete && suggestedNext !== lessonIndex ? <button onClick={() => selectLesson(suggestedNext)} className={main}>Next discovery</button>
-                    : <Link href="/rewards" onClick={stop} className={main}>My rewards</Link>}
+                    : <Link href="/world" onClick={stop} className={main}>My world</Link>}
                 </>}
                 {busy && <p role="status" className="sr-only">Saving your step…</p>}
               </div>}

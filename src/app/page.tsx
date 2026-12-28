@@ -11,7 +11,7 @@ import { SunBuddy } from '@/components/ui/SunBuddy';
 import { SubjectArt, Sun } from '@/components/ui/Art';
 import { TRIAL_DAYS, BASE_PRICE_CENTS, EXTRA_PRICE_CENTS, formatCents } from '@/lib/billing';
 
-const description = 'Playful K–5 math, reading and science practice, read-aloud help, four reward worlds, and clear progress insights for parents. Start your family’s SunSharp adventure.';
+const description = 'Playful K–5 math, reading and science practice, read-aloud help, a 3D world to explore, and clear progress insights for parents. Start your family’s SunSharp adventure.';
 export const metadata: Metadata = {
   title: 'SunSharp — A little practice. A big adventure.', description,
   alternates: { canonical: '/' },
@@ -24,7 +24,7 @@ const subjects = [
   { id: 'science', name: 'Science', title: 'Let their “why?” lead the way.', copy: 'Investigate living things, matter, Earth, and space through questions that invite a closer look.', topics: 'Living things · Earth · Discovery' },
 ];
 const moreSubjects = [['geography', 'Geography'], ['history', 'History'], ['civics', 'Civics'], ['economics', 'Economics']];
-const facts = ['Practice starts at your child’s grade', 'Questions read aloud, a tap away', 'Four reward worlds to build', 'No ads'];
+const facts = ['Practice starts at your child’s grade', 'Questions read aloud, a tap away', 'A 3D world to explore', 'No ads'];
 const progress = [
   { skill: 'Addition', subject: 'Math', id: 'math', status: 'Going well', width: 88 },
   { skill: 'Story details', subject: 'Reading', id: 'reading', status: 'Keep building', width: 61 },
@@ -39,11 +39,11 @@ export default async function Home() {
   const offer = billingOn ? `${TRIAL_DAYS} days free, then ${formatCents(BASE_PRICE_CENTS)}/month for your first child. ${formatCents(EXTRA_PRICE_CENTS)}/month per additional child.` : 'Free for a limited time. No credit card needed.';
   const faqs = [
     { q: 'Who is SunSharp for?', a: 'SunSharp is designed for children in kindergarten through fifth grade. A parent chooses each child’s grade, and children practice grade-level skills in math, reading, science, and more.' },
-    { q: 'Do kids and parents use the same login?', a: 'No. Parents use an email and password to manage the family and see progress. Kids use the username and PIN their parent creates to open their own practice and rewards.' },
-    { q: 'What if my child gets an answer wrong?', a: 'Trying is part of learning. Children can use hints and explanations, explore a related lesson, and keep practicing. Practice attempts earn tokens even when an answer needs more work.' },
+    { q: 'Do kids and parents use the same login?', a: 'No. Parents use an email and password to manage the family and see progress. Kids use the username and PIN their parent creates to open their own practice and world.' },
+    { q: 'What if my child gets an answer wrong?', a: 'Trying is part of learning. Children can use hints and explanations, explore a related lesson, and keep practicing. A miss they work out counts just as much as a first right answer.' },
     { q: 'Can we use it on an iPad or phone?', a: 'Yes. SunSharp works in the browser on tablets, phones, and laptops. You can also add it to your home screen for an app-like experience. An internet connection is recommended for the full experience.' },
-    { q: 'How much does it cost?', a: billingOn ? `${offer} All four reward worlds and the parent dashboard are included. See Pricing for the family plan and subscription details.` : 'SunSharp is free for a limited time, with no credit card required. You can explore the subjects, reward worlds, and parent dashboard. See Pricing for details.' },
-    { q: 'Are there ads or things kids need to pay for?', a: 'There are no ads. Kids collect reward items with tokens earned through practice and lessons. Parents manage the family account and any subscription; children do not need a payment card.' },
+    { q: 'How much does it cost?', a: billingOn ? `${offer} The whole 3D world and the parent dashboard are included. See Pricing for the family plan and subscription details.` : 'SunSharp is free for a limited time, with no credit card required. You can explore the subjects, the 3D world, and the parent dashboard. See Pricing for details.' },
+    { q: 'Are there ads or things kids need to pay for?', a: 'There are no ads. Kids open new lands and toys by practicing. Parents manage the family account and any subscription; children do not need a payment card.' },
   ];
   return <>
     <MarketingNav />
@@ -76,10 +76,10 @@ export default async function Home() {
       </div></section>
 
       <section className="band band-ink" aria-labelledby="rewards-heading"><div className="wrap">
-        <h2 id="rewards-heading">First, a little practice. Then, a world of their own.</h2>
-        <p className="band-lede">Questions earn tokens. Lessons earn tokens, too. Kids choose what to collect and make their favorite world a little more theirs.</p>
+        <h2 id="rewards-heading">Every right answer moves them through a 3D world.</h2>
+        <p className="band-lede">Your child’s own toy character hops along a trail through seven lands. Chests open on the way, and everything they find is theirs to ride, climb and play with.</p>
         <RewardWorlds />
-        <p className="world-effort"><Icon name="check" size={26} />Effort counts. Mistakes earn practice tokens, too.</p>
+        <p className="world-effort"><Icon name="check" size={26} />A miss they work out moves them forward, too.</p>
       </div></section>
 
       <section className="band band-white" aria-labelledby="parents-heading"><div className="wrap parent-split">

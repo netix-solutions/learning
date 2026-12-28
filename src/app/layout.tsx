@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "SunSharp — A little practice. A big adventure.",
   description:
-    "Playful math, reading and science practice for K–5 kids, with read-aloud help, reward worlds to build, and clear progress for parents.",
+    "Playful math, reading and science practice for K–5 kids, with read-aloud help, a 3D world to explore, and clear progress for parents.",
   applicationName: "SunSharp",
   appleWebApp: {
     capable: true,
@@ -46,13 +46,13 @@ export const metadata: Metadata = {
     url: SITE_URL,
     title: "SunSharp — A little practice. A big adventure.",
     description:
-      "Playful math, reading and science practice for K–5 kids, with read-aloud help, reward worlds to build, and clear progress for parents.",
+      "Playful math, reading and science practice for K–5 kids, with read-aloud help, a 3D world to explore, and clear progress for parents.",
   },
   twitter: {
     card: "summary_large_image",
     title: "SunSharp — A little practice. A big adventure.",
     description:
-      "Playful math, reading and science practice for K–5 kids, with read-aloud help, reward worlds to build, and clear progress for parents.",
+      "Playful math, reading and science practice for K–5 kids, with read-aloud help, a 3D world to explore, and clear progress for parents.",
   },
 };
 

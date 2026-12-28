@@ -20,10 +20,14 @@
     try { window.Capacitor?.nativePromise?.(plugin, method, options || {})?.catch(() => {}); } catch { /* In a browser. */ }
   }
   const sounds = {};
-  function play(name) {
+  /** Right answers in a row climb a scale. */
+  const STREAK = [1, 1.122, 1.26, 1.335, 1.498];
+  function play(name, rate = 1) {
     const sound = (sounds[name] ??= new Audio(name + ".wav"));
     sound.currentTime = 0;
     sound.volume = 0.4;
+    sound.preservesPitch = false;
+    sound.playbackRate = rate;
     sound.play().catch(() => {});
   }
 
@@ -107,12 +111,12 @@
         round.streak++;
         stars++;
         write("offline:stars", String(stars));
-        play("correct-" + Math.min(5, round.streak));
+        play("correct", STREAK[Math.min(STREAK.length, round.streak) - 1]);
         native("Haptics", "notification", { type: "SUCCESS" });
       } else {
         buttons[i].classList.add("wrong");
         round.streak = 0;
-        play("answer-retry");
+        play("wrong");
         native("Haptics", "impact", { style: "LIGHT" });
       }
       list_.classList.add("answered");
@@ -133,7 +137,7 @@
 
   function done() {
     const { subject, list, right } = round;
-    play("round-win");
+    play("win");
     show(subject, [starCount()], el("div", { class: "fit done" },
       el("img", { src: "sun.webp", alt: "" }),
       el("h1", { tabindex: "-1" }, right === list.length ? "Every single one!" : "Nice work!"),

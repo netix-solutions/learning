@@ -128,7 +128,7 @@ export default async function ChildDetail({
                     initialDays={goalRow?.days_per_week ?? DEFAULT_DAYS_PER_WEEK}
                     initialMinutes={goalRow?.minutes_per_day ?? DEFAULT_MINUTES_PER_DAY}
                   />
-                  <p className="report-note">Practice earns tokens for your child’s reward worlds. Rewards recognize participation; independent practice evidence shows how skills are developing.</p>
+                  <p className="report-note">Practice moves your child through their 3D world, and a miss they work out counts too. The world rewards effort; independent practice evidence shows how skills are developing.</p>
                 </>
               ),
             },

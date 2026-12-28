@@ -54,7 +54,7 @@ cpSync(new URL("offline/", mobile), offline, { recursive: true });
 const site = createRequire(import.meta.url)("../capacitor.config.js").server.url;
 writeFileSync(new URL("data.js", offline), `window.SUNSHARP = ${JSON.stringify({ site, questions })};\n`);
 for (const name of ["logo", "math", "reading", "science", "sun"]) cpSync(new URL(`src/assets/art/${name}.webp`, root), new URL(`${name}.webp`, offline));
-for (const name of ["correct-1", "correct-2", "correct-3", "correct-4", "correct-5", "answer-retry", "round-win"]) cpSync(new URL(`public/sounds/${name}.wav`, root), new URL(`${name}.wav`, offline));
+for (const name of ["correct", "wrong", "win"]) cpSync(new URL(`public/sounds/${name}.wav`, root), new URL(`${name}.wav`, offline));
 cpSync(new URL("node_modules/@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2", mobile), new URL("lexend.woff2", offline));
 // Capacitor won't start unless its first pages also exist inside the app, even though it opens the website's.
 const first = '<!doctype html><meta http-equiv="refresh" content="0;url=/offline/index.html">\n';

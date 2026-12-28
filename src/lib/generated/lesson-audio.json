@@ -348,54 +348,6 @@
       "bytes": 58976,
       "sha256": "bc115ccf52a1ba0f8ec3bf4c052cfe5ee6f4e0ca2f1918ee3b47bde6dcb007db"
     },
-    "train:ride": {
-      "id": "train:ride",
-      "text": "Let’s take your train for a ride! Choose Meadow, Hilltop, or Starlight station. Tap Go to start. You can pause or close the ride any time. If your pictures stay still, tap Arrive at station to finish. Riding is just for fun and costs no tokens.",
-      "fingerprint": "2cb5baf64e739845739e64884989f8a702a5fb76174646bb53c88dfe80fc099d",
-      "url": "/audio/lessons/2cb5baf64e739845739e64884989f8a702a5fb76174646bb53c88dfe80fc099d.mp3",
-      "bytes": 338591,
-      "sha256": "0b95682f868f8724bb2b49c706636e23e328959c956b81fb65aeeb2444df4de1"
-    },
-    "garden-hunt:daisy": {
-      "id": "garden-hunt:daisy",
-      "text": "Find the daisy. Look at the picture, then choose the matching flower below.",
-      "fingerprint": "a6b479d13543113b57edb573ec834f3d0d4bf2e96fdb568e513d7fceb800e0a0",
-      "url": "/audio/lessons/a6b479d13543113b57edb573ec834f3d0d4bf2e96fdb568e513d7fceb800e0a0.mp3",
-      "bytes": 72351,
-      "sha256": "5854f7f2e74a6507d3cf9b6bfa140c993ae9ca0332863feab166d065006bdfe4"
-    },
-    "garden-hunt:tulip": {
-      "id": "garden-hunt:tulip",
-      "text": "Find the tulip. Look at the picture, then choose the matching flower below.",
-      "fingerprint": "325c8199fec5d629a087659562f30fa81900198b88773231ad92b19ad8f2a3be",
-      "url": "/audio/lessons/325c8199fec5d629a087659562f30fa81900198b88773231ad92b19ad8f2a3be.mp3",
-      "bytes": 85725,
-      "sha256": "dd96797bb17676525f74641412592cd7ec733071fdc1d306c381b2bae4c38740"
-    },
-    "garden-hunt:sunflower": {
-      "id": "garden-hunt:sunflower",
-      "text": "Find the sunflower. Look at the picture, then choose the matching flower below.",
-      "fingerprint": "d6d23ceaa9f158fda05fc257982a9529e092d132ed75239533347bec7a9f10eb",
-      "url": "/audio/lessons/d6d23ceaa9f158fda05fc257982a9529e092d132ed75239533347bec7a9f10eb.mp3",
-      "bytes": 80710,
-      "sha256": "5da02edc048af0d339f71a7fc837e618d111cd73f7793080dbb461c1c2897965"
-    },
-    "garden-hunt:poppy": {
-      "id": "garden-hunt:poppy",
-      "text": "Find the poppy. Look at the picture, then choose the matching flower below.",
-      "fingerprint": "6e3ab84adbb5f84fcd0eacd715a4ac5ef676000c81f97b63ad63f3c408d8e08a",
-      "url": "/audio/lessons/6e3ab84adbb5f84fcd0eacd715a4ac5ef676000c81f97b63ad63f3c408d8e08a.mp3",
-      "bytes": 76948,
-      "sha256": "c6a412acdb7f4fca475e7a921f55b36165e3e60a0cae720f39a0dcbd091036f5"
-    },
-    "garden-hunt:iris": {
-      "id": "garden-hunt:iris",
-      "text": "Find the iris. Look at the picture, then choose the matching flower below.",
-      "fingerprint": "459b933fd721bfdba24aa5c821b8f418fef5ad959cb652cec471712de4e727de",
-      "url": "/audio/lessons/459b933fd721bfdba24aa5c821b8f418fef5ad959cb652cec471712de4e727de.mp3",
-      "bytes": 78202,
-      "sha256": "e0541fbfecec052d1dbe990ac987077fe59b68634bd73e024542b1b5f883c42e"
-    },
     "offline:count": {
       "id": "offline:count",
       "text": "Let’s count the stars! Touch each star as you count, then choose the number of stars you see. You can try again if you need to. This little game is just for fun while the internet takes a break.",
@@ -403,38 +355,6 @@
       "url": "/audio/lessons/271f9dbdb2a54cfb50f90210229f0007f288779e0b6a2a5a19cd7efec27d514c.mp3",
       "bytes": 187707,
       "sha256": "38807d9158423d98c2b17d9892ec24d6962a4a64288e920d6d6ee501156f95b6"
-    },
-    "home:bakery": {
-      "id": "home:bakery",
-      "text": "Welcome to your little bakery! Collect sprinkle donuts, swirl cupcakes, chocolate cake pops, cookies, croissants, and macarons. Every question you try earns one token. Finishing a lesson earns five tokens. Mistakes count too. Your first donut costs five tokens. Choose a treat and tap Buy treat. It goes right onto your bakery shelf. All reward shops use the same tokens, so you can choose what to collect next. Your treats stay saved when you take a break. Tap an item to show its buttons. Use the left and right arrows to change its place. Tap its return arrow to get half the tokens you paid back, rounded down. Items you have not collected yet are lightly covered in the shop.",
-      "fingerprint": "b016d7efd97f458f52fb6a8eac29c2edbe36238fc12b8463142f19c35b3e0831",
-      "url": "/audio/lessons/b016d7efd97f458f52fb6a8eac29c2edbe36238fc12b8463142f19c35b3e0831.mp3",
-      "bytes": 795420,
-      "sha256": "0d3344b13eb6e70c641cc00acf613f35d6274f52314f9e1f976a9807447ef704"
-    },
-    "home:dinosaurs": {
-      "id": "home:dinosaurs",
-      "text": "Welcome to your dinosaur habitat! Every question you try earns one token. Finishing a lesson earns five tokens. Mistakes count too. Your first dinosaur costs five tokens. Choose a dinosaur and tap Buy dinosaur. It joins your habitat right away. All reward shops use the same tokens, so you can choose what to collect next. Your dinosaurs stay saved when you take a break. Tap an item to show its buttons. Use the left and right arrows to change its place. Tap its return arrow to get half the tokens you paid back, rounded down. Items you have not collected yet are lightly covered in the shop.",
-      "fingerprint": "d3dd8936484b05fa81fe62c214ed37253ce8d853ee19f4462cc21e3c14f2c321",
-      "url": "/audio/lessons/d3dd8936484b05fa81fe62c214ed37253ce8d853ee19f4462cc21e3c14f2c321.mp3",
-      "bytes": 705559,
-      "sha256": "584f93ec96ea2d99eb40614c7981f948b57d5079303b29b977c4118035b7aaed"
-    },
-    "home:train": {
-      "id": "home:train",
-      "text": "All aboard! Your classic steam engine is free. Every question you try earns one token. Finishing a lesson earns five tokens. Mistakes count too. All reward shops use the same tokens. Use your tokens to unlock new engines, including a passenger engine, bullet train, cargo diesel, and green steam engine. Unlock an engine once and switch to it anytime. Your cars stay with you. You can also buy more train cars. Each new car joins your train right away. Tap a car to show its buttons. Use the left and right arrows to change its place. Tap its return arrow to get half the tokens you paid back, rounded down. Items you have not collected yet are lightly covered in the shop. Your train and tokens stay saved when you take a break.",
-      "fingerprint": "362f09f28cc35eed866797c82c4bc67999ba9b27cf2fe3a445726ad70b645d25",
-      "url": "/audio/lessons/362f09f28cc35eed866797c82c4bc67999ba9b27cf2fe3a445726ad70b645d25.mp3",
-      "bytes": 909941,
-      "sha256": "fd8e7058686ce1ea1d9056d45e1d17aea78d41b75c11ecb849cd837466b7f87c"
-    },
-    "home:garden": {
-      "id": "home:garden",
-      "text": "This is your learning garden. Finish a lesson or try five questions to grow a flower. Mistakes count too. Your flowers stay when you take a break. Keep learning, and watch your garden grow!",
-      "fingerprint": "569c3fbca8502a07e5984e938b39fb0b5dee0a9b60f0730f4bad90fdcf15b88f",
-      "url": "/audio/lessons/569c3fbca8502a07e5984e938b39fb0b5dee0a9b60f0730f4bad90fdcf15b88f.mp3",
-      "bytes": 207769,
-      "sha256": "82999e094409fe71052e1898d29c4dcc6425dd90bf50a530923a83ab33765b0e"
     },
     "home:guide": {
       "id": "home:guide",
@@ -2299,22 +2219,6 @@
       "url": "/audio/lessons/55ea3810a6769caa5682b3b9984d704ec8b9af1e4a28acb147268ba20862e163.mp3",
       "bytes": 152599,
       "sha256": "8a32ddf0bc586a353dd3f72ab5de51b99765084d8ad422488396a1fb4d40475f"
-    },
-    "home:characters": {
-      "id": "home:characters",
-      "text": "Welcome to the character shop! Every question you try earns one token. Finishing a lesson earns five tokens. Mistakes count too. Choose a character and tap Buy character. It becomes your picture right away, and it is yours to keep. Tap My characters to switch whenever you like, or to go back to your first picture. All reward shops use the same tokens, so you can choose what to collect next. Characters you have not collected yet are lightly covered in the shop.",
-      "fingerprint": "c78f1cde6d970df9513e5af2360cc678bc32bf906a672abb80426bbed50dc449",
-      "url": "/audio/lessons/c78f1cde6d970df9513e5af2360cc678bc32bf906a672abb80426bbed50dc449.mp3",
-      "bytes": 550067,
-      "sha256": "5482ecab5436d81e11d19639157e11ebad9e2cada6d4aeef59248aa47c0b0d1d"
-    },
-    "bakery:play": {
-      "id": "bakery:play",
-      "text": "Welcome to your little bakery! Look at the picture order. Tap treats on your shelf to put them on your tray. Tap a treat on your tray to put it back. When your tray matches the pictures, tap Serve order. Take your time! This is pretend play. Your treats and tokens stay yours.",
-      "fingerprint": "69fd488bc6939b3fce81de7c51b1f5ffb369ecf9e7bbf8f82f0481c1841562a1",
-      "url": "/audio/lessons/69fd488bc6939b3fce81de7c51b1f5ffb369ecf9e7bbf8f82f0481c1841562a1.mp3",
-      "bytes": 326470,
-      "sha256": "5bdd0188b98e20425c647ac1ce83470b138c0b41e3aecaa4e32ba7b501c38e52"
     }
   }
 }

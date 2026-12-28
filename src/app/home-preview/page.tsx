@@ -12,10 +12,10 @@ const subjects: Subject[] = [
   { id: "civics", name: "Civics", emoji: "🏛️", color: "purple", sort: 5 },
   { id: "economics", name: "Economics", emoji: "💰", color: "green", sort: 6 },
 ];
-export default async function HomePreview({ searchParams }: { searchParams: Promise<{ grade?: string; tokens?: string }> }) {
+export default async function HomePreview({ searchParams }: { searchParams: Promise<{ grade?: string; steps?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
   const grade = (["PK", "K", "1", "2", "3", "4", "5"].includes(params.grade ?? "") ? params.grade : "3") as Grade;
-  const tokens = params.tokens && /^\d{1,4}$/.test(params.tokens) ? Number(params.tokens) : 12;
-  return <HomeBoard name="Sunny" avatar="fox" grade={grade} subjects={grade === "PK" ? subjects.slice(0, 3) : subjects} tokens={tokens} />;
+  const steps = params.steps && /^\d{1,4}$/.test(params.steps) ? Number(params.steps) : 13;
+  return <HomeBoard name="Sunny" avatar="fox" grade={grade} subjects={grade === "PK" ? subjects.slice(0, 3) : subjects} steps={steps} />;
 }

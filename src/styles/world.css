@@ -1,0 +1,122 @@
+/*
+ * My World: the 3D world fills the screen, and everything else floats over its edges.
+ */
+body:has(.world-screen) { padding: 0; }
+body:has(.world-screen) .student-navigation { display: none; }
+.world-screen { position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: clip; background: #a7e3ff; }
+.world-still { position: absolute; inset: 0; }
+.world-screen > .park.world-play { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.world-play:focus-visible { outline: 4px solid var(--action); outline-offset: -6px; }
+
+.world-top { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left)); pointer-events: none; }
+.world-top > * { pointer-events: auto; }
+.world-name { min-width: 0; padding: 9px 22px; overflow: hidden; border-radius: 18px; background: #fff; font-size: clamp(18px, 2.4vw, 24px); font-weight: 700; letter-spacing: -.025em; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+
+.world-note-place { position: absolute; z-index: 3; top: calc(78px + env(safe-area-inset-top)); left: 16px; right: 16px; display: grid; justify-items: center; pointer-events: none; }
+.world-note { max-width: 560px; padding: 11px 22px; border-radius: 20px; background: var(--action); color: #fff; font-size: 18px; font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance; }
+
+.world-dock { position: relative; z-index: 3; display: flex; align-items: flex-end; justify-content: center; gap: 12px; padding: 0 calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); pointer-events: none; }
+.world-dock > * { pointer-events: auto; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+.world-dock > :active { transform: scale(.95); }
+.world-door { display: grid; justify-items: center; gap: 2px; width: 96px; padding: 7px 7px 6px; border-radius: 26px; background: #fff; box-shadow: inset 0 -5px 0 var(--lip); font-size: 16px; font-weight: 700; }
+.world-door-picture { position: relative; display: block; width: 100%; height: 56px; overflow: hidden; border-radius: 19px; background: var(--wash); }
+.world-door-picture > img:not([data-nimg=fill]) { width: 56px; height: 56px; margin: 0 auto; object-fit: contain; }
+.world-go { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 210px; min-height: 92px; padding: 8px 24px 12px; border-radius: 30px; background: var(--action); box-shadow: inset 0 -6px 0 var(--lip-deep); color: #fff; }
+.world-go strong { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+
+/* Steps to the next chest. */
+.trail-pips { display: inline-flex; align-items: center; gap: 7px; }
+.trail-pips i { width: 15px; height: 15px; border: 3px solid currentColor; border-radius: 50%; }
+.trail-pips i[data-on=true] { background: #ffd23f; border-color: #ffd23f; }
+
+/* ---- Map and toys ---- */
+.app-dialog.picture-dialog.world-dialog { width: min(860px, calc(100vw - 24px)); height: min(660px, calc(100dvh - 16px)); }
+.world-dialog > header h2 { flex: 1; min-width: 0; }
+.world-dialog-tabs { flex: none; max-width: 380px; width: 100%; margin: 0 auto 10px; }
+.world-dialog-note { flex: 1; text-align: center; font-size: 20px; font-weight: 700; }
+.world-tokens { display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 4px 16px 4px 10px; border-radius: 16px; background: var(--action); color: #fff; font-size: 21px; font-variant-numeric: tabular-nums; }
+.toy-price { display: flex; align-items: center; justify-content: center; gap: 5px; font-weight: 700; }
+.toy-for-sale:disabled:not([aria-busy=true]) > img { opacity: .55; filter: saturate(.6); }
+.picture-choice[aria-busy=true] { animation: toy-chosen .6s ease-in-out infinite alternate; }
+@keyframes toy-chosen { to { transform: scale(.94); } }
+.map-land { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; height: 100%; min-height: 0; padding: 6px 6px 7px; border-radius: 24px; background: var(--wash); text-align: center; transition: transform .16s ease; }
+.map-land:active:not(:disabled) { transform: scale(.95); }
+.map-land[aria-current] { background: var(--brand); }
+.map-land-picture { position: relative; flex: 1; width: 100%; min-height: 0; overflow: hidden; border-radius: 19px; }
+.map-land:disabled .map-land-picture > img { filter: grayscale(.85) brightness(1.06); opacity: .5; }
+.map-land-lock { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; background: #fff; }
+.map-land strong { flex: none; max-width: 100%; margin-top: 3px; overflow: hidden; font-size: 16px; line-height: 1.15; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
+.map-land-left { flex: none; font-size: 14px; font-weight: 600; line-height: 22px; color: var(--ink-soft); }
+.map-land-chests { display: flex; flex: none; gap: 5px; }
+.map-land-chests i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 8px; background: #17164a14; color: #17164a80; }
+.map-land-chests i[data-on=true] { background: #ffd23f; color: var(--ink); }
+
+/* ---- A trip between two questions ---- */
+[data-traveling] .practice-stage, [data-traveling] .practice-views, [data-traveling] .quiz-dock { visibility: hidden; }
+.find-banner-place { position: fixed; z-index: 30; top: calc(84px + env(safe-area-inset-top)); left: 14px; right: 14px; display: grid; justify-items: center; pointer-events: none; }
+.find-banner { display: flex; align-items: center; gap: 16px; max-width: 100%; padding: 12px 26px 12px 14px; border-radius: 28px; background: #fff; box-shadow: inset 0 -6px 0 var(--lip); color: var(--ink); }
+.find-banner-mark { display: grid; place-items: center; flex: none; width: 66px; height: 66px; border-radius: 22px; background: #ffd23f; }
+.find-banner[data-kind=land] .find-banner-mark { background: var(--action); color: #fff; }
+.find-banner p { display: grid; min-width: 0; font-size: 17px; font-weight: 600; line-height: 1.25; }
+.find-banner strong { font-size: clamp(25px, 4.5vw, 38px); font-weight: 700; letter-spacing: -.035em; line-height: 1.08; }
+
+/* ---- The trail on home and at the end of a round ---- */
+.home-world { position: relative; isolation: isolate; grid-area: world; overflow: hidden; min-width: 0; min-height: 0; border-radius: 30px; container-type: size; box-shadow: inset 0 -6px 0 var(--lip); }
+.home-world > a { display: flex; align-items: flex-end; height: 100%; padding: min(16px, 9cqh); border-radius: inherit; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+.home-world > a:active { transform: scale(.98); }
+.home-world > a:focus-visible { outline-offset: -6px; }
+.home-world img { z-index: -1; object-position: 50% 42%; }
+.home-world-words { display: grid; gap: 3px; min-width: 0; max-width: 100%; padding: 9px 18px 11px; border-radius: 20px; background: #fff; }
+.home-world-words strong { font-size: clamp(18px, min(7cqw, 17cqh), 27px); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+.home-world-words > span:not(.trail-pips) { font-size: 15px; font-weight: 500; line-height: 1.25; color: var(--ink-soft); }
+.home-world-words .trail-pips { color: var(--action); }
+@container (max-height: 130px) { .home-world-words > span:not(.trail-pips) { display: none; } .home-world-words { padding-block: 6px 7px; } }
+
+.round-trail { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 460px; margin: 16px auto 0; padding: 8px 18px 8px 8px; border-radius: 24px; background: #e9f3ff; text-align: left; }
+.round-trail-picture { position: relative; flex: none; width: 104px; height: 70px; overflow: hidden; border-radius: 18px; }
+.round-trail p { display: grid; gap: 4px; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.25; }
+.round-trail .trail-pips { color: var(--action); }
+.round-finds { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.round-finds > span { display: flex; align-items: center; gap: 7px; padding: 7px 15px 7px 10px; border-radius: 16px; background: #ffe58a; font-size: 16px; font-weight: 700; }
+
+@media (max-width: 560px) {
+  .world-top { padding-inline: 12px; }
+  .world-dock { gap: 8px; padding-inline: 10px; }
+  .world-door { width: 82px; border-radius: 23px; font-size: 15px; }
+  .world-go { flex: 1; min-width: 0; padding-inline: 10px; }
+  .world-go strong { font-size: 21px; }
+  .world-note { font-size: 16px; padding: 9px 16px; }
+  .world-dialog > header { gap: 8px; }
+  .world-dialog > header h2 { font-size: 21px; }
+  .world-tokens { padding: 4px 11px 4px 7px; font-size: 18px; }
+  .find-banner { gap: 12px; padding-right: 18px; }
+  .find-banner-mark { width: 56px; height: 56px; }
+  .home-world { border-radius: 24px; }
+  .home-world-words > span:not(.trail-pips) { display: none; }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .world-top { padding-top: calc(8px + env(safe-area-inset-top)); }
+  .world-top .practice-tool { min-height: 44px; }
+  .world-note-place { top: calc(64px + env(safe-area-inset-top)); }
+  .world-dock { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .world-door { width: 78px; padding: 5px 5px 4px; font-size: 14px; }
+  .world-door-picture { height: 38px; border-radius: 15px; }
+  .world-door-picture > img:not([data-nimg=fill]) { width: 38px; height: 38px; }
+  .world-go { min-height: 66px; padding-block: 4px 9px; }
+  .world-go strong { font-size: 20px; }
+  .find-banner-place { top: calc(62px + env(safe-area-inset-top)); }
+  .find-banner { padding-block: 7px 9px; }
+  .find-banner-mark { width: 46px; height: 46px; border-radius: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world-note { animation: world-note-in .45s var(--glide) backwards; }
+  .find-banner { animation: find-in .6s var(--spring) backwards; }
+  .find-banner-mark { animation: find-wave 1.1s ease-in-out .5s 2; }
+  @keyframes world-note-in { from { opacity: 0; transform: translateY(-16px) scale(.9); } }
+  @keyframes find-in { from { opacity: 0; transform: translateY(-60px) scale(.6); } }
+  @keyframes find-wave { 25% { transform: rotate(-14deg) scale(1.12); } 60% { transform: rotate(11deg); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-dock > *, .map-land, .home-world > a { transition: none; }
+  .picture-choice[aria-busy=true] { animation: none; }
+}

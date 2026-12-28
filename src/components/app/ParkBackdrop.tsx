@@ -1,5 +1,6 @@
 "use client";
 
+import { journeyKnown } from "@/lib/park/cues";
 import { useEffect, useRef } from "react";
 
 /**
@@ -13,7 +14,7 @@ export function ParkBackdrop() {
     let left = false;
     let close: (() => void) | undefined;
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    import("@/lib/park/run").then(({ openPark }) => { if (!left && host.current) close = openPark(host.current); }).catch(() => {});
+    Promise.all([import("@/lib/park/run"), journeyKnown()]).then(([{ openPark }]) => { if (!left && host.current) close = openPark(host.current).close; }).catch(() => {});
     return () => { left = true; close?.(); };
   }, []);
   return <div ref={host} aria-hidden="true" className="park" />;
