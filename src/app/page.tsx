@@ -87,7 +87,7 @@ export default async function Home() {
 
       <section className="toy-crowd" aria-labelledby="toys-heading">
         <ScenePicture strip wide={toysWide} tall={toysTall} alt="Toy characters gathered in Sunny Park: a panda, an astronaut, a wizard, a dragon, a robot and many more" />
-        <div className="wrap"><h2 id="toys-heading">Who will they be?</h2><p>Kids choose a toy to be. Some are free from the start, and the rest cost tokens, which they earn by practicing.</p></div>
+        <div className="wrap"><h2 id="toys-heading">Who will they be?</h2><p>Kids choose a toy to be, and can bring up to three friends along. Some toys are free from the start, and the rest cost tokens, which they earn by practicing.</p></div>
       </section>
 
       <section className="band band-white" aria-labelledby="parents-heading"><div className="wrap parent-split">
