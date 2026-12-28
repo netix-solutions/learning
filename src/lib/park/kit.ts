@@ -1,6 +1,6 @@
 import {
   BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, Euler, InstancedMesh, Matrix4, Mesh,
-  MeshLambertMaterial, Quaternion, ShaderChunk, SphereGeometry, TorusGeometry, Vector3, type Material,
+  MeshStandardMaterial, Quaternion, ShaderChunk, SphereGeometry, TorusGeometry, Vector3, type Material,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -70,19 +70,19 @@ export class Kit {
     geometry.deleteAttribute("uv");
     if (!geometry.index) geometry.setIndex(Array.from({ length: count }, (_, i) => i));
     const scale = typeof size === "number" ? new Vector3(size, size, size) : new Vector3(...size);
-    geometry.applyMatrix4(new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(...turn)), scale));
+    geometry.applyMatrix4(new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(...turn, "YXZ")), scale));
     geometry.applyMatrix4(this.base);
     this.parts.push(geometry);
     return this;
   }
 
   ball(part: Part, detail = 14) { return this.add(new SphereGeometry(1, detail, Math.max(6, Math.round(detail * 0.7))), part); }
-  box(width: number, height: number, depth: number, part: Part, round = 0.06) {
-    return this.add(new RoundedBoxGeometry(width, height, depth, 2, Math.min(round, width / 2.1, height / 2.1, depth / 2.1)), part);
+  box(width: number, height: number, depth: number, part: Part, round = 0.06, smooth = 2) {
+    return this.add(new RoundedBoxGeometry(width, height, depth, smooth, Math.min(round, width / 2.1, height / 2.1, depth / 2.1)), part);
   }
   rod(bottom: number, topRadius: number, height: number, part: Part, sides = 12) { return this.add(new CylinderGeometry(topRadius, bottom, height, sides), part); }
   cone(radius: number, height: number, part: Part, sides = 16) { return this.add(new ConeGeometry(radius, height, sides), part); }
-  ring(radius: number, thick: number, part: Part, arc = TAU) { return this.add(new TorusGeometry(radius, thick, 8, 28, arc), part); }
+  ring(radius: number, thick: number, part: Part, arc = TAU, around = 28, sides = 8) { return this.add(new TorusGeometry(radius, thick, sides, around, arc), part); }
   /** A straight bar from one point to another. */
   bar(from: Triple, to: Triple, radius: number, part: Part) {
     const a = new Vector3(...from);
@@ -93,6 +93,9 @@ export class Kit {
     return this.add(geometry, part);
   }
 
+  /** Takes in something another kit made. */
+  adopt(geometry: BufferGeometry) { this.parts.push(geometry.applyMatrix4(this.base)); return this; }
+  get empty() { return !this.parts.length; }
   geometry() {
     const joined = mergeGeometries(this.parts);
     this.parts.forEach((part) => part.dispose());
@@ -112,8 +115,8 @@ export const clock = { value: 0 };
 export const breeze = { value: 1 };
 
 /** Painted wood and leaves. Wind, wing beats and per-instance color all happen on the graphics chip. */
-export function paint(options: ConstructorParameters<typeof MeshLambertMaterial>[0] = {}) {
-  const material = new MeshLambertMaterial({ vertexColors: true, ...options });
+export function paint(options: ConstructorParameters<typeof MeshStandardMaterial>[0] = {}) {
+  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, ...options });
   // Blades and wings are single sheets: both sides catch the light the same way.
   const sheet = ShaderChunk.normal_fragment_begin.replace(/float faceDirection = [^;]+;/, "float faceDirection = 1.0;");
   material.onBeforeCompile = (shader) => {

@@ -1,6 +1,8 @@
 import { prefersStill } from "@/lib/particles";
-import { onParkCue, parkCue, parkState } from "./cues";
+import { figureFor, LANDS, placeAt } from "@/lib/journey";
+import { journeyNow, onJourney, onParkCue, parkCue, parkState, setTraveler, showFind } from "./cues";
 import { Park, type ParkFrame } from "./park";
+import { Roam, type RoamEvent } from "./roam";
 
 /** Kept between rounds, so the park opens at once the second time. */
 let kept: Promise<Park> | null = null;
@@ -30,7 +32,10 @@ function giveUp() {
 }
 
 function start(small: boolean) {
-  const opening = Park.open(small);
+  const { steps, avatar } = journeyNow();
+  const own = figureFor(avatar);
+  const buddy = LANDS[placeAt(steps).land].buddy.figure;
+  const opening = Park.open(small, steps, [own, buddy === own ? "robo-buddy" : buddy]);
   opening.then((park) => park.canvas.addEventListener("webglcontextlost", () => { if (kept === opening) giveUp(); }), () => {});
   return opening;
 }
@@ -46,7 +51,7 @@ const box = (selector: string) => {
 function measure(before: ParkFrame | null): ParkFrame {
   const card = box(".practice-screen :is(.quiz-card, .coach-card)");
   const dock = box(".quiz-dock");
-  const top = document.querySelector(".practice-top")?.getBoundingClientRect().bottom ?? 0;
+  const top = document.querySelector(".practice-top, .world-top")?.getBoundingClientRect().bottom ?? 0;
   return {
     width: innerWidth,
     height: innerHeight,
@@ -57,16 +62,30 @@ function measure(before: ParkFrame | null): ParkFrame {
   };
 }
 
-/** Opens the park inside `host` and keeps it running until the returned function is called. */
-export function openPark(host: HTMLElement): () => void {
-  if (broken) return () => {};
+export type World = {
+  /** Uses something in the land, or goes to another land. */
+  visit(land: number): Promise<void>;
+  drive(x: number, y: number): void;
+  close(): void;
+};
+export type WorldOptions = {
+  /** Walking around freely, instead of standing behind a round of practice. */
+  roam?: (event: RoamEvent) => void;
+  /** The world is on the screen, or this device cannot show it. */
+  onReady?: (works: boolean) => void;
+};
+/** Opens the world inside `host` and keeps it running until it is closed. */
+export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}): World {
+  const nothing: World = { visit: async () => {}, drive: () => {}, close: () => {} };
+  if (broken) { onReady?.(false); return nothing; }
   clearTimeout(farewell);
   const root = document.documentElement;
   const small = Math.min(innerWidth, innerHeight) < 600;
   const finest = Math.min(window.devicePixelRatio || 1, small ? 1.75 : 1.5);
   const levels = [finest, finest * 0.78, finest * 0.6];
   let level = 0;
-  let still = prefersStill();
+  // Walking around is the child's own doing, so it still moves for those who asked for less motion.
+  let still = prefersStill() && !roam;
   let closed = false;
   let shown = false;
   let raf = 0;
@@ -79,13 +98,20 @@ export function openPark(host: HTMLElement): () => void {
   let openedAt = 0;
 
   let scene: Park;
+  let feet: Roam | null = null;
   kept ??= start(small);
-  shut = close;
-  kept.then((park) => {
+  shut = () => { close(); onReady?.(false); };
+  kept.then(async (park) => {
+    const { steps, avatar } = journeyNow();
+    await park.hero.become(figureFor(avatar));
+    if (steps !== park.steps || placeAt(steps).land !== park.realm.land) await park.jumpTo(steps);
     if (closed) return;
     scene = park;
+    if (roam) park.roam = feet = new Roam(park, roam);
     host.append(scene.canvas);
+    if (process.env.NODE_ENV === "development") Object.assign(window, { __park: scene });
     reveal();
+    onReady?.(true);
   }).catch(giveUp);
 
   const rest = () => {
@@ -138,13 +164,20 @@ export function openPark(host: HTMLElement): () => void {
     // The colored screen opens like an eye, and the park is behind it.
     const screen = document.querySelector<HTMLElement>(".practice-screen, .practice-state, .round-complete");
     if (screen) host.style.backgroundColor = getComputedStyle(screen).backgroundColor;
+    scene.onFind = showFind;
+    if (!roam) setTraveler(async (steps) => {
+      if (closed) return;
+      if (still) { await scene.jumpTo(steps); rest(); return; }
+      await scene.travel(steps);
+    });
     root.dataset.park = "on";
     root.toggleAttribute("data-park-sun", scene.sunShown || !!frame?.sunTaken);
-    if (!prefersStill()) scene.canvas.animate([{ clipPath: "circle(0% at 50% 62%)" }, { clipPath: "circle(120% at 50% 62%)" }], { duration: 900, easing: "cubic-bezier(.5, 0, .2, 1)" });
+    if (!prefersStill()) void scene.iris(true);
   }
 
+  const dressed = onJourney(() => { if (shown) void scene.hero.become(figureFor(journeyNow().avatar)); });
   const quiet = onParkCue((cue) => {
-    if (!shown) return;
+    if (!shown || roam) return;
     dress();
     look();
     scene.cue(cue);
@@ -153,10 +186,26 @@ export function openPark(host: HTMLElement): () => void {
   const touch = (event: PointerEvent) => {
     const target = event.target as Element | null;
     if (!shown || still || !target?.closest(".practice-screen, .practice-loading, .round-complete")) return;
+    if (scene.hasten()) return;
     if (target.closest("button, a, input, .quiz-card, .coach-card, .quiz-dock, .practice-top, .round-complete-inner")) return;
     scene.touch(event.clientX, event.clientY);
   };
-  document.addEventListener("pointerdown", touch, { passive: true });
+  // Walking: a tap goes somewhere, a drag looks around.
+  let finger: { id: number; x: number; y: number; from: number; far: boolean } | null = null;
+  const down = (event: PointerEvent) => { if (feet && !finger) { finger = { id: event.pointerId, x: event.clientX, y: event.clientY, from: event.clientX, far: false }; host.setPointerCapture?.(event.pointerId); } };
+  const move = (event: PointerEvent) => {
+    if (!feet || event.pointerId !== finger?.id) return;
+    if (Math.abs(event.clientX - finger.from) > 12) finger.far = true;
+    if (finger.far) feet.turn(event.clientX - finger.x);
+    finger.x = event.clientX;
+  };
+  const up = (event: PointerEvent) => {
+    if (event.pointerId !== finger?.id) return;
+    if (feet && !finger.far && event.type === "pointerup") feet.tap(event.clientX, event.clientY);
+    finger = null;
+  };
+  if (roam) { host.addEventListener("pointerdown", down); host.addEventListener("pointermove", move); host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up); }
+  else document.addEventListener("pointerdown", touch, { passive: true });
   const watch = setInterval(() => { if (!document.hidden && shown) look(); }, 180);
 
   function close() {
@@ -166,12 +215,21 @@ export function openPark(host: HTMLElement): () => void {
     cancelAnimationFrame(raf);
     clearInterval(watch);
     quiet();
+    dressed();
+    setTraveler(null);
+    showFind(null);
     document.removeEventListener("pointerdown", touch);
+    host.removeEventListener("pointerdown", down); host.removeEventListener("pointermove", move); host.removeEventListener("pointerup", up); host.removeEventListener("pointercancel", up);
+    if (feet) { feet.close(); scene.roam = null; }
     scene?.canvas.remove();
     delete root.dataset.park;
     root.removeAttribute("data-park-sun");
     parkCue({ type: "gather" });
     farewell = setTimeout(forget, KEEP_MS);
   }
-  return close;
+  return {
+    visit: async (land) => { if (feet && !closed) await scene.visit(land); },
+    drive: (x, y) => feet?.drive(x, y),
+    close,
+  };
 }

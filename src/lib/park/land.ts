@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, type Matrix4, Matrix4 as M4, MeshLambertMaterial, Mesh, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, type Matrix4, Matrix4 as M4, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { TAU, type Triple } from "./kit";
 
 /** The park is a round walk: a pond in the middle, a path around it, hills all around. */
@@ -33,7 +33,23 @@ export function facing(angle: number, radius: number, turn = 0, size = 1): Matri
   return new M4().makeRotationY(angle + turn).scale(new Vector3(size, size, size)).setPosition(x, y, z);
 }
 
-export function buildLand() {
+/** The colors that make one land different from the next. The ground itself has the same shape everywhere. */
+export type Look = {
+  grass: string; light: string; far: string; path: string; edge: string; shore: string;
+  /** Horizon, middle and top of the sky. */
+  sky: [string, string, string];
+  fog: string;
+  shade: [string, string];
+  sun: string;
+  /** Deep, shallow and foam. */
+  water: [string, string, string];
+  /** Blades along the path, and what drifts through the air. */
+  blades: [string, string] | null;
+  air: "snow" | "sprinkles" | "stars" | "leaves" | null;
+  cloud: [string, string] | null;
+};
+
+export function buildLand(look: Look, solids: { x: number; z: number; r: number }[]) {
   const rings: number[] = [];
   for (let r = 0; r < 8; r += 4) rings.push(r);
   for (let r = 8; r < 13; r += 0.6) rings.push(r);
@@ -45,12 +61,12 @@ export function buildLand() {
   const place = new Float32Array(rings.length * (around + 1) * 3);
   const colors = new Float32Array(place.length);
   const index: number[] = [];
-  const grass = new Color("#79cf4b");
-  const light = new Color("#a5e35f");
-  const far = new Color("#58b957");
-  const sand = new Color("#f8dfa4");
-  const edge = new Color("#fff2cf");
-  const shore = new Color("#f3dc9b");
+  const grass = new Color(look.grass);
+  const light = new Color(look.light);
+  const far = new Color(look.far);
+  const sand = new Color(look.path);
+  const edge = new Color(look.edge);
+  const shore = new Color(look.shore);
   const color = new Color();
   rings.forEach((ring, i) => {
     for (let j = 0; j <= around; j++) {
@@ -77,18 +93,57 @@ export function buildLand() {
   geometry.setAttribute("color", new BufferAttribute(colors, 3));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
-  const material = new MeshLambertMaterial({ vertexColors: true });
-  // A little grain, so near ground is not one flat color.
+  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+  const soil = { value: footing(solids) };
+  // Grain up close, broad patches farther off, and soft shade where things meet the ground.
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.parkFooting = soil;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 parkGround;").replace("#include <begin_vertex>", "#include <begin_vertex>\nparkGround = position.xz;");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
         varying vec2 parkGround;
+        uniform sampler2D parkFooting;
         float parkHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-        float parkNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(parkHash(i), parkHash(i + vec2(1.0, 0.0)), f.x), mix(parkHash(i + vec2(0.0, 1.0)), parkHash(i + vec2(1.0)), f.x), f.y); }`)
-      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= 0.9 + 0.13 * parkNoise(parkGround * 1.7) + 0.1 * parkNoise(parkGround * 7.0);");
+        float parkNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(parkHash(i), parkHash(i + vec2(1.0, 0.0)), f.x), mix(parkHash(i + vec2(0.0, 1.0)), parkHash(i + vec2(1.0)), f.x), f.y); }
+        float parkRough(vec2 p) { return parkNoise(p * 1.9) * 0.5 + parkNoise(p * 5.3 + 7.0) * 0.32 + parkNoise(p * 17.0) * 0.18; }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        float parkFade = 1.0 / (1.0 + vViewPosition.z * 0.045);
+        diffuseColor.rgb *= 0.8 + 0.16 * parkNoise(parkGround * 0.35) + 0.28 * mix(0.5, parkRough(parkGround), parkFade);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.4, 0.42, 0.52), texture2D(parkFooting, parkGround / ${FOOTING * 2}.0 + 0.5).r);`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        float parkHere = parkRough(parkGround);
+        vec2 parkTilt = vec2(parkRough(parkGround + vec2(0.03, 0.0)) - parkHere, parkRough(parkGround + vec2(0.0, 0.03)) - parkHere) * 4.0 * parkFade;
+        normal = normalize(normal - (viewMatrix * vec4(parkTilt.x, 0.0, parkTilt.y, 0.0)).xyz);`);
   };
   const land = new Mesh(geometry, material);
   land.receiveShadow = true;
+  land.addEventListener("removed", () => soil.value?.dispose());
   return land;
+}
+
+const FOOTING = 48;
+/** A picture of the ground from above, dark where something stands on it. */
+function footing(solids: { x: number; z: number; r: number }[]) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const pen = canvas.getContext("2d")!;
+  pen.fillStyle = "#000";
+  pen.fillRect(0, 0, 512, 512);
+  pen.globalCompositeOperation = "lighten";
+  const per = 512 / (FOOTING * 2);
+  for (const { x, z, r } of solids) {
+    const at = [(x + FOOTING) * per, (z + FOOTING) * per] as const;
+    const out = (r * 1.35 + 0.5) * per;
+    const soft = pen.createRadialGradient(...at, 0, ...at, out);
+    soft.addColorStop(0, "#c8c8c8");
+    soft.addColorStop(Math.max(0.05, 1 - (0.9 * per) / out), "#a0a0a0");
+    soft.addColorStop(1, "#000000");
+    pen.fillStyle = soft;
+    pen.beginPath();
+    pen.arc(...at, out, 0, TAU);
+    pen.fill();
+  }
+  const picture = new CanvasTexture(canvas);
+  picture.flipY = false;
+  return picture;
 }

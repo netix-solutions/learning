@@ -1,14 +1,20 @@
 import {
-  Color, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, type InstancedMesh, Matrix4, NoToneMapping, PerspectiveCamera, Quaternion, Ray,
-  Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Mesh, type ShaderMaterial, Object3D,
+  Color, DirectionalLight, Fog, HemisphereLight, type InstancedMesh, Matrix4, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Ray,
+  Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Mesh, type ShaderMaterial, type Object3D,
 } from "three";
-import { buildPark, flowerBeds, garden, grass, PETALS, rainbow, type Movers } from "./build";
-import { birds, BUNNY, butterflies, FOX, Friend, Sun } from "./cast";
+import { chestsOpen, findAt, LAND_STEPS, LANDS, placeAt, type Find, type SkyTime } from "@/lib/journey";
+import { playSound } from "@/lib/sound";
+import { PETALS, rainbow } from "./build";
+import { birds, Sun } from "./cast";
 import type { ParkCue, ParkState } from "./cues";
 import { breeze, clock, dice, paint, TAU } from "./kit";
-import { buildLand, height, STOPS } from "./land";
+import { height, PATH } from "./land";
+import { Realm, treasureAt } from "./realm";
+import { Roam } from "./roam";
+import { PARTY, smooth, sparks, STEP } from "./site";
+import { Toy } from "./toy";
 
-/** Where the page has put things, in CSS pixels. The park arranges itself around them. */
+/** Where the page has put things, in CSS pixels. The world arranges itself around them. */
 export type ParkFrame = {
   width: number;
   height: number;
@@ -21,44 +27,61 @@ export type ParkFrame = {
   sunTaken: boolean;
 };
 
-const STEP = TAU / STOPS;
-const GARDEN = 90;
 const FOV = 52;
+const AWAY = 36;
+/** From here on, the next land is built quietly while the child is still in this one. */
+const LOOK_AHEAD_STOP = 9;
 const UP = new Vector3(0, 1, 0);
-const damp = (from: number, to: number, speed: number, dt: number) => to + (from - to) * Math.exp(-speed * dt);
+export const damp = (from: number, to: number, speed: number, dt: number) => to + (from - to) * Math.exp(-speed * dt);
 const glide = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const turnBetween = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 type Sprout = { mesh: InstancedMesh; slot: number; at: Vector3; turn: number; size: number; age: number };
+/** One part of a trip. `until` holds the trip at its end while something is still being made. */
+type Leg = { seconds: number; start?: () => void; run?: (t: number, dt: number) => void; until?: () => boolean };
 
 /**
- * The living park behind practice. It owns its scene and its clock, listens to
- * nobody, and is driven by `arrange` (where the page left room), `cue` (what the
- * child just did), `advance` (time passing) and `draw`.
+ * The 3D world. It owns its scene and its clock, listens to nobody, and is driven
+ * by `arrange` (where the page left room), `cue` (what the child just did),
+ * `travel` (one step along the trail), `advance` (time passing) and `draw`.
  */
 export class Park {
   readonly renderer: WebGLRenderer;
-  private scene = new Scene();
-  private camera = new PerspectiveCamera(FOV, 1, 0.5, 400);
-  private movers!: Movers;
+  readonly scene = new Scene();
+  readonly camera = new PerspectiveCamera(FOV, 1, 0.3, 420);
+  readonly hero = new Toy(0);
+  readonly buddy = new Toy(2.4);
+  realm!: Realm;
+  /** Set while the child walks around freely instead of practicing. */
+  roam: Roam | null = null;
+  onFind: (find: Find | null) => void = () => {};
+  steps = 0;
+  frame: ParkFrame = { width: 1, height: 1, top: 0, card: null, dock: null, sunTaken: false };
+  sunShown = false;
+
+  private lights!: PMREMGenerator;
+  private skyLight = new HemisphereLight("#ffffff", "#a6cf78", 1);
+  private sunLight = new DirectionalLight("#fff0cc", 3);
+  /** Comes from the child's side, so faces are never in the dark. */
+  private faceLight = new DirectionalLight("#fff8ee", 0.85);
+  private fog = new Fog("#c3efff", 48, 190);
+  private ahead: { land: number; time: SkyTime; realm: Promise<Realm>; ready: Realm | null } | null = null;
   private sun!: Sun;
-  private friends!: Friend[];
-  private meadow!: InstancedMesh;
-  private flutter!: InstancedMesh;
   private flock!: InstancedMesh;
-  private gardens!: InstancedMesh[];
   private sprouts: Sprout[] = [];
   private planted = 0;
   private bow = rainbow();
   private random = dice(99);
 
   private time = 0;
-  private frame: ParkFrame = { width: 1, height: 1, top: 0, card: null, dock: null, sunTaken: false };
   private stage: ParkState["stage"] = "gather";
   private angle = 0;
-  private walk = { from: 0, to: 0, t: 1 };
-  private stop = 0;
-  /** 0 walks with the child, 1 looks over the whole park. */
+  /** 0 sits with the child at a question, 1 looks over the whole land. */
   private aerial = 1;
+  /** 1 is a full view of the child's character on the trail. */
+  private near = 0;
+  /** 1 has turned all the way around, to what a chest just gave. */
+  private swing = 0;
   private horizon = 0.36;
   private spots = [new Vector2(0.2, 0.9), new Vector2(0.8, 0.9)];
   private spotSize = 1;
@@ -66,78 +89,119 @@ export class Park {
   private sunGoal = new Vector3(0.5, 0.2, 0);
   private glee = 0;
   private joyLeft = 0;
+  private party = 0;
   private bowGoal = 0;
   private bowLeft = 0;
   private bowGrown = 0;
   private flockLeft = 0;
   private lively = 6;
+  private gust = 1;
   private subject = new Color("#5cd3ff");
-  sunShown = false;
+  private streak = 0;
+  private legs: Leg[] = [];
+  private legTime = -1;
+  private arrived: (() => void) | null = null;
+  private hurry = 1;
 
-  /** Builds a park without ever holding the page up for long. */
-  static async open(small: boolean) {
-    const park = new Park(document.createElement("canvas"));
-    let since = performance.now();
-    for (const piece of park.build(small)) {
-      void piece;
-      if (performance.now() - since < 9) continue;
-      await new Promise((next) => setTimeout(next, 0));
-      since = performance.now();
-    }
-    await Promise.all([park.sun.ready, park.renderer.compileAsync(park.scene, park.camera)]);
+  /** Builds a world without ever holding the page up for long. */
+  static async open(small: boolean, steps: number, figures: [string, string], land?: number) {
+    const park = new Park(document.createElement("canvas"), small);
+    park.steps = steps;
+    const place = placeAt(steps);
+    const [realm] = await Promise.all([Realm.open(land ?? place.land, place.sky, small, park.lights), park.hero.become(figures[0]), park.buddy.become(figures[1]), park.sun.ready]);
+    park.enter(realm);
+    await park.renderer.compileAsync(park.scene, park.camera);
     return park;
   }
 
-  private constructor(readonly canvas: HTMLCanvasElement) {
+  private constructor(readonly canvas: HTMLCanvasElement, readonly small: boolean) {
     // Throws where there is no real graphics chip. Those devices keep the plain colored screen.
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, failIfMajorPerformanceCaveat: true });
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, failIfMajorPerformanceCaveat: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = SRGBColorSpace;
-    this.renderer.toneMapping = NoToneMapping;
+    this.renderer.toneMapping = NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
     // Only the things that never move cast shadows, so one drawing of them is enough.
     this.renderer.shadowMap.autoUpdate = false;
-    this.renderer.shadowMap.needsUpdate = true;
-
-  }
-
-  private *build(small: boolean) {
-    const paints = paint();
-    this.scene.fog = new Fog("#c3efff", 48, 190);
-    this.scene.add(new HemisphereLight("#eaf7ff", "#a6cf78", 2.15));
-    const light = new DirectionalLight("#fff0cc", 2.5);
+    this.lights = new PMREMGenerator(this.renderer);
+    this.scene.fog = this.fog;
+    const light = this.sunLight;
     light.position.set(26, 52, 20);
     light.castShadow = true;
-    light.shadow.mapSize.setScalar(small ? 1536 : 2048);
-    Object.assign(light.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 5, far: 130 });
-    light.shadow.bias = -0.0006;
-    light.shadow.normalBias = 0.06;
-    this.scene.add(light, buildLand());
-    const world = new Group();
-    yield;
-    this.movers = yield* buildPark(world, paints);
-    yield;
-    const wings = paint({ side: DoubleSide });
-    this.meadow = grass(wings, small ? 2600 : 4200);
-    world.add(this.meadow, flowerBeds(paints, 0, 170), flowerBeds(paints, 1, 170));
-    yield;
-    this.gardens = [garden(paints, 0, GARDEN), garden(paints, 1, GARDEN)];
-    this.flutter = butterflies(wings, 12);
-    this.flock = birds(wings, 7);
-    this.flock.visible = false;
-    for (let i = 0; i < 12; i++) this.flutter.setColorAt(i, PETALS[[0, 6, 4, 3, 5, 2][i % 6]]);
-    for (let i = 0; i < 7; i++) this.flock.setColorAt(i, PETALS[1]);
-    yield;
-    this.friends = [new Friend(paints, BUNNY, 0), new Friend(paints, FOX, 2.4)];
+    light.shadow.mapSize.setScalar(small ? 2048 : 3072);
+    Object.assign(light.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 5, far: 130 });
+    light.shadow.bias = -0.0005;
+    light.shadow.normalBias = 0.05;
+    light.shadow.radius = 2.5;
     this.sun = new Sun();
     this.bow.renderOrder = 1;
-    this.camera.add(this.sun.group, this.bow);
-    this.scene.add(world, ...this.gardens, this.flutter, this.flock, ...this.friends.map((f) => f.root), this.camera);
-    this.placeMovers();
+    this.faceLight.position.set(-3, 5, 4);
+    this.camera.add(this.sun.group, this.bow, this.faceLight, this.faceLight.target);
+    this.faceLight.target.position.set(0, 0, -10);
+    const wings = paint({ side: 2 });
+    this.flock = birds(wings, 7);
+    this.flock.visible = false;
+    for (let i = 0; i < 7; i++) this.flock.setColorAt(i, PETALS[1]);
+    this.scene.add(this.skyLight, light, this.flock, sparks.mesh, this.hero.root, this.buddy.root, this.camera);
+  }
+
+  /* ---- Lands ---- */
+  /** Stands in a land that is ready. The one before it is taken down. */
+  enter(realm: Realm) {
+    const before = this.realm;
+    this.realm = realm;
+    this.sprouts = [];
+    this.planted = 0;
+    this.scene.add(realm.group);
+    this.scene.environment = realm.env;
+    this.scene.environmentIntensity = realm.light.night ? 0.7 : 0.55;
+    this.fog.color.set(realm.light.look.fog);
+    [this.fog.near, this.fog.far] = realm.light.night ? [55, 230] : [48, 190];
+    this.skyLight.color.set(realm.light.look.shade[0]);
+    this.skyLight.groundColor.set(realm.light.look.shade[1]);
+    this.skyLight.intensity = realm.light.skyPower * 1.75;
+    this.sunLight.color.set(realm.light.sun);
+    this.sunLight.intensity = realm.light.sunPower;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.realm.unlock(chestsOpen(this.steps, realm.land));
+    if (before) { this.scene.remove(before.group); before.dispose(); }
+  }
+  /** Starts building a land, or returns the one already on its way. */
+  prepare(land: number, time: SkyTime) {
+    if (this.ahead?.land === land && this.ahead.time === time) return this.ahead;
+    this.ahead?.realm.then((realm) => realm.dispose(), () => {});
+    const ahead: NonNullable<Park["ahead"]> = { land, time, realm: Realm.open(land, time, this.small, this.lights), ready: null };
+    ahead.realm.then((realm) => { ahead.ready = realm; }, () => {});
+    return (this.ahead = ahead);
+  }
+  private enterAhead() {
+    if (!this.ahead?.ready) return;
+    this.enter(this.ahead.ready);
+    this.ahead = null;
+  }
+  /** Goes to another land with the screen closing and opening like an eye. */
+  async visit(land: number) {
+    const time = placeAt(this.steps).sky;
+    const ahead = this.prepare(land, time);
+    await this.iris(false);
+    await ahead.realm;
+    this.enterAhead();
+    this.roam?.land();
+    this.lively = 5;
+    this.advance(0.016);
+    this.draw();
+    void this.iris(true);
+  }
+  iris(open: boolean) {
+    this.canvas.getAnimations().forEach((a) => a.cancel());
+    const [from, to] = open ? ["0%", "125%"] : ["125%", "0%"];
+    const at = "at 50% 62%";
+    return this.canvas.animate([{ clipPath: `circle(${from} ${at})` }, { clipPath: `circle(${to} ${at})` }], { duration: open ? 800 : 480, easing: open ? "cubic-bezier(.4, 0, .2, 1)" : "cubic-bezier(.6, 0, .9, .6)", fill: "both" }).finished.then((a) => { if (open) a.cancel(); }, () => {});
   }
 
   /** True while something worth drawing smoothly is going on. */
-  get busy() { return this.lively > 0; }
-
+  get busy() { return this.lively > 0 || this.legs.length > 0 || sparks.busy || !!this.roam?.busy; }
   dress(color: string) { try { this.subject.set(color); } catch { /* Keep the last one. */ } }
 
   arrange(frame: ParkFrame, pixelRatio: number) {
@@ -155,13 +219,21 @@ export class Park {
   private compose() {
     const { width: w, height: h, card, dock, top, sunTaken } = this.frame;
     const floor = dock ?? h;
-    if (!card || this.stage !== "round") {
-      this.horizon = w < h ? 0.4 : 0.42;
+    if (this.roam) {
+      this.horizon = w < h ? 0.36 : 0.34;
+      const room = Math.min(w * 0.3, h * 0.24, 200);
+      this.sunShown = !sunTaken;
+      this.sunGoal.set(w < h ? 0.76 : 0.72, (top + room * 0.56) / h, room / h);
+      return;
+    }
+    if (this.legs.length || !card || this.stage !== "round") {
+      this.horizon = this.legs.length ? 0.38 : w < h ? 0.4 : 0.42;
       this.spots[0].set(w < h ? 0.2 : 0.13, 0.9);
       this.spots[1].set(w < h ? 0.8 : 0.87, 0.9);
       this.spotSize = 1.15;
-      this.sunShown = false;
-      this.sunGoal.set(0.5, -0.3, 0.2);
+      this.sunShown = this.legs.length > 0 && !sunTaken;
+      const room = Math.min(w * 0.3, h * 0.22, 190);
+      this.sunGoal.set(this.sunShown ? 0.8 : 0.5, this.sunShown ? (top + room * 0.56) / h : -0.3, room / h);
       return;
     }
     const above = card.top - top;
@@ -196,41 +268,42 @@ export class Park {
 
   cue(cue: ParkCue) {
     this.lively = 5;
+    const friends = [this.hero, this.buddy];
     if (cue.type === "gather") {
       this.stage = "gather";
       this.bowGoal = 0;
-      this.stop = Math.round(this.angle / STEP);
     } else if (cue.type === "question") {
-      const first = this.stage !== "round";
+      if (this.stage !== "round") this.angle = this.heading(placeAt(this.steps).stop);
       this.stage = "round";
-      this.stop += 1;
-      if (first && this.stop * STEP < this.angle) this.stop = Math.ceil(this.angle / STEP);
-      this.walk = { from: this.angle, to: this.stop * STEP, t: 0 };
-      this.friends.forEach((f) => f.rest(false));
+      friends.forEach((f) => { f.rest(false); f.greet(); });
       this.sun.feel("happy", 1);
-      this.breeze(2.4);
+      this.gust = 2.4;
+      const { stop, land, lap } = placeAt(this.steps);
+      if (stop >= LOOK_AHEAD_STOP) {
+        const next = placeAt(((lap * LANDS.length + land) + 1) * LAND_STEPS);
+        this.prepare(next.land, next.sky);
+      }
     } else if (cue.type === "pick") {
-      this.friends.forEach((f) => f.watch(6));
+      friends.forEach((f) => f.watch(6));
       this.sun.feel("think", 6);
     } else if (cue.type === "right" || cue.type === "fixed") {
-      const streak = cue.type === "right" ? cue.streak : 3;
-      this.friends[0].watch(0);
-      this.friends[1].watch(0);
-      this.friends[this.stop % 2].jump(3, true);
-      this.friends[(this.stop + 1) % 2].jump(4);
+      this.streak = cue.type === "right" ? cue.streak : 1;
+      friends.forEach((f) => f.watch(0));
+      this.hero.jump(3, true);
+      this.buddy.jump(4);
       this.sun.feel("joy", 3.2, 1.3);
       this.glee = 1;
       this.joyLeft = 3.5;
-      this.grow(Math.min(18, 9 + streak * 2));
-      if (streak >= 2) this.flockLeft = 5;
-      if (streak >= 3) { this.bowGoal = 1; this.bowLeft = 14; }
+      this.grow(Math.min(18, 9 + this.streak * 2));
+      if (this.streak >= 2) this.flockLeft = 5;
+      if (this.streak >= 3) { this.bowGoal = 1; this.bowLeft = 14; }
     } else if (cue.type === "miss") {
       // Nothing sad ever happens here. The friends wave, and a soft wind goes by.
-      this.friends.forEach((f) => { f.watch(0); f.greet(); });
+      friends.forEach((f) => { f.watch(0); f.greet(); });
       this.sun.feel("kind", 5);
-      this.breeze(1.8);
+      this.gust = 1.8;
     } else if (cue.type === "lesson") {
-      this.friends.forEach((f) => { f.rest(true); f.watch(60); });
+      friends.forEach((f) => { f.rest(true); f.watch(60); });
       this.sun.feel("happy", 1);
     } else {
       this.stage = "finish";
@@ -240,31 +313,178 @@ export class Park {
       this.flockLeft = 7;
       this.glee = 1;
       this.joyLeft = 9;
+      this.party = 9;
       this.compose();
       this.grow(26);
-      this.friends.forEach((f, i) => f.jump(9 + i, true));
+      friends.forEach((f, i) => f.jump(9 + i, true));
     }
     this.compose();
   }
 
-  private gust = 1;
-  private breeze(force: number) { this.gust = force; }
+  /* ---- One step along the trail ------------------------------------------------------------ */
+  private heading(stop: number) { return stop * STEP; }
+  /** The nearest turn of the circle for an angle, so the view never spins the long way round. */
+  private near2(angle: number) { return this.angle + turnBetween(this.angle, angle); }
 
+  /** Hops to the next stop, opens what is waiting there, and settles when it is time for the next question. */
+  travel(steps: number) {
+    this.finishTrip();
+    const from = placeAt(steps - 1);
+    const find = findAt(steps);
+    const start = this.near2(this.heading(from.stop));
+    const end = start + STEP;
+    const big = this.streak >= 3;
+    const hops = big ? 3 : 4;
+    const legs: Leg[] = [];
+    const lines = { a: 0, r: PATH };
+    const place = new Vector3();
+    const yaw = new Quaternion();
+    let hop = -1;
+    const run = (first: number, last: number, count: number, high: number, flip: boolean, lag = 0.98) => (t: number) => {
+      const s = t < 1 ? t : 1;
+      const a = first + (last - first) * s;
+      const join = smooth(0, 0.3, s);
+      const angle = lines.a + (a - lines.a) * join;
+      const radius = lines.r + (PATH - lines.r) * join;
+      const step = Math.min(count - 1, Math.floor(s * count));
+      const part = s * count - step;
+      if (step !== hop) { hop = step; playSound("hop", 0.92 + step * 0.07); }
+      place.set(Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+      place.y = height(place.x, place.z) + Math.sin(part * Math.PI) * high;
+      const heading = angle + Math.PI / 2 - 0.42;
+      const over = flip && step === count - 1 ? part * TAU : 0;
+      yaw.setFromAxisAngle(UP, heading);
+      if (over) { yaw.multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), over)); place.y += (this.hero.tall * this.hero.size * (1 - Math.cos(over))) / 2; }
+      this.hero.carry(place, yaw, 1 + 0.16 * Math.sin(part * Math.PI) - 0.14 * Math.max(0, 1 - part * 7));
+      this.buddy.goTo(Math.sin(angle - 0.085) * (PATH + 0.9), Math.cos(angle - 0.085) * (PATH + 0.9));
+      this.angle = start + (a - start) * lag;
+    };
+    const land = () => {
+      const a = Math.atan2(this.hero.at.x, this.hero.at.z);
+      this.hero.letGo(this.hero.at.x, this.hero.at.z, a + 0.4);
+      hop = -1;
+    };
+    legs.push({ seconds: 0.3, start: () => { lines.a = this.near2(Math.atan2(this.hero.at.x, this.hero.at.z)); lines.r = Math.hypot(this.hero.at.x, this.hero.at.z); this.hero.rest(false); this.buddy.rest(false); } });
+
+    if (find?.kind === "land") {
+      const next = placeAt(steps);
+      const ahead = this.prepare(next.land, next.sky);
+      const portal = start + (LAND_STEPS - 0.62 - from.stop) * STEP;
+      legs.push({ seconds: 1.1, run: run(start, portal, 3, 1, true, 0.35) });
+      legs.push({ seconds: 0.62, start: () => { land(); this.hero.jump(1); playSound("gate"); sparks.burst(this.hero.at.clone().setY(this.hero.at.y + 1.4), PARTY, 60, 6, 0.13); void this.iris(false); } });
+      legs.push({ seconds: 0.05, until: () => !!ahead.ready, run: () => {} });
+      legs.push({ seconds: 2.7, start: () => {
+        this.steps = steps;
+        this.enterAhead();
+        void this.buddy.become(this.buddyFor(next.land));
+        this.angle = 0;
+        this.hero.letGo(Math.sin(-0.02) * PATH, Math.cos(-0.02) * PATH, 0.3);
+        this.buddy.letGo(Math.sin(0.09) * PATH, Math.cos(0.09) * PATH, 0);
+        this.hero.jump(3, true); this.buddy.jump(4);
+        this.near = 0.35; this.swing = 0;
+        this.onFind(find);
+        this.bowGoal = 1; this.bowLeft = 6; this.flockLeft = 5; this.glee = 1; this.joyLeft = 4; this.party = 4;
+        this.view(0.001, true);
+        void this.iris(true);
+        playSound("win");
+      } });
+    } else {
+      legs.push({ seconds: big ? 1.25 : 1.35, run: run(start, end, hops, big ? 1.9 : 1, big) });
+      if (find) {
+        const chest = this.realm.chests[find.chest - 1];
+        const front = chest.root.position.clone().add(new Vector3(0, 0.9, 0));
+        legs.push({ seconds: 0.55, start: () => { this.steps = steps; land(); this.hero.jump(1); chest.shake(); } });
+        legs.push({ seconds: 1.05, start: () => { chest.want = 1; playSound("chest"); sparks.burst(front, PARTY, 90, 7.5, 0.13); this.glee = 1; this.joyLeft = 3; this.party = 3; this.hero.jump(2, true); this.buddy.jump(2); this.sun.feel("joy", 3, 1); if (find.kind === "tokens") this.onFind(find); } });
+        if (find.kind === "treasure") {
+          const gift = this.realm.site.treasures[find.chest - 1];
+          const at = treasureAt(find.chest - 1);
+          legs.push({ seconds: 2.7, start: () => { this.onFind(find); gift.visible = true; }, run: (t) => {
+            // The view turns around, and there stands the new toy.
+            this.swing = smooth(0, 0.22, t) * (1 - smooth(0.86, 1, t));
+            // Behind the turning view, the two friends come over to look at it.
+            if (t > 0.09 && t < 0.9 && !this.crossed) {
+              this.crossed = true;
+              const a = Math.atan2(at.x, at.z);
+              this.hero.snap(Math.sin(a + 0.062) * 36.4, Math.cos(a + 0.062) * 36.4, a + Math.PI);
+              this.buddy.snap(Math.sin(a - 0.062) * 36.4, Math.cos(a - 0.062) * 36.4, a + Math.PI);
+              this.hero.jump(3, true); this.buddy.jump(4);
+            }
+            if (t > 0.93 && this.crossed) {
+              this.crossed = false;
+              const a = Math.atan2(at.x, at.z);
+              this.hero.snap(Math.sin(a) * PATH, Math.cos(a) * PATH, a); this.buddy.snap(Math.sin(a - 0.085) * PATH, Math.cos(a - 0.085) * PATH, a);
+            }
+            const s = Math.min(1, Math.max(0, t * 3.2 - 0.35));
+            const grown = s >= 1 ? 1 : Math.max(0.001, 1 - Math.exp(-6 * s) * Math.cos(s * 12));
+            gift.position.copy(at).multiplyScalar(1 - grown);
+            gift.scale.setScalar(grown);
+            if (s > 0 && !this.popped) { this.popped = true; sparks.burst(at.clone().setY(at.y + 1.6), PARTY, 60, 7, 0.16); playSound("star"); }
+          } });
+          legs.push({ seconds: 0, start: () => { this.popped = this.crossed = false; this.swing = 0; gift.position.set(0, 0, 0); gift.scale.setScalar(1); } });
+        } else legs.push({ seconds: 0.9 });
+      } else legs.push({ seconds: 0.35, start: () => { this.steps = steps; land(); this.hero.jump(1); this.buddy.jump(1); sparks.burst(this.hero.at.clone().setY(this.hero.at.y + 0.3), PARTY, big ? 40 : 16, 4, 0.09); } });
+    }
+    this.legs = legs;
+    this.legTime = -1;
+    this.hurry = 1;
+    this.compose();
+    return new Promise<void>((done) => { this.arrived = done; });
+  }
+  private popped = false;
+  private crossed = false;
+  private buddyFor(land: number) { const own = LANDS[land].buddy.figure; return own === this.hero.name ? "robo-buddy" : own; }
+  /** A tap during a trip makes it quick. */
+  hasten() { if (!this.legs.length) return false; this.hurry = 3.5; return true; }
+
+  private walk(dt: number) {
+    let left = dt * this.hurry;
+    while (this.legs.length) {
+      const leg = this.legs[0];
+      if (this.legTime < 0) { this.legTime = 0; leg.start?.(); }
+      this.legTime += left;
+      leg.run?.(leg.seconds ? Math.min(1, this.legTime / leg.seconds) : 1, left);
+      if (this.legTime < leg.seconds || (leg.until && !leg.until())) return;
+      left = leg.until ? 0 : this.legTime - leg.seconds;
+      this.legs.shift();
+      this.legTime = -1;
+    }
+    this.finishTrip();
+  }
+  private finishTrip() {
+    const done = this.arrived;
+    this.arrived = null;
+    this.legs = [];
+    this.legTime = -1;
+    if (this.hero.held && !this.roam) this.hero.letGo(this.hero.at.x, this.hero.at.z, this.hero.heading);
+    if (done) { this.lively = 4; this.compose(); done(); }
+  }
+  /** Goes straight to a step, for a world that holds still. */
+  async jumpTo(steps: number) {
+    const before = placeAt(this.steps);
+    const place = placeAt(steps);
+    this.steps = steps;
+    if (place.land !== this.realm.land || place.sky !== before.sky) {
+      await this.prepare(place.land, place.sky).realm;
+      this.enterAhead();
+      await this.buddy.become(this.buddyFor(place.land));
+    } else this.realm.unlock(chestsOpen(steps, place.land));
+    this.settle({ stage: this.stage, index: 0 });
+  }
+
+  /* ---- Flowers ---- */
   /** A finger on the grass plants a flower there. Returns false when it touched the sky. */
   touch(x: number, y: number) {
     const at = this.ground(x / this.frame.width, y / this.frame.height);
     if (!at) return false;
     this.lively = 3;
     this.plant(at, 0);
-    this.friends[x < this.frame.width / 2 ? 0 : 1].jump(1);
+    playSound("pop", 0.9 + Math.random() * 0.4);
+    sparks.burst(at.clone().setY(at.y + 0.3), PARTY, 8, 3, 0.07);
+    (x < this.frame.width / 2 ? this.hero : this.buddy).jump(1);
     this.glee = Math.max(this.glee, 0.4);
     return true;
   }
-
   private grow(count: number) {
-    // An answer can come before the walk is over. The flowers wait for the child to arrive.
-    if (this.walk.t < 1) { this.waiting = count; return; }
-    this.waiting = 0;
     const { width: w, height: h, card, dock } = this.frame;
     const floor = (dock ?? h) / h;
     for (let i = 0; i < count; i++) {
@@ -279,15 +499,13 @@ export class Park {
       } else y = 0.68 + this.random() * 0.28;
       const at = this.ground(x, y);
       // Friends keep a clear spot to stand on.
-      if (at && this.friends.every((f) => f.root.position.distanceTo(at) > 0.62)) this.plant(at, i * 0.05);
+      if (at && [this.hero, this.buddy].every((f) => f.at.distanceTo(at) > 0.62)) this.plant(at, i * 0.05);
     }
   }
-
-  private waiting = 0;
-
-  private plant(at: Vector3, wait: number) {
-    const slot = this.planted++ % (GARDEN * 2);
-    const mesh = this.gardens[slot % 2];
+  plant(at: Vector3, wait: number) {
+    const { gardens, flowers } = this.realm;
+    const slot = this.planted++ % (flowers * 2);
+    const mesh = gardens[slot % 2];
     const index = slot >> 1;
     this.sprouts = this.sprouts.filter((s) => s.mesh !== mesh || s.slot !== index);
     mesh.setColorAt(index, slot % 3 ? PETALS[Math.floor(this.random() * PETALS.length)] : this.subject);
@@ -295,30 +513,33 @@ export class Park {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     this.sprouts.push({ mesh, slot: index, at, turn: this.random() * TAU, size: 0.55 + this.random() * 0.4, age: -wait });
   }
-
   private raise(sprout: Sprout, grown: number) {
     // Springs up a little too tall, then settles.
     const s = grown >= 1 ? 1 : Math.max(0, 1 - Math.exp(-5.5 * grown) * Math.cos(grown * 11));
-    placeAt.compose(sprout.at, turnTo.setFromAxisAngle(UP, sprout.turn + (1 - Math.min(1, grown)) * 2.4), scaleTo.set(sprout.size * Math.min(1, s * 1.1), sprout.size * s, sprout.size * Math.min(1, s * 1.1)));
-    sprout.mesh.setMatrixAt(sprout.slot, placeAt);
+    putAt.compose(sprout.at, turnTo.setFromAxisAngle(UP, sprout.turn + (1 - Math.min(1, grown)) * 2.4), scaleTo.set(sprout.size * Math.min(1, s * 1.1), sprout.size * s, sprout.size * Math.min(1, s * 1.1)));
+    sprout.mesh.setMatrixAt(sprout.slot, putAt);
     sprout.mesh.instanceMatrix.needsUpdate = true;
   }
 
-  /** The point on the ground under a point on the screen, both from 0 to 1. */
-  private ground(x: number, y: number) {
+  /** A line from the eye through a point on the screen, both from 0 to 1. */
+  ray(x: number, y: number) {
     const from = new Vector3(x * 2 - 1, 1 - y * 2, -1).unproject(this.camera);
     const to = new Vector3(x * 2 - 1, 1 - y * 2, 0.5).unproject(this.camera);
-    const ray = new Ray(from, to.sub(from).normalize());
+    return new Ray(from, to.sub(from).normalize());
+  }
+  /** The point on the ground under a point on the screen. */
+  ground(x: number, y: number, far = 46) {
+    const ray = this.ray(x, y);
     if (ray.direction.y > -0.03) return null;
     const at = new Vector3();
     let near = 0;
-    for (let d = 1; d < 46; d += 0.8) {
+    for (let d = 1; d < far; d += 0.8) {
       ray.at(d, at);
       if (at.y < height(at.x, at.z)) {
-        for (let far = d, i = 0; i < 7; i++) {
-          const middle = (near + far) / 2;
+        for (let end = d, i = 0; i < 7; i++) {
+          const middle = (near + end) / 2;
           ray.at(middle, at);
-          if (at.y < height(at.x, at.z)) far = middle; else near = middle;
+          if (at.y < height(at.x, at.z)) end = middle; else near = middle;
         }
         at.y = height(at.x, at.z);
         return Math.hypot(at.x, at.z) > 12 ? at : null;
@@ -328,40 +549,37 @@ export class Park {
     return null;
   }
 
-  /** Jumps to where the round already is, for a park that opened late or that holds still. */
+  /** Jumps to where the child already is, for a world that opened late or that holds still. */
   settle(state: ParkState) {
     this.stage = state.stage;
-    if (state.stage === "round") this.stop = Math.max(1, this.stop);
-    this.angle = this.stop * STEP;
-    this.walk = { from: this.angle, to: this.angle, t: 1 };
+    this.angle = this.heading(placeAt(this.steps).stop);
     this.aerial = state.stage === "round" ? 0 : 1;
+    this.near = this.swing = 0;
     this.compose();
+    if (this.roam) { this.roam.land(); return; }
     this.view(1, true);
     this.view(1, true);
-    this.friends.forEach((f, i) => { const at = this.ground(this.spots[i].x, this.spots[i].y); if (at) f.goTo(at.x, at.z); });
+    [this.hero, this.buddy].forEach((f, i) => { const at = this.ground(this.spots[i].x, this.spots[i].y); if (at) f.snap(at.x, at.z, this.angle); });
   }
 
+  /* ---- The view ---- */
   private view(dt: number, now = false) {
     const speed = now ? 1e6 : 1;
-    if (this.stage === "round") {
-      if (this.walk.t < 1) {
-        this.walk.t = Math.min(1, this.walk.t + dt / 1.7);
-        this.angle = this.walk.from + (this.walk.to - this.walk.from) * glide(this.walk.t);
-        if (this.walk.t === 1 && this.waiting) this.grow(this.waiting);
-      }
-    } else this.angle += dt * (this.stage === "finish" ? 0.05 : 0.035);
-    this.aerial = damp(this.aerial, this.stage === "round" ? 0 : this.stage === "finish" ? 0.8 : 1, 1.9 * speed, dt);
     this.shift = damp(this.shift, this.horizon, 3.4 * speed, dt);
-
-    const portrait = this.camera.aspect < 0.8;
-    const away = 36 + this.aerial * 4;
-    const striding = this.walk.t < 1 ? Math.sin(this.walk.t * Math.PI) : 0;
-    const x = Math.sin(this.angle) * away;
-    const z = Math.cos(this.angle) * away;
-    const tall = height(x, z) + (portrait ? 4.1 : 3.7) + this.aerial * 4.2 + striding * Math.abs(Math.sin(this.walk.t * 13)) * 0.16;
-    this.camera.position.set(x, tall + 0.05 * Math.sin(this.time * 0.7), z);
-    this.camera.rotation.set(0, this.angle + 0.012 * Math.sin(this.time * 0.31) - striding * 0.1, 0, "YXZ");
-    this.camera.fov = FOV;
+    if (this.roam) this.roam.view(this.camera, dt);
+    else {
+      const trip = this.legs.length > 0;
+      if (this.stage !== "round" && !trip) this.angle += dt * (this.stage === "finish" ? 0.05 : 0.035);
+      this.aerial = damp(this.aerial, this.stage === "round" || trip ? 0 : this.stage === "finish" ? 0.8 : 1, 1.9 * speed, dt);
+      this.near = damp(this.near, trip ? 1 : 0, 4.2 * speed, dt);
+      const portrait = this.camera.aspect < 0.8;
+      const away = AWAY - this.near * (portrait ? 1.6 : 3) - this.swing * (portrait ? 5 : 3.5);
+      const x = Math.sin(this.angle) * away;
+      const z = Math.cos(this.angle) * away;
+      const tall = height(x, z) + (portrait ? 4.1 : 3.7) + this.aerial * 4.2 - this.near * 0.5;
+      this.camera.position.set(x, tall + 0.05 * Math.sin(this.time * 0.7), z);
+      this.camera.rotation.set(0, this.angle - glide(this.swing) * Math.PI + 0.012 * Math.sin(this.time * 0.31), 0, "YXZ");
+    }
     this.camera.updateProjectionMatrix();
     // Slides the view up or down like an architect's camera, so trees stay upright wherever the horizon goes.
     this.camera.projectionMatrix.elements[9] = -(1 - 2 * this.shift);
@@ -369,31 +587,6 @@ export class Park {
     this.camera.updateMatrixWorld();
   }
   private shift = 0.36;
-
-  private placeMovers() {
-    const m = this.movers;
-    const t = this.time;
-    m.ducks.forEach((duck, i) => {
-      const a = -t * 0.075 - (i ? 0.13 + i * 0.12 : 0);
-      const r = 7.4 + Math.sin(a * 3) * 0.7;
-      duck.position.set(Math.sin(a) * r, -0.42 + 0.035 * Math.sin(t * 2 + i), Math.cos(a) * r);
-      duck.rotation.y = a - Math.PI / 2;
-    });
-    m.boats.forEach((boat, i) => {
-      const a = t * 0.045 + i * 2.6;
-      const r = 4 + i * 1.3;
-      boat.position.set(Math.sin(a) * r, -0.45 + 0.04 * Math.sin(t * 1.3 + i), Math.cos(a) * r);
-      boat.rotation.set(0.05 * Math.sin(t * 1.1 + i), a + Math.PI / 2, 0.06 * Math.sin(t * 0.9 + i));
-    });
-    m.balloons.forEach((balloon, i) => {
-      const a = (i / m.balloons.length) * TAU + 0.35 + t * 0.006;
-      const r = i % 2 ? 11 : 21;
-      balloon.position.set(Math.sin(a) * r, (i % 2 ? 8.6 : 13) + 0.9 * Math.sin(t * 0.32 + i * 1.7) + this.aloft * (3 + (i % 3) * 2.2), Math.cos(a) * r);
-      balloon.rotation.set(0.03 * Math.sin(t * 0.6 + i), t * 0.06 + i, 0.035 * Math.sin(t * 0.5 + i * 2));
-      balloon.scale.setScalar(i % 2 ? 0.85 : 1.15);
-    });
-  }
-  private aloft = 0;
 
   /** Moves everything on by `dt` seconds. */
   advance(dt: number) {
@@ -404,33 +597,23 @@ export class Park {
     this.gust = damp(this.gust, 1, 0.9, dt);
     breeze.value = this.gust;
     this.joyLeft -= dt;
+    this.party = Math.max(0, this.party - dt);
     this.glee = damp(this.glee, this.joyLeft > 0 ? 1 : 0, 1.6, dt);
-    this.aloft = damp(this.aloft, this.stage === "finish" ? 1 : 0, 0.7, dt);
+    if (this.legs.length) this.walk(dt);
+    this.realm.advance(t, dt, this.glee, this.party);
+    this.roam?.advance(dt, t);
     this.view(dt);
-
-    const m = this.movers;
-    this.turning += dt * (0.32 + this.glee * 1.7);
-    m.carousel.rotation.y = this.turning;
-    m.windmill.rotation.z = -this.turning * 1.15;
-    m.spinner.rotation.y = -this.turning * 1.4;
-    this.swinging += dt * 1.7;
-    m.swings.forEach((swing, i) => { swing.rotation.x = Math.sin(this.swinging + i * 1.9) * (0.26 + this.glee * 0.42); });
-    m.seesaw.rotation.z = Math.sin(this.swinging * 0.8) * 0.21;
-    m.clouds.rotation.y = t * 0.0045;
-    this.placeMovers();
-
+    sparks.update(dt);
     this.sprouts = this.sprouts.filter((sprout) => {
       sprout.age += dt;
       if (sprout.age > 0) this.raise(sprout, sprout.age);
       return sprout.age < 1.6;
     });
-
     this.sky(dt);
     this.company(dt);
   }
   draw() { this.renderer.render(this.scene, this.camera); }
-  private turning = 0;
-  private swinging = 0;
+  celebrate(seconds: number) { this.glee = 1; this.joyLeft = seconds; this.party = seconds; this.sun.feel("joy", seconds, 1); }
 
   /** Everything that hangs in front of the camera: the sun and the rainbow. */
   private sky(dt: number) {
@@ -465,68 +648,77 @@ export class Park {
   /** The friends, the butterflies and the birds. */
   private company(dt: number) {
     const eye = this.camera.position;
-    this.friends.forEach((friend, i) => {
-      const at = this.ground(this.spots[i].x, this.spots[i].y);
-      if (at) {
-        friend.goTo(at.x, at.z);
-        // Big enough to see, small enough to stay clear of the card.
-        const depth = at.clone().sub(eye).dot(this.camera.getWorldDirection(ahead));
-        const perMeter = this.frame.height / (Math.tan((FOV * Math.PI) / 360) * 2 * depth);
-        const want = this.stage === "round" && this.frame.card ? this.spotSize / (1.55 * perMeter) : this.spotSize;
-        friend.size = damp(friend.size, Math.min(2, Math.max(0.35, want)), 4, dt);
+    this.camera.getWorldDirection(ahead);
+    if (!this.roam) [this.hero, this.buddy].forEach((friend, i) => {
+      if (this.legs.length) friend.size = damp(friend.size, 1.3, 5, dt);
+      else {
+        const at = this.ground(this.spots[i].x, this.spots[i].y);
+        if (at) {
+          friend.goTo(at.x, at.z);
+          // Big enough to see, small enough to stay clear of the card.
+          const depth = at.clone().sub(eye).dot(ahead);
+          const perMeter = this.frame.height / (Math.tan((FOV * Math.PI) / 360) * 2 * depth);
+          const want = this.stage === "round" && this.frame.card ? this.spotSize / (friend.tall * perMeter) : this.spotSize;
+          friend.size = damp(friend.size, Math.min(2, Math.max(0.35, want)), 4, dt);
+        }
       }
       friend.update(dt, this.time, eye, this.stage === "finish");
     });
 
     const t = this.time;
     const right = side.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
-    this.camera.getWorldDirection(ahead);
-    for (let i = 0; i < this.flutter.count; i++) {
-      const own = i * 1.713;
-      const near = 8.5 + (i % 4) * 2.2;
-      const wide = near * 0.49 * this.camera.aspect;
-      const across = Math.sin(t * 0.23 + own * 2.1) * wide * 1.02 + Math.sin(t * 0.9 + own) * 0.35;
-      point.copy(eye).addScaledVector(ahead, near).addScaledVector(right, across);
-      const rise = 0.55 + (i % 3) * 0.45 + 0.4 * Math.sin(t * 1.1 + own * 3) + this.glee * (0.7 + (i % 5) * 0.65);
-      point.y = height(point.x, point.z) + rise;
-      turnTo.setFromAxisAngle(UP, this.angle + Math.PI / 2 + Math.sin(t * 0.7 + own) * 1.6);
-      placeAt.compose(point, turnTo, scaleTo.setScalar(0.85));
-      this.flutter.setMatrixAt(i, placeAt);
+    const yaw = this.camera.rotation.y;
+    const flutter = this.realm.flutter;
+    if (flutter) {
+      for (let i = 0; i < flutter.count; i++) {
+        const own = i * 1.713;
+        const near = 8.5 + (i % 4) * 2.2;
+        const wide = near * 0.49 * this.camera.aspect;
+        const across = Math.sin(t * 0.23 + own * 2.1) * wide * 1.02 + Math.sin(t * 0.9 + own) * 0.35;
+        point.copy(eye).addScaledVector(ahead, near).addScaledVector(right, across);
+        const rise = 0.55 + (i % 3) * 0.45 + 0.4 * Math.sin(t * 1.1 + own * 3) + this.glee * (0.7 + (i % 5) * 0.65);
+        point.y = height(point.x, point.z) + rise;
+        turnTo.setFromAxisAngle(UP, yaw + Math.PI / 2 + Math.sin(t * 0.7 + own) * 1.6);
+        flutter.setMatrixAt(i, putAt.compose(point, turnTo, scaleTo.setScalar(0.85)));
+      }
+      flutter.instanceMatrix.needsUpdate = true;
     }
-    this.flutter.instanceMatrix.needsUpdate = true;
 
     this.flock.visible = this.flockLeft > 0;
-    if (this.flock.visible) {
-      this.flockLeft -= dt;
-      const through = 1 - this.flockLeft / 5;
-      const deep = 26;
-      const wide = deep * 0.49 * this.camera.aspect + 6;
-      const tall = deep * 0.976;
-      for (let i = 0; i < this.flock.count; i++) {
-        const row = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
-        point.copy(eye).addScaledVector(ahead, deep + row * 0.8).addScaledVector(right, -wide + through * wide * 2 - Math.abs(row) * 1.5);
-        point.y = eye.y + tall * this.shift * 0.5 + row * 0.35 + Math.sin(t * 2 + i) * 0.25 + Math.sin(through * 3) * 1.4;
-        turnTo.setFromAxisAngle(UP, this.angle + Math.PI / 2);
-        this.flock.setMatrixAt(i, placeAt.compose(point, turnTo, scaleTo.setScalar(0.95)));
-      }
-      this.flock.instanceMatrix.needsUpdate = true;
+    if (!this.flock.visible) return;
+    this.flockLeft -= dt;
+    const through = 1 - this.flockLeft / 5;
+    const deep = 26;
+    const wide = deep * 0.49 * this.camera.aspect + 6;
+    const tall = deep * 0.976;
+    for (let i = 0; i < this.flock.count; i++) {
+      const row = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
+      point.copy(eye).addScaledVector(ahead, deep + row * 0.8).addScaledVector(right, -wide + through * wide * 2 - Math.abs(row) * 1.5);
+      point.y = eye.y + tall * this.shift * 0.5 + row * 0.35 + Math.sin(t * 2 + i) * 0.25 + Math.sin(through * 3) * 1.4;
+      turnTo.setFromAxisAngle(UP, yaw + Math.PI / 2);
+      this.flock.setMatrixAt(i, putAt.compose(point, turnTo, scaleTo.setScalar(0.95)));
     }
+    this.flock.instanceMatrix.needsUpdate = true;
   }
 
   /** Thins the grass for a device that is falling behind. */
-  thin() { this.meadow.count = Math.floor(this.meadow.count / 2); }
+  thin() { if (this.realm.meadow) this.realm.meadow.count = Math.floor(this.realm.meadow.count / 2.5); }
 
   dispose() {
+    this.ahead?.realm.then((realm) => realm.dispose(), () => {});
+    this.realm?.dispose();
+    this.scene.remove(sparks.mesh);
     this.scene.traverse((object) => {
       const mesh = object as Mesh;
       mesh.geometry?.dispose();
       for (const material of [mesh.material ?? []].flat()) material.dispose();
     });
+    this.lights.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }
 }
-const placeAt = new Matrix4();
+const putAt = new Matrix4();
 const turnTo = new Quaternion();
 const scaleTo = new Vector3();
 const point = new Vector3();
