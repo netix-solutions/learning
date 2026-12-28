@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  /** Addresses of the reward screens that My World replaced. */
+  async redirects() {
+    return ["/rewards", "/garden", "/train", "/dinosaurs", "/bakery", "/characters", "/shop", "/collection"].map((source) => ({ source, destination: "/world", permanent: false }));
+  },
   async headers() {
     return [
       {

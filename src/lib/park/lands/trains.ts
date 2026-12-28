@@ -252,7 +252,7 @@ export function* build(site: Site): Generator<void> {
   for (const x of [-2.4, -1.3, 1.3, 2.4]) pane(kit, x, 1.75, 0.62, 0.62, 0.95);
   kit.box(1.05, 1.75, 0.12, { color: GREEN, top: "#4fc487", at: [0, 1.2, 0.63] }, 0.05, 1).ball({ color: BRASS, at: [0.32, 1.15, 0.72], size: 0.06 }, 8);
   wall(kit, 1.5, 4.8, 1.5, [0, 0.3, -0.5]);
-  kit.box(1.7, 0.16, 1.7, { color: CREAM, at: [0, 5.15, -0.5] }, 0.04).add(new ConeGeometry(1.3, 1.4, 4), { color: SLATE, top: SLATE_TOP, at: [0, 5.9, -0.5], turn: [0, Math.PI / 4, 0] }).bar([0, 6.5, -0.5], [0, 7.2, -0.5], 0.03, { color: BRASS }).box(0.5, 0.05, 0.05, { color: BRASS, at: [0, 7, -0.5] }, 0.01, 1);
+  kit.box(1.7, 0.16, 1.7, { color: CREAM, at: [0, 5.15, -0.5] }, 0.04).add(new ConeGeometry(1.3, 1.4, 4), { color: SLATE, top: SLATE_TOP, at: [0, 5.9, -0.5], turn: [0, Math.PI / 4, 0] }).bar([0, 6.5, -0.5], [0, 7.5, -0.5], 0.035, { color: BRASS }).ball({ color: BRASS, at: [0, 7.52, -0.5], size: 0.08 }, 8).add(new ConeGeometry(0.24, 0.62, 3), { color: RED, top: RED_TOP, at: [0.33, 7.24, -0.5], turn: [0, 0, -Math.PI / 2], size: [1, 1, 0.16] });
   kit.rod(0.58, 0.58, 0.1, { color: BRASS, at: [0, 4.35, 0.27], turn: [Math.PI / 2, 0, 0] }, 26).rod(0.5, 0.5, 0.14, { color: "#ffffff", at: [0, 4.35, 0.27], turn: [Math.PI / 2, 0, 0] }, 26);
   for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; kit.box(0.04, i % 3 ? 0.07 : 0.13, 0.03, { color: IRON, at: [Math.sin(a) * 0.41, 4.35 + Math.cos(a) * 0.41, 0.35], turn: [0, 0, -a] }, 0.01, 1); }
   const hand = (long: number, thick: number) => site.piece(new Kit().box(thick, long, 0.03, { color: IRON, at: [0, long / 2 - 0.04, 0] }, 0.01), [0, 4.35, 0.38]);

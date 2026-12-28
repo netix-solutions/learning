@@ -15,30 +15,26 @@
 /* ---- Each part of the app has its own air -------------------------------- */
 body:has(.kid-page) { background: #d9f2ff; }
 body:has(.lesson-page) { background: #e6e1ff; }
-body:has(.rewards-board) { background: #d3f6e2; }
 body:has(.reading-library) { background: #ffe3ee; }
 
 /* ---- Things you can press ------------------------------------------------- */
 body:has(.app-screen) .btn-pop,
-.answer-tile, .quiz-help, .reading-primary, .practice-tool, .practice-hero-cta, .reward-tabs button, .lesson-list button, .shop-buy, .lesson-choices > label {
+.answer-tile, .quiz-help, .reading-primary, .practice-tool, .practice-hero-cta, .lesson-list button, .lesson-choices > label {
   box-shadow: inset 0 -4px 0 var(--lip);
 }
 body:has(.app-screen) .btn-pop:is(.text-white, .is-main, .quiz-next, .quiz-check, .quiz-to-question),
-.practice-hero-cta, .reading-primary, .practice-autoread.is-on, .shop-buy:not(:disabled) { box-shadow: inset 0 -5px 0 var(--lip-deep); }
+.practice-hero-cta, .reading-primary, .practice-autoread.is-on { box-shadow: inset 0 -5px 0 var(--lip-deep); }
 .answer-tile { box-shadow: inset 0 -6px 0 var(--lip); }
 .subject-card, .home-link, .reading-book { box-shadow: inset 0 -6px 0 var(--lip); }
-.shop-card { box-shadow: inset 0 -5px 0 rgb(23 22 74 / .07); }
 .home-learn { box-shadow: inset 0 -6px 0 var(--lip-deep); }
-.reward-tabs button[aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--ink); }
-.shop-buy:disabled { box-shadow: none; }
 body:has(.app-screen) .btn-pop:active:not(:disabled),
-.answer-tile:active:not(:disabled), .shop-buy:active:not(:disabled), .reading-primary:active:not(:disabled) { box-shadow: inset 0 0 0 var(--lip); }
+.answer-tile:active:not(:disabled), .reading-primary:active:not(:disabled) { box-shadow: inset 0 0 0 var(--lip); }
 
 .answer-tile.is-picked { background: var(--subject, var(--brand)); }
 .answer-tile.is-right { box-shadow: inset 0 -6px 0 rgb(4 51 31 / .45); }
 
 .subject-card h3, .practice-hero h2 { position: relative; }
-.home-gifts .home-link-icon, .home-learn .home-link-icon { overflow: visible; }
+.home-learn .home-link-icon { overflow: visible; }
 .practice-hero { box-shadow: inset 0 -8px 0 rgb(23 22 74 / .1); }
 .home-greeting-avatar { box-shadow: 0 0 0 4px #fff; }
 
@@ -129,11 +125,7 @@ body:has(.app-screen) .btn-pop:active:not(:disabled),
 .round-complete-tokens strong { font-size: 27px; font-weight: 700; letter-spacing: -.02em; }
 .flying-token { position: absolute; left: 14px; top: 50%; margin-top: -17px; opacity: 0; }
 
-/* ---- Reward worlds -------------------------------------------------------------- */
-.world-backdrop { object-fit: cover; filter: blur(14px) saturate(1.1); scale: 1.12; }
 /* The scene melts into its own backdrop instead of ending in a hard line. */
-.world-backdrop + .world-scene-fit > img:first-child { mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent); }
-.reward-discovery-stage > :not(.sun-rays-spin) { z-index: 1; }
 
 /* ---- Taps ------------------------------------------------------------------------ */
 .tap-sparks { position: fixed; z-index: 95; width: 0; height: 0; pointer-events: none; }
@@ -152,8 +144,8 @@ body:has(.app-screen) .btn-pop:active:not(:disabled),
   .tab-pill, .view-tabs-pill { transition: transform .42s var(--glide); }
   body:has(.app-screen) { transition: background-color .5s ease; }
 
-  body:has(.app-screen) .btn-pop, .answer-tile, .shop-buy, .reading-primary, .practice-tool { transition: transform .22s var(--spring), box-shadow .1s ease, background-color .14s ease, filter .15s ease; }
-  body:has(.app-screen) .btn-pop:active:not(:disabled), .shop-buy:active:not(:disabled), .reading-primary:active:not(:disabled), .practice-tool:active { transform: translateY(3px) scale(.96); transition-duration: .06s; }
+  body:has(.app-screen) .btn-pop, .answer-tile, .reading-primary, .practice-tool { transition: transform .22s var(--spring), box-shadow .1s ease, background-color .14s ease, filter .15s ease; }
+  body:has(.app-screen) .btn-pop:active:not(:disabled), .reading-primary:active:not(:disabled), .practice-tool:active { transform: translateY(3px) scale(.96); transition-duration: .06s; }
   .answer-tile:active:not(:disabled) { transform: translateY(4px) scale(.97); transition-duration: .06s; }
   .answer-tile.is-picked { animation: picked .7s ease-in-out infinite alternate; }
   @keyframes picked { to { filter: brightness(1.07); scale: 1.02; } }
@@ -165,20 +157,20 @@ body:has(.app-screen) .btn-pop:active:not(:disabled),
   }
 
   /* Home: tiles drop in one after another, and the pictures idle. */
-  .home-greeting, .practice-hero, .home-link, .home-subjects .grid-pager-cell, .reading-featured, .reading-shelf .grid-pager-cell, .reward-shop .grid-pager-cell, .reward-tabs button, .lesson-list button { animation: land .62s var(--glide) backwards; }
+  .home-greeting, .practice-hero, .home-link, .home-world, .home-subjects .grid-pager-cell, .reading-featured, .reading-shelf .grid-pager-cell, .lesson-list button { animation: land .62s var(--glide) backwards; }
   .home-greeting { animation-name: land-left; }
   .practice-hero { animation-delay: .05s; }
   .home-learn { animation-delay: .3s; }
-  .home-gifts { animation-delay: .37s; }
+  .home-world { animation-delay: .37s; }
   .grid-pager-cell { --n: 0; animation-delay: calc(.1s + var(--n) * .055s) !important; }
-  :is(.reward-tabs button, .lesson-list button) { --n: 0; animation-delay: calc(var(--n) * .055s); }
-  :is(.grid-pager-cell, .reward-tabs button, .lesson-list button):nth-child(2) { --n: 1; }
-  :is(.grid-pager-cell, .reward-tabs button, .lesson-list button):nth-child(3) { --n: 2; }
-  :is(.grid-pager-cell, .reward-tabs button, .lesson-list button):nth-child(4) { --n: 3; }
-  :is(.grid-pager-cell, .reward-tabs button, .lesson-list button):nth-child(5) { --n: 4; }
-  :is(.grid-pager-cell, .reward-tabs button, .lesson-list button):nth-child(6) { --n: 5; }
-  :is(.grid-pager-cell, .reward-tabs button, .lesson-list button):nth-child(7) { --n: 6; }
-  :is(.grid-pager-cell, .reward-tabs button, .lesson-list button):nth-child(n+8) { --n: 7; }
+  .lesson-list button { --n: 0; animation-delay: calc(var(--n) * .055s); }
+  :is(.grid-pager-cell, .lesson-list button):nth-child(2) { --n: 1; }
+  :is(.grid-pager-cell, .lesson-list button):nth-child(3) { --n: 2; }
+  :is(.grid-pager-cell, .lesson-list button):nth-child(4) { --n: 3; }
+  :is(.grid-pager-cell, .lesson-list button):nth-child(5) { --n: 4; }
+  :is(.grid-pager-cell, .lesson-list button):nth-child(6) { --n: 5; }
+  :is(.grid-pager-cell, .lesson-list button):nth-child(7) { --n: 6; }
+  :is(.grid-pager-cell, .lesson-list button):nth-child(n+8) { --n: 7; }
   @keyframes land { from { opacity: 0; transform: translateY(46px) scale(.88); } 55% { opacity: 1; } }
   @keyframes land-left { from { opacity: 0; transform: translateX(-40px); } }
   .home-greeting-avatar { animation: hello 1s var(--spring) .35s backwards; }
@@ -192,7 +184,6 @@ body:has(.app-screen) .btn-pop:active:not(:disabled),
   .grid-pager-cell:nth-child(2n) .subject-art > img { animation-delay: -1.3s; animation-duration: 4.1s; }
   .grid-pager-cell:nth-child(3n) .subject-art > img { animation-delay: -2.4s; animation-duration: 3.3s; }
   @keyframes idle-bob { 0%, 100% { transform: translateY(2%) rotate(-1.5deg); } 50% { transform: translateY(-4%) rotate(2.5deg); } }
-  .home-gifts .home-link-icon img { animation: coin-turn 5s ease-in-out infinite; }
   @keyframes coin-turn { 0%, 78%, 100% { transform: none; } 84% { transform: translateY(-5px) rotateY(180deg); } 92% { transform: rotateY(360deg); } }
   .home-learn .home-link-icon svg { animation: bulb-nod 6s ease-in-out 2s infinite; }
   @keyframes bulb-nod { 0%, 84%, 100% { transform: none; } 88% { transform: rotate(-14deg) scale(1.12); } 93% { transform: rotate(12deg) scale(1.12); } 97% { transform: rotate(-5deg); } }
@@ -287,40 +278,6 @@ body:has(.app-screen) .btn-pop:active:not(:disabled),
   .lesson-choices > label:active { transform: translateY(3px) scale(.97); }
   .lesson-choices > label:has(:checked) { animation: jelly .6s ease; }
 
-  /* Reward worlds */
-  .reward-world { animation: land .6s var(--glide) backwards; }
-  .reward-tabs button[aria-pressed=true] img { animation: tab-toy .7s var(--spring); }
-  @keyframes tab-toy { 35% { transform: translateY(-9px) rotate(-14deg) scale(1.2); } 65% { transform: rotate(8deg); } }
-  .world-backdrop { animation: none; }
-  [data-garden-flower] { transform-origin: 50% 100%; animation: grow-up .9s var(--spring) backwards, wind 4.2s ease-in-out .9s infinite; }
-  [data-garden-flower]:nth-of-type(2n) { animation-delay: .14s, 1.05s; animation-duration: .9s, 5s; }
-  [data-garden-flower]:nth-of-type(3n) { animation-delay: .26s, 1.2s; animation-duration: .9s, 3.7s; }
-  [data-garden-flower]:nth-of-type(5n) { animation-delay: .38s, 1.3s; }
-  @keyframes grow-up { from { transform: scale(.3, 0); } }
-  @keyframes wind { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(3.4deg); } 70% { transform: rotate(-2.8deg); } }
-  :is([data-collected-dinosaur], [data-collected-treat]) { animation: drop-in .7s var(--spring) backwards; }
-  :is([data-collected-dinosaur], [data-collected-treat]):nth-child(2n) { animation-delay: .1s; }
-  :is([data-collected-dinosaur], [data-collected-treat]):nth-child(3n) { animation-delay: .2s; }
-  @keyframes drop-in { from { opacity: 0; transform: translateY(-60%); } }
-  :is([data-collected-dinosaur], [data-collected-treat]) > img { transform-origin: 50% 100%; }
-  [data-collected-dinosaur] > img { animation: breathe-toy 3.4s ease-in-out infinite; }
-  [data-collected-dinosaur]:nth-child(2n) > img { animation-delay: -1.4s; }
-  [data-collected-dinosaur]:nth-child(3n) > img { animation: stomp 4.6s ease-in-out infinite; }
-  @keyframes breathe-toy { 50% { transform: scale(1.015, 1.04); } }
-  @keyframes stomp { 0%, 62%, 100% { transform: none; } 70% { transform: rotate(-4deg) translateY(-4%); } 78% { transform: rotate(3deg); } 86% { transform: rotate(-2deg) translateY(-2%); } }
-  :is([data-collected-dinosaur], [data-collected-treat]):active > img { animation: jelly .6s ease; }
-  .train-vehicle { animation: roll-in 1.3s cubic-bezier(.15, .8, .3, 1) backwards; }
-  .train-vehicle > :first-child { animation: chug .56s ease-in-out infinite alternate; }
-  .train-vehicle:nth-child(2n) > :first-child { animation-delay: -.28s; }
-  @keyframes roll-in { from { transform: translateX(110cqw); } }
-  @keyframes chug { to { transform: translateY(-1.2%) rotate(.35deg); } }
-  /* Something within reach gives a little wave. */
-  .shop-card:has(.shop-buy:not(:disabled)) .reward-reveal-art { animation: in-reach 4.5s ease-in-out infinite; }
-  .grid-pager-cell:nth-child(2n) .reward-reveal-art { animation-delay: -1.6s !important; }
-  .grid-pager-cell:nth-child(3n) .reward-reveal-art { animation-delay: -3s !important; }
-  @keyframes in-reach { 0%, 74%, 100% { transform: none; } 80% { transform: translateY(-7%) rotate(-6deg); } 87% { transform: rotate(5deg); } 94% { transform: rotate(-2deg); } }
-  .reward-discovery-art { animation: unwrap 1s var(--glide) both; }
-  @keyframes unwrap { from { opacity: 0; transform: scale(.1) rotate(-200deg); } 60% { opacity: 1; transform: scale(1.18) rotate(8deg); } 80% { transform: scale(.96) rotate(-3deg); } }
   .token-balance img { animation: coin-turn 6s ease-in-out infinite; }
 
   /* Dialogs and sheets */

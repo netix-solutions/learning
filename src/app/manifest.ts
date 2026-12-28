@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "SunSharp — K–5 practice",
     short_name: "SunSharp",
     description:
-      "Playful math, reading and science practice for K–5 kids, with read-aloud help, reward worlds to build, and clear progress for parents.",
+      "Playful math, reading and science practice for K–5 kids, with read-aloud help, a 3D world to explore, and clear progress for parents.",
     id: "/",
     start_url: "/home",
     scope: "/",
@@ -18,7 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["education", "kids"],
     shortcuts: [
       { name: "Practice quizzes", short_name: "Practice", url: "/practice/daily" },
-      { name: "My rewards", short_name: "Rewards", url: "/rewards" },
+      { name: "My world", short_name: "My world", url: "/world" },
     ],
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

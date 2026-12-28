@@ -72,14 +72,8 @@ export type Journey = {
   steps: number;
   /** The child's own picture, which picks the figure that walks the trail. */
   avatar: string;
-  characters: string[];
-  dinosaurs: string[];
-  treats: string[];
-  engine: string;
-  cars: string[];
-  flowers: number;
 };
-export const NEW_JOURNEY: Journey = { steps: 0, avatar: "fox", characters: [], dinosaurs: [], treats: [], engine: "engine", cars: [], flowers: 0 };
+export const NEW_JOURNEY: Journey = { steps: 0, avatar: "fox" };
 
 /** Characters with a 3D figure in public/toys3d. */
 const FIGURES = new Set(

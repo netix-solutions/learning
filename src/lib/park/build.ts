@@ -1,5 +1,5 @@
 import {
-  BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry,
+  BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry,
   Quaternion, ShaderMaterial, SphereGeometry, Vector3, type Material,
 } from "three";
 import { clock, dice, Kit, TAU, type Triple } from "./kit";

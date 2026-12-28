@@ -26,7 +26,7 @@ export const look: Look = {
 /** Sunny Park: a playground around a duck pond. */
 export function* build(site: Site): Generator<void> {
   const { random, paint } = site;
-  let still = site.still;
+  const still = site.still;
   let pushed = 0;
   let whoosh = 0;
 

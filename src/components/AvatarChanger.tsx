@@ -56,7 +56,7 @@ function PictureDialog({ avatar, child, onSaved, onClose }: { avatar: string; ch
         setError(result.error);
         return;
       }
-      playSound("move");
+      playSound("hop");
       onSaved(id);
       onClose();
     });

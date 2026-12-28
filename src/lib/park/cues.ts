@@ -1,4 +1,4 @@
-import { findAt, NEW_JOURNEY, type Find, type Journey } from "@/lib/journey";
+import { findAt, NEW_JOURNEY, placeAt, type Find, type Journey } from "@/lib/journey";
 
 /**
  * How the screens tell the 3D world what just happened. They only send cues and
@@ -47,9 +47,29 @@ export function setJourney(next: Partial<Journey>) {
   journey = { ...journey, ...next };
   watchers.forEach((watch) => watch());
 }
+/** Puts the child on the trail where the server says they are. A saved step is never taken back on this device. */
+let walker = "";
+export function beginJourney(who: string, steps: number, avatar: string) {
+  setJourney({ steps: who === walker ? Math.max(steps, journey.steps) : steps, avatar });
+  walker = who;
+  known.forEach((tell) => tell());
+  known = [];
+}
+let known: (() => void)[] = [];
+/** Settles once a screen has said who is playing, so the world opens at the right place. */
+export const journeyKnown = () => new Promise<void>((done) => { if (walker) done(); else known.push(done); });
 export function onJourney(watch: () => void) {
   watchers.add(watch);
   return () => { watchers.delete(watch); };
+}
+
+/** The land on the screen. In My World a child can go back to an earlier one. */
+let visiting: number | null = null;
+export const hereNow = () => visiting ?? placeAt(journey.steps).land;
+export const hereAtStart = () => 0;
+export function setVisiting(land: number | null) {
+  visiting = land;
+  watchers.forEach((watch) => watch());
 }
 
 /* ---- Moving along it ------------------------------------------------------------------- */
@@ -74,12 +94,14 @@ export function showFind(find: Find | null) {
 
 /** Longest a trip may hold up the next question, in milliseconds. */
 const PATIENCE = 14_000;
-const WITHOUT_WORLD = 1900;
+/** How long a find stays up when there is no trip to watch. */
+export const WITHOUT_WORLD = 1900;
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
-/** One step along the trail. Settles when the child's character has arrived. */
+/** One step along the trail. Settles when the child's character has arrived. The page stays clear until `arrived()`. */
 export async function travel() {
   const steps = journey.steps + 1;
   setJourney({ steps });
+  if (traveler || findAt(steps)) document.documentElement.dataset.traveling = "";
   if (traveler) await Promise.race([traveler(steps), wait(PATIENCE)]);
   else {
     // No 3D on this device: the find is still announced.
@@ -88,3 +110,6 @@ export async function travel() {
   }
   showFind(null);
 }
+
+/** The next question may come back on the screen. */
+export function arrived() { delete document.documentElement.dataset.traveling; }

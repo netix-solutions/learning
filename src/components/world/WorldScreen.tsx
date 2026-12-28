@@ -1,18 +1,123 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ActivityTracker } from "@/components/ActivityTracker";
+import { AudioControls } from "@/components/AudioControls";
+import { Avatar } from "@/components/Avatar";
+import { Icon } from "@/components/ui/Icon";
+import { LandMap } from "@/components/world/LandMap";
+import { LandPicture } from "@/components/world/LandPicture";
+import { ToyShop } from "@/components/world/ToyShop";
+import { TrailPips } from "@/components/world/TrailPips";
+import { CHEST_EVERY, LAND_STEPS, LANDS, nextFindWords, placeAt } from "@/lib/journey";
+import { beginJourney, hereNow, onJourney, setJourney } from "@/lib/park/cues";
 import type { World } from "@/lib/park/run";
-import { setJourney } from "@/lib/park/cues";
+import { cannons } from "@/lib/particles";
+import { playSound } from "@/lib/sound";
+import { speak } from "@/lib/speech";
+import type { ToyBox } from "@/lib/toys";
 import type { Grade } from "@/lib/types";
 
-export function WorldScreen({ steps, avatar }: { steps: number; avatar: string; grade: Grade; preview?: boolean }) {
+const KEYS: Record<string, [number, number]> = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const WELCOME = "Tap the ground to walk. Tap a gold gem to play!";
+
+/** My World: the lands a child has reached, to walk around and play in. */
+export function WorldScreen({ studentId = "preview", steps, avatar, grade, toys, preview = false }: { studentId?: string; steps: number; avatar: string; grade: Grade; toys?: ToyBox; preview?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
+  const world = useRef<World | null>(null);
+  /** Null while the world is being built, false on a device that can't show it. */
+  const [works, setWorks] = useState<boolean | null>(null);
+  const [panel, setPanel] = useState<"map" | "toys" | null>(null);
+  const [me, setMe] = useState(avatar);
+  const [box, setBox] = useState(toys);
+  const [note, setNote] = useState<{ key: number; text: string } | null>(null);
+  const own = placeAt(steps).land;
+  const here = useSyncExternalStore(onJourney, hereNow, () => own);
+  const listens = grade === "PK" || grade === "K";
+
+  const tell = useCallback((text: string, aloud = false) => {
+    setNote((last) => ({ key: (last?.key ?? 0) + 1, text }));
+    if (aloud && !preview) speak(`world-${text}`, text);
+  }, [preview]);
+
   useEffect(() => {
     let left = false;
-    let world: World | undefined;
-    setJourney({ steps, avatar });
-    import("@/lib/park/run").then(({ openPark }) => { if (!left && host.current) world = openPark(host.current, { roam: () => {} }); });
-    return () => { left = true; world?.close(); };
-  }, [steps, avatar]);
-  return <main className="app-screen"><div ref={host} className="park world-stage" /></main>;
+    beginJourney(studentId, steps, avatar);
+    import("@/lib/park/run").then(({ openPark }) => {
+      if (left || !host.current) return;
+      world.current = openPark(host.current, {
+        onReady: (ok) => { if (left) return; setWorks(ok); if (ok) tell(WELCOME, listens); },
+        roam: (event) => {
+          if (event.type === "play") tell(event.name, listens);
+          if (event.type === "locked") {
+            const more = hereNow() * LAND_STEPS + (event.chest + 1) * CHEST_EVERY - steps;
+            tell(`${more} more right ${more === 1 ? "answer opens" : "answers open"} this chest`, listens);
+          }
+        },
+      });
+    }).catch(() => { if (!left) setWorks(false); });
+    return () => { left = true; world.current?.close(); world.current = null; };
+  }, [studentId, steps, avatar, listens, tell]);
+
+  useEffect(() => {
+    if (!note) return;
+    const timer = setTimeout(() => setNote(null), note.text === WELCOME ? 7000 : 3200);
+    return () => clearTimeout(timer);
+  }, [note]);
+
+  // Arrow keys walk and turn.
+  useEffect(() => {
+    if (panel) return;
+    const held = new Set<string>();
+    const steer = () => { let x = 0; let y = 0; held.forEach((key) => { x += KEYS[key][0]; y += KEYS[key][1]; }); world.current?.drive(x, y); };
+    const down = (event: KeyboardEvent) => { if (!KEYS[event.key] || event.repeat) return; event.preventDefault(); held.add(event.key); steer(); };
+    const up = (event: KeyboardEvent) => { if (held.delete(event.key)) steer(); };
+    const rest = () => { held.clear(); steer(); };
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("blur", rest);
+    return () => { rest(); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", rest); };
+  }, [panel]);
+
+  function visit(land: number) {
+    setPanel(null);
+    if (land === here || !world.current) return;
+    playSound("gate");
+    void world.current.visit(land).then(() => tell(LANDS[land].name, listens));
+  }
+  function become(next: string, name: string, bought: boolean) {
+    setMe(next);
+    setJourney({ avatar: next });
+    setPanel(null);
+    playSound(bought ? "chest" : "hop");
+    if (bought) cannons(80);
+    tell(`You are ${name} now!`, listens);
+  }
+
+  const land = LANDS[here];
+  return <main data-grade={grade} className="app-screen world-screen" data-works={works ?? undefined}>
+    {!preview && <ActivityTracker />}
+    <h1 className="sr-only">My world: {land.name}</h1>
+    {works !== true && <div className="world-still" aria-hidden="true"><LandPicture id={LANDS[own].id} sizes="100vw" /></div>}
+    <div ref={host} className="park world-play" role="application" aria-label={`${land.name}. Use the arrow keys to walk, or tap where to go.`} tabIndex={works ? 0 : undefined} />
+    <header className="world-top">
+      <Link href="/home" aria-label="Home" title="Home" className="practice-tool"><Icon name="home" size={26} /></Link>
+      <p className="world-name" aria-hidden="true">{land.name}</p>
+      <AudioControls />
+    </header>
+    <div role="status" className="world-note-place">
+      {works === null ? <p className="world-note">Opening {LANDS[own].name}…</p>
+        : works === false ? <p className="world-note">This device can’t show the 3D world, but your map and toys are here.</p>
+        : note && <p key={note.key} className="world-note is-passing">{note.text}</p>}
+    </div>
+    <nav className="world-dock" aria-label="My world">
+      <button type="button" onClick={() => setPanel("map")} className="world-door"><span className="world-door-picture"><LandPicture id={land.id} sizes="80px" /></span><span>Map</span></button>
+      <Link href="/practice/daily" className="world-go" aria-label={`Practice. ${nextFindWords(steps)}`}>
+        <TrailPips steps={steps} />
+        <strong>Practice <Icon name="right" size={24} /></strong>
+      </Link>
+      <button type="button" onClick={() => setPanel("toys")} className="world-door"><span className="world-door-picture"><Avatar id={me} /></span><span>Toys</span></button>
+    </nav>
+    {panel === "map" && <LandMap steps={steps} here={here} onVisit={visit} onClose={() => setPanel(null)} />}
+    {panel === "toys" && <ToyShop avatar={me} toys={box} preview={preview} onToys={setBox} onBecome={become} onClose={() => setPanel(null)} />}
+  </main>;
 }

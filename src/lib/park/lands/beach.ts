@@ -1,4 +1,5 @@
 import { CircleGeometry, ConeGeometry, Matrix4, SphereGeometry } from "three";
+import { playSound } from "@/lib/sound";
 import { belt, lamps, scatter } from "../build";
 import { Kit, TAU } from "../kit";
 import type { Look } from "../land";
@@ -80,7 +81,7 @@ export function* build(site: Site): Generator<void> {
   for (let i = 0; i < 6; i++) ball.add(new SphereGeometry(0.55, 5, 14, (i / 6) * TAU, TAU / 6), { color: [RED, CREAM, BLUE, CREAM, LEMON, CREAM][i] });
   const bouncer = site.piece(ball, [0.1, 0.55, 2]);
   let toss = 0;
-  site.play("Beach ball", { hit: [0.1, 0.8, 2], reach: 1.4, stand: [-1.1, 0, 2.4] }, () => { toss = 2.6; return site.poke(null, [0.1, 1, 2], [RED, BLUE, LEMON], undefined, 3); });
+  site.play("Beach ball", { hit: [0.1, 0.8, 2], reach: 1.4, stand: [-1.1, 0, 2.4] }, () => { playSound("boing"); toss = 2.6; return site.poke(null, [0.1, 1, 2], [RED, BLUE, LEMON], undefined, 3); });
 
   /* 2. Surf shack */
   site.stop(2, 19, 0.2);
@@ -103,14 +104,14 @@ export function* build(site: Site): Generator<void> {
   const beam = site.piece(lamp, [0, 6.85, 0]);
   site.solid(1.9);
   let flash = 0;
-  site.play("Lighthouse", { hit: [0, 3.6, 0], reach: 2.6, stand: [0, 0, 3] }, () => { flash = 5; return site.along([[0, 0, 3], [1.7, 0.8, 1.2], [1.5, 2.6, -1], [-1.4, 4, -0.9], [-1.1, 5.4, 0.8], [0.6, 6.4, 0.9], [1.2, 6.42, 0.1], [0.6, 6.4, 0.9], [1.8, 2.6, 2], [0, 0, 3.2]], 7.5); });
+  site.play("Lighthouse", { hit: [0, 3.6, 0], reach: 2.6, stand: [0, 0, 3] }, () => { playSound("bell"); flash = 5; return site.along([[0, 0, 3], [1.7, 0.8, 1.2], [1.5, 2.6, -1], [-1.4, 4, -0.9], [-1.1, 5.4, 0.8], [0.6, 6.4, 0.9], [1.2, 6.42, 0.1], [0.6, 6.4, 0.9], [1.8, 2.6, 2], [0, 0, 3.2]], 7.5); });
 
   /* 4. Crab dance */
   site.stop(4, 21);
   for (let i = 0; i < 5; i++) shell(kit, -2 + i, -0.9 + (i % 2) * 0.4, 0.5, [PINK, "#b8a2ff", LEMON, TEAL, "#ff9447"][i], i);
   const crabs = [-1.5, 0, 1.5].map((x, i) => site.piece(crab(["#ff5f57", "#ff7f3f", "#f2467a"][i]), [x, 0, 0.6]));
   let dance = 0;
-  site.play("Crab dance", { hit: [0, 0.7, 0.6], reach: 2.2, stand: [0, 0, 2.5] }, () => { dance = 5; return site.bounce([0, 0, 2.5], 5, 0.9); });
+  site.play("Crab dance", { hit: [0, 0.7, 0.6], reach: 2.2, stand: [0, 0, 2.5] }, () => { playSound("boing"); dance = 5; return site.bounce([0, 0, 2.5], 5, 0.9); });
 
   /* 5. Hammock */
   site.stop(5, 20);
@@ -131,7 +132,7 @@ export function* build(site: Site): Generator<void> {
   for (const x of [-0.8, 0.5]) kit.box(0.4, 0.12, 1.2, { color: WOOD, at: [x, 0.96, 0] }, 0.04);
   kit.bar([-0.4, 1, 0.6], [1.4, 0.3, 2], 0.06, { color: WOOD_LIGHT });
   site.solid(1.7);
-  site.play("Rowing boat", { hit: [0, 0.9, 0], reach: 2, stand: [0, 0, 2.2] }, () => site.bounce([0.1, 0.9, 0], 4, 0.8));
+  site.play("Rowing boat", { hit: [0, 0.9, 0], reach: 2, stand: [0, 0, 2.2] }, () => { playSound("splash"); return site.bounce([0.1, 0.9, 0], 4, 0.8); });
 
   /* 7. Tide pool slide */
   site.stop(7, 19, 0.25);
@@ -142,7 +143,7 @@ export function* build(site: Site): Generator<void> {
   kit.ring(1.25, 0.22, { color: PINK, at: [0, 0.15, 5], turn: [Math.PI / 2, 0, 0] }).add(new CircleGeometry(1.2, 28), { color: "#5fe6e2", at: [0, 0.14, 5], turn: [-Math.PI / 2, 0, 0] });
   for (let i = 0; i < 6; i++) kit.bar([-0.6, 0.3 + i * 0.34, -1.05], [0.6, 0.3 + i * 0.34, -1.05], 0.05, { color: RED });
   site.solid(1.5);
-  site.play("Splash slide", { hit: [0, 2, 0.8], reach: 2.2, stand: [1.8, 0, 4.4] }, () => {
+  site.play("Splash slide", { hit: [0, 2, 0.8], reach: 2.2, stand: [1.8, 0, 4.4] }, () => { playSound("whoosh");
     const run = site.along([[1.8, 0, 4.4], [1.9, 0.1, 1.5], [1.2, 0.3, -1.6], [0, 1.2, -1.3], [0, 2.3, -0.4], [0, 2.3, 0.6], [0, 1.6, 1.6], [0, 0.75, 2.8], [0, 0.35, 4], [0, 0.25, 5]], 5.2);
     let wet = false;
     return { ...run, frame: (t, dt, hero) => { run.frame(t, dt, hero); if (t > 0.93 && !wet) { wet = true; site.poke(null, [0, 0.5, 5], ["#5fe6e2", "#ffffff", "#8ff0e2"], undefined, 5.5); } } };
@@ -160,7 +161,7 @@ export function* build(site: Site): Generator<void> {
     return site.piece(head, [x, 0, 0]);
   });
   let drum = 0;
-  site.play("Tiki band", { hit: [0, 1.2, 0], reach: 2.3, stand: [0, 0, 2.2] }, () => { drum = 4; return site.poke(null, [0, 2.8, 0.3], [RED, TEAL, LEMON], undefined, 3.6); });
+  site.play("Tiki band", { hit: [0, 1.2, 0], reach: 2.3, stand: [0, 0, 2.2] }, () => { playSound("win"); drum = 4; return site.poke(null, [0, 2.8, 0.3], [RED, TEAL, LEMON], undefined, 3.6); });
   site.solid(2, [0, 0, -0.4]);
   site.settle(); kit = site.still;
   yield;
@@ -173,14 +174,14 @@ export function* build(site: Site): Generator<void> {
   for (const x of [-0.6, 0, 0.6]) kit.rod(0.13, 0.17, 0.42, { color: "#ffe97a", top: "#fffbd6", at: [x, 1.4, 0.2] }, 12).bar([x, 1.4, 0.2], [x + 0.14, 1.85, 0.2], 0.02, { color: RED });
   kit.ball({ color: "#ffd21f", at: [0, 2.3, -0.2], size: [0.4, 0.32, 0.32] });
   site.solid(1.5);
-  site.play("Lemonade", { hit: [0, 1.7, 0], reach: 1.9, stand: [0, 0, 2.1] }, () => site.poke(null, [0, 1.7, 0.3], ["#ffe97a", "#ffffff", LEMON], undefined, 4));
+  site.play("Lemonade", { hit: [0, 1.7, 0], reach: 1.9, stand: [0, 0, 2.1] }, () => { playSound("pop"); return site.poke(null, [0, 1.7, 0.3], ["#ffe97a", "#ffffff", LEMON], undefined, 4); });
 
   /* 10. Jetty */
   site.stop(10, 16);
   for (let i = 0; i < 12; i++) kit.box(1.9, 0.12, 0.42, { color: i % 2 ? WOOD : WOOD_LIGHT, at: [0, 0.42, 3 - i * 0.5] }, 0.03);
   for (const x of [-0.95, 0.95]) for (const z of [2.6, 0, -2.4]) kit.rod(0.12, 0.12, 2, { color: "#a5713f", at: [x, 0.1, z] });
   kit.ring(0.42, 0.13, { color: RED, at: [0.95, 0.95, 2.72] });
-  site.play("Jetty jump", { hit: [0, 0.8, 0], reach: 2.2, stand: [0, 0, 3.9] }, () => {
+  site.play("Jetty jump", { hit: [0, 0.8, 0], reach: 2.2, stand: [0, 0, 3.9] }, () => { playSound("splash");
     const run = site.along([[0, 0, 3.9], [0, 0.5, 2.6], [0, 0.5, 0], [0, 0.5, -2.2], [0, 2.4, -3.6], [0, -0.6, -5], [0, -0.3, -4], [1.7, -0.3, -1], [1.8, 0.1, 2.6], [0, 0, 3.9]], 7);
     let wet = false;
     return { ...run, frame: (t, dt, hero) => { run.frame(t, dt, hero); if (t > 0.62 && !wet) { wet = true; site.poke(null, [0, -0.2, -4.9], ["#5fe6e2", "#ffffff", "#8ff0e2"], undefined, 6.5); } } };
@@ -194,7 +195,7 @@ export function* build(site: Site): Generator<void> {
   for (let i = 0; i < 5; i++) kite.ball({ color: [LEMON, TEAL, PINK][i % 3], at: [Math.sin(i) * 0.15, -1.1 - i * 0.34, 0], size: [0.15, 0.08, 0.03], sway: 0.08 }, 8);
   const flyer = site.piece(kite, [0.8, 5, -1]);
   let gust = 0;
-  site.play("Kite", { hit: [0.8, 4.4, -1], reach: 2, stand: [0, 0, 2] }, () => { gust = 5; return site.poke(null, [0.8, 4.4, -1], [RED, LEMON, TEAL], undefined, 2.5); });
+  site.play("Kite", { hit: [0.8, 4.4, -1], reach: 2, stand: [0, 0, 2] }, () => { playSound("whoosh"); gust = 5; return site.poke(null, [0.8, 4.4, -1], [RED, LEMON, TEAL], undefined, 2.5); });
   site.settle();
   yield;
 
@@ -227,7 +228,7 @@ export function* build(site: Site): Generator<void> {
     const top = site.piece(d);
     tower(site.still, -1.9, 0, 0.5, 1.2, BLUE); tower(site.still, 1.9, 0, 0.5, 1.2, LEMON);
     site.tick((_t, dt) => { dipped = Math.max(0, dipped - dt * 3); top.scale.set(1 + dipped * 0.07, 1 - dipped * 0.14, 1 + dipped * 0.07); });
-    site.play("Sandcastle drum", { hit: [0, 1, 0], reach: 1.8, stand: [0, 0, 2.2] }, () => site.bounce([0, 1.38, 0], 7, 2.6, () => { dipped = 1; site.poke(null, [0, 1.5, 0], [LEMON, CREAM, PINK], undefined, 3); }));
+    site.play("Sandcastle drum", { hit: [0, 1, 0], reach: 1.8, stand: [0, 0, 2.2] }, () => { playSound("boing"); return site.bounce([0, 1.38, 0], 7, 2.6, () => { dipped = 1; site.poke(null, [0, 1.5, 0], [LEMON, CREAM, PINK], undefined, 3); }); });
   });
   let spout = 0;
   site.treasure(1, () => {
@@ -236,7 +237,7 @@ export function* build(site: Site): Generator<void> {
     for (const x of [-1, 1]) k.ball({ color: "#17164a", at: [x * 0.62, 0.95, 1.04], size: 0.12 }, 10).ball({ color: "#ff9ac2", at: [x * 0.85, 0.65, 0.98], size: 0.13 }, 8);
     k.rod(0.3, 0.3, 0.14, { color: "#1f66b0", at: [0, 1.74, 0] }, 14);
     site.solid(1.5);
-    site.play("Whale spout", { hit: [0, 1.2, 0], reach: 1.9, stand: [0, 0, 2.6] }, () => {
+    site.play("Whale spout", { hit: [0, 1.2, 0], reach: 1.9, stand: [0, 0, 2.6] }, () => { playSound("splash");
       const lift = site.bounce([0, 1.8, 0], 3, 5.4, () => site.poke(null, [0, 1.8, 0], ["#8fe9ff", "#ffffff", "#5fd6f5"], undefined, 9));
       spout = 3; return lift;
     });
@@ -254,7 +255,7 @@ export function* build(site: Site): Generator<void> {
     let wild = 0;
     site.tick((t, dt) => { wild = Math.max(0, wild - dt); ship.rotation.z = Math.sin(t * 1.8) * (0.16 + Math.min(1, wild / 1.5) * 0.75); });
     site.solid(2.2);
-    site.play("Pirate ship swing", { hit: [0, 1.6, 0], reach: 2.5, stand: [0, 0, 2.6] }, () => { wild = 8; return site.ride(ship, [1, -2.8, 0], -Math.PI / 2, 8); });
+    site.play("Pirate ship swing", { hit: [0, 1.6, 0], reach: 2.5, stand: [0, 0, 2.6] }, () => { playSound("whoosh"); wild = 8; return site.ride(ship, [1, -2.8, 0], -Math.PI / 2, 8); });
   });
 
   site.tick((t, dt, glee) => {

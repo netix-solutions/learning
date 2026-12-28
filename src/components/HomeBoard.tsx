@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { LandPicture } from "@/components/world/LandPicture";
+import { TrailPips } from "@/components/world/TrailPips";
+import { LANDS, nextFindWords, placeAt } from "@/lib/journey";
 import { AvatarChanger } from "@/components/AvatarChanger";
 import { GradeWelcome } from "@/components/GradeWelcome";
 import { GridPager } from "@/components/app/GridPager";
 import { RecordedNarration } from "@/components/LessonNarration";
 import { PreKHome } from "@/components/prek/PreKHome";
 import { Icon } from "@/components/ui/Icon";
-import { SubjectArt, Token } from "@/components/ui/Art";
+import { SubjectArt } from "@/components/ui/Art";
 import { SunBuddy } from "@/components/ui/SunBuddy";
 import { experienceFor } from "@/lib/grade-experience";
 import { HOME_NARRATION } from "@/lib/home-narration";
@@ -35,8 +38,8 @@ function SubjectTile({ subject }: { subject: Subject }) {
 }
 
 /** The kid's home screen: one board that fills any display, with nothing below the fold. */
-export function HomeBoard({ name, avatar, grade, subjects, tokens }: { name: string; avatar?: string; grade: Grade | null; subjects: Subject[]; tokens?: number }) {
-  if (grade === "PK") return <PreKHome name={name} avatar={avatar} subjects={subjects} />;
+export function HomeBoard({ name, avatar, grade, subjects, steps = 0 }: { name: string; avatar?: string; grade: Grade | null; subjects: Subject[]; steps?: number }) {
+  if (grade === "PK") return <PreKHome name={name} avatar={avatar} subjects={subjects} steps={steps} />;
   const experience = experienceFor(grade);
   const rank = (subject: Subject) => (CORE.includes(subject.id) ? CORE.indexOf(subject.id) : CORE.length);
   const ordered = [...subjects].sort((a, b) => rank(a) - rank(b));
@@ -80,10 +83,14 @@ export function HomeBoard({ name, avatar, grade, subjects, tokens }: { name: str
           </Link>
           <Voice name="learn" />
         </div>
-        <div className="home-link home-gifts">
-          <Link href="/rewards">
-            <span className="home-link-icon"><Token size={34} /></span>
-            <span><strong>My rewards</strong><span>{tokens === undefined ? "Visit your worlds" : `${tokens} ${tokens === 1 ? "token" : "tokens"} to spend`}</span></span>
+        <div className="home-world">
+          <Link href="/world">
+            <LandPicture id={LANDS[placeAt(steps).land].id} sizes="(max-width: 760px) 100vw, 620px" />
+            <span className="home-world-words">
+              <strong>My world</strong>
+              <TrailPips steps={steps} />
+              <span>{nextFindWords(steps)}</span>
+            </span>
           </Link>
         </div>
       </div>

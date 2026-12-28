@@ -1,4 +1,5 @@
 import { ConeGeometry, Matrix4, Object3D } from "three";
+import { playSound } from "@/lib/sound";
 import { belt, lamps, puffs, scatter } from "../build";
 import { Kit, TAU, type Triple } from "../kit";
 import { height, type Look } from "../land";
@@ -89,7 +90,7 @@ export function* build(site: Site): Generator<void> {
   const long = site.piece(dinosaur("long", "#5cb8e0", "#d8f3ff", "#8fd8f5"), [-0.4, 0, 0]);
   site.solid(2);
   let nod = 0;
-  site.play("Long-neck ride", { hit: [0.2, 2.2, 0], reach: 2.7, stand: [0, 0, 3] }, () => { nod = 7; return site.ride(long, [-0.1, 2.2, 0], Math.PI / 2, 7); });
+  site.play("Long-neck ride", { hit: [0.2, 2.2, 0], reach: 2.7, stand: [0, 0, 3] }, () => { playSound("roar"); nod = 7; return site.ride(long, [-0.1, 2.2, 0], Math.PI / 2, 7); });
 
   /* 1. Nest of eggs */
   site.stop(1, 20.6);
@@ -104,7 +105,7 @@ export function* build(site: Site): Generator<void> {
   rock(kit, [0, 1, -0.6], [1.8, 1.7, 1.5]); rock(kit, [-1.4, 0.5, -0.2], [0.9, 0.8, 0.9]); rock(kit, [1.4, 0.4, -0.4], [0.8, 0.7, 0.8]);
   for (let i = 0; i <= 9; i++) { const t = i / 9; kit.box(1.15, 0.16, 0.55, { color: "#a4683a", top: "#c98a56", at: [0, 2.35 * (1 - t) ** 1.3 + 0.18, 0.4 + t * 3.4], turn: [0.62 * (1 - t * 0.85), 0, 0] }, 0.07); }
   site.solid(2);
-  site.play("Mud slide", { hit: [0, 1.6, 0.4], reach: 2.4, stand: [1.4, 0, 4] }, () => site.along([[1.4, 0, 4], [2.2, 0.3, 1.4], [1.7, 1.2, -0.4], [0.4, 2.6, -0.8], [0, 2.75, -0.1], [0, 2.3, 0.9], [0, 1.2, 2], [0, 0.5, 3.2], [0, 0, 4.6]], 5, 0));
+  site.play("Mud slide", { hit: [0, 1.6, 0.4], reach: 2.4, stand: [1.4, 0, 4] }, () => { playSound("whoosh"); return site.along([[1.4, 0, 4], [2.2, 0.3, 1.4], [1.7, 1.2, -0.4], [0.4, 2.6, -0.8], [0, 2.75, -0.1], [0, 2.3, 0.9], [0, 1.2, 2], [0, 0.5, 3.2], [0, 0, 4.6]], 5, 0); });
   site.settle(); kit = site.still;
   yield;
 
@@ -121,7 +122,7 @@ export function* build(site: Site): Generator<void> {
   const plated = site.piece(dinosaur("plates", "#7fcb4f", "#eaf7c0", "#ff8f4a"));
   site.solid(1.6);
   let wag = 0;
-  site.play("Stegosaurus", { hit: [0, 1.4, 0], reach: 2.2, stand: [0, 0, 2.3] }, () => { wag = 5; return site.ride(plated, [0.95, 1.55, 0], Math.PI / 2, 5); });
+  site.play("Stegosaurus", { hit: [0, 1.4, 0], reach: 2.2, stand: [0, 0, 2.3] }, () => { playSound("roar"); wag = 5; return site.ride(plated, [0.95, 1.55, 0], Math.PI / 2, 5); });
 
   /* 5. Mushroom drums */
   site.stop(5, 20.4);
@@ -134,7 +135,7 @@ export function* build(site: Site): Generator<void> {
   });
   const boing = [0, 0, 0];
   site.solid(1.9);
-  site.play("Bouncy mushrooms", { hit: [0, 1.2, 0], reach: 2.3, stand: [0, 0, 2.3] }, () => {
+  site.play("Bouncy mushrooms", { hit: [0, 1.2, 0], reach: 2.3, stand: [0, 0, 2.3] }, () => { playSound("boing");
     const hops: Triple[] = [[-1.5, 1.4, 0], [0, 1.78, 0], [1.5, 1.48, 0], [0, 1.78, 0], [-1.5, 1.4, 0], [0, 1.78, 0]];
     const run = site.bounce([0, 0, 0], 6, 2);
     let seen = -1;
@@ -157,7 +158,7 @@ export function* build(site: Site): Generator<void> {
   site.stop(6, 19.8);
   const horns = site.piece(dinosaur("horns", "#b98bea", "#f0e4ff", "#ff9ac2"));
   site.solid(1.6);
-  site.play("Triceratops", { hit: [0, 1.3, 0], reach: 2.2, stand: [0, 0, 2.3] }, () => { wag = 5; return site.ride(horns, [-0.1, 1.85, 0], Math.PI / 2, 5); });
+  site.play("Triceratops", { hit: [0, 1.3, 0], reach: 2.2, stand: [0, 0, 2.3] }, () => { playSound("roar"); wag = 5; return site.ride(horns, [-0.1, 1.85, 0], Math.PI / 2, 5); });
 
   /* 7. Fossil dig */
   site.stop(7, 20.6);
@@ -165,7 +166,7 @@ export function* build(site: Site): Generator<void> {
   for (let i = 0; i < 6; i++) kit.bar([-0.9 + i * 0.32, 0.14, -0.35], [-0.9 + i * 0.32, 0.14, 0.35], 0.06, { color: BONE });
   kit.bar([-1.1, 0.16, 0], [0.9, 0.16, 0], 0.08, { color: BONE }).ball({ color: BONE, at: [1.2, 0.2, 0], size: [0.34, 0.2, 0.28] }, 12);
   kit.bar([1.5, 0, -1], [1.75, 1.3, -1.2], 0.05, { color: "#a5713f" }).box(0.4, 0.5, 0.08, { color: "#7b89a8", at: [1.48, 0.2, -0.98] }, 0.05);
-  site.play("Fossil dig", { hit: [0, 0.6, 0], reach: 2, stand: [0, 0, 1.2] }, () => site.poke(null, [0, 0.4, 0], ["#e2bd84", BONE, "#ffffff"], undefined, 6));
+  site.play("Fossil dig", { hit: [0, 0.6, 0], reach: 2, stand: [0, 0, 1.2] }, () => { playSound("pop"); return site.poke(null, [0, 0.4, 0], ["#e2bd84", BONE, "#ffffff"], undefined, 6); });
 
   /* 8. Log bridge over a hot spring */
   site.stop(8, 19.4);
@@ -183,21 +184,21 @@ export function* build(site: Site): Generator<void> {
   kit.ball({ color: "#3a2c33", at: [0, 0.75, 0.5], size: [0.95, 1.1, 0.5] }, 18);
   [[-1.4, 2.1, RED], [1.35, 2.2, LEMON], [0.1, 2.75, TEAL]].forEach(([x, y, c]) => { kit.ball({ color: c as string, at: [x as number, y as number, 0.38], size: [0.24, 0.24, 0.1] }, 10); for (let k = -1; k <= 1; k++) kit.ball({ color: c as string, at: [(x as number) + k * 0.2, (y as number) + 0.34, 0.3], size: [0.07, 0.13, 0.08] }, 8); });
   site.solid(2.6, [0, 0, -0.8]);
-  site.play("Echo cave", { hit: [0, 1.2, 0.4], reach: 2.2, stand: [0, 0, 2.4] }, () => site.along([[0, 0, 2.4], [0, 0, 1], [0, 0.1, -0.6], [0, 0.1, -0.7], [0, 0, 1], [0, 0, 2.6]], 4));
+  site.play("Echo cave", { hit: [0, 1.2, 0.4], reach: 2.2, stand: [0, 0, 2.4] }, () => { playSound("roar"); return site.along([[0, 0, 2.4], [0, 0, 1], [0, 0.1, -0.6], [0, 0.1, -0.7], [0, 0, 1], [0, 0, 2.6]], 4); });
 
   /* 10. Fruit bush */
   site.stop(10, 20.4);
   puffs(kit, random, [0, 1, 0], 1.6, 1, LEAF, LEAF_TOP, 0.03, 7);
   for (let i = 0; i < 11; i++) { const a = i * 1.7; kit.ball({ color: [RED, ORANGE, VIOLET][i % 3], at: [Math.sin(a) * 1.4, 0.8 + (i % 4) * 0.28, Math.cos(a) * 1.35], size: 0.17 }, 9); }
   site.solid(1.5);
-  site.play("Berry bush", { hit: [0, 1.1, 0], reach: 2, stand: [0, 0, 2.3] }, () => site.poke(null, [0, 1.6, 0.4], [RED, ORANGE, VIOLET, LEAF_TOP], undefined, 5));
+  site.play("Berry bush", { hit: [0, 1.1, 0], reach: 2, stand: [0, 0, 2.3] }, () => { playSound("pop"); return site.poke(null, [0, 1.6, 0.4], [RED, ORANGE, VIOLET, LEAF_TOP], undefined, 5); });
 
   /* 11. Rex */
   site.stop(11, 19.8, -0.6);
   const rex = site.piece(dinosaur("rex", "#ff9447", "#ffe9b8", "#ffc45c"));
   let roar = 0;
   site.solid(1.3);
-  site.play("Big Rex", { hit: [0.2, 1.8, 0], reach: 2.2, stand: [1.8, 0, 1.6] }, () => { roar = 3; return site.poke(null, [1.4, 2.5, 0], [LEMON, CREAM, ORANGE], undefined, 4); });
+  site.play("Big Rex", { hit: [0.2, 1.8, 0], reach: 2.2, stand: [1.8, 0, 1.6] }, () => { playSound("roar"); roar = 3; return site.poke(null, [1.4, 2.5, 0], [LEMON, CREAM, ORANGE], undefined, 4); });
   site.settle();
   yield;
 
@@ -222,7 +223,7 @@ export function* build(site: Site): Generator<void> {
   site.settle();
   site.here = new Matrix4();
   const puff: Object3D[] = ["#ff9ac2", "#ffd84d", "#8fe3c0", "#8fd3ff", "#c3a8ff"].map((c) => { const p = new Kit(); p.ball({ color: c, top: "#ffffff", size: 0.9 }, 12).ball({ color: c, top: "#ffffff", at: [0.7, 0.1, 0], size: 0.62 }, 10).ball({ color: c, top: "#ffffff", at: [-0.6, -0.05, 0.3], size: 0.66 }, 10); return site.piece(p); });
-  site.play("Volcano", { hit: [0, 3.4, 0], reach: 4.6, stand: [0, 0, 13] }, () => { erupt = 4; return site.poke(null, [0, 5.8, 0], ["#ff9447", "#ffd84d", "#ff9ac2", "#8fe3c0"], undefined, 11); });
+  site.play("Volcano", { hit: [0, 3.4, 0], reach: 4.6, stand: [0, 0, 13] }, () => { playSound("rocket"); erupt = 4; return site.poke(null, [0, 5.8, 0], ["#ff9447", "#ffd84d", "#ff9ac2", "#8fe3c0"], undefined, 11); });
   let erupt = 0;
   yield;
 
@@ -245,7 +246,7 @@ export function* build(site: Site): Generator<void> {
       egg.rotation.z = Math.sin(t * 9) * (t % 4 < 0.8 ? 0.1 : 0.01);
     });
     site.solid(1.4);
-    site.play("Hatching egg", { hit: [0, 1.1, 0], reach: 1.8, stand: [0, 0, 2.4] }, () => { hatch = 8; return site.poke(null, [0, 1.4, 0], ["#dff4ff", LEMON, "#63cf8f"], undefined, 5); });
+    site.play("Hatching egg", { hit: [0, 1.1, 0], reach: 1.8, stand: [0, 0, 2.4] }, () => { playSound("pop"); hatch = 8; return site.poke(null, [0, 1.4, 0], ["#dff4ff", LEMON, "#63cf8f"], undefined, 5); });
   });
   site.treasure(1, () => {
     // A long-neck to slide down.
@@ -253,7 +254,7 @@ export function* build(site: Site): Generator<void> {
     dinosaurInto(k, "#4fc3a1", "#e6fff4", "#8fe8c8");
     for (let i = 0; i < 7; i++) k.bar([-1.9 + i * 0.13, 0.35 + i * 0.28, -0.35], [-1.9 + i * 0.13, 0.35 + i * 0.28, 0.35], 0.05, { color: LEMON });
     site.solid(1.9);
-    site.play("Dino slide", { hit: [0.6, 2.4, 0], reach: 2.7, stand: [0, 0, 2.4] }, () => site.along([[0, 0, 2.4], [-2.4, 0.4, 0.8], [-1.6, 1.4, 0], [0, 2.4, 0], [1.4, 3.2, 0], [2, 4.7, 0], [1.75, 4.4, 0], [1.1, 2.6, 0], [0, 2.3, 0], [-1.4, 1.5, 0], [-2.8, 0.7, 0], [-3.6, 0, 0.6]], 7));
+    site.play("Dino slide", { hit: [0.6, 2.4, 0], reach: 2.7, stand: [0, 0, 2.4] }, () => { playSound("whoosh"); return site.along([[0, 0, 2.4], [-2.4, 0.4, 0.8], [-1.6, 1.4, 0], [0, 2.4, 0], [1.4, 3.2, 0], [2, 4.7, 0], [1.75, 4.4, 0], [1.1, 2.6, 0], [0, 2.3, 0], [-1.4, 1.5, 0], [-2.8, 0.7, 0], [-3.6, 0, 0.6]], 7); });
   });
   site.treasure(2, () => {
     const p = new Kit();
@@ -262,7 +263,7 @@ export function* build(site: Site): Generator<void> {
     for (const x of [-1, 1]) p.ball({ color: VIOLET, top: "#c3b0ff", flap: false, at: [x * 1.7, 1.05, 0.1], size: [1.5, 0.08, 0.72], turn: [0, x * 0.18, x * 0.12] }, 14);
     const craft = site.piece(p);
     site.solid(1.2);
-    site.play("Flying reptile ride", { hit: [0, 1.2, 0], reach: 2.2, stand: [0, 0, 2.6] }, () => site.fly(craft, [0, 1.22, -0.1], 9.5, 20, 14, 0.25));
+    site.play("Flying reptile ride", { hit: [0, 1.2, 0], reach: 2.2, stand: [0, 0, 2.6] }, () => { playSound("whoosh"); return site.fly(craft, [0, 1.22, -0.1], 9.5, 20, 14, 0.25); });
   });
 
   site.tick((t, dt, glee) => {

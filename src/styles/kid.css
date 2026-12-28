@@ -58,7 +58,7 @@
 /* One board per display shape. Tiles are sized by the space they are given, so
    the type and pictures inside use container units instead of fixed sizes. */
 .kid-page { max-width: 1240px; margin: 0 auto; padding: 20px 24px; }
-.home-board { display: grid; gap: 14px; grid-template: "hello hello" auto "hero subjects" minmax(0, 1fr) "learn subjects" auto "gifts subjects" auto / minmax(0, 1.05fr) minmax(0, 1fr); }
+.home-board { display: grid; gap: 14px; grid-template: "hello hello" auto "hero subjects" minmax(0, 1.5fr) "world subjects" minmax(0, 1fr) "learn subjects" auto / minmax(0, 1.05fr) minmax(0, 1fr); }
 .home-greeting { grid-area: hello; display: flex; align-items: center; gap: 14px; min-width: 0; }
 .home-greeting-avatar { width: 60px; height: 60px; border-radius: 22px; }
 .home-greeting h1 { overflow: hidden; font-weight: 700; font-size: clamp(24px, 3.2vw, 38px); line-height: 1.12; letter-spacing: -.035em; text-overflow: ellipsis; white-space: nowrap; }
@@ -120,13 +120,11 @@
 .home-learn > a:focus-visible { outline-color: var(--sun); outline-offset: -5px; }
 .home-learn .home-link-icon { background: var(--coral); color: var(--ink); }
 .home-learn strong + span { color: #e4ebff; }
-.home-gifts { grid-area: gifts; background: #fff; }
-.home-gifts .home-link-icon { background: var(--color-amber-50); }
 
 /* Upright phones and tablets: everything in one column, links side by side. */
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .kid-page { padding: 14px 20px 16px; }
-  .home-board { grid-template: "hello hello" auto "hero hero" minmax(0, 1fr) "subjects subjects" minmax(0, 1.15fr) "learn gifts" auto / minmax(0, 1fr) minmax(0, 1fr); }
+  .home-board { grid-template: "hello" auto "hero" minmax(0, 1fr) "world" minmax(0, .72fr) "subjects" minmax(0, 1.2fr) "learn" auto / minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
   .kid-page { padding: 6px 14px 12px; }
@@ -144,11 +142,10 @@
   .home-link-icon { width: 42px; height: 42px; border-radius: 14px; }
   .home-link strong { font-size: 15px; }
   .home-link strong + span, .home-link > :not(a) { display: none; }
-  .home-gifts strong + span { display: block; font-size: 13px; }
 }
 @media (max-height: 520px) and (min-width: 560px) {
   .kid-page { padding: 10px 14px; }
-  .home-board { gap: 10px; grid-template: "hero subjects" minmax(0, 1fr) "learn subjects" auto "gifts subjects" auto / minmax(0, 1fr) minmax(0, 1fr); }
+  .home-board { gap: 10px; grid-template: "hero subjects" minmax(0, 1.25fr) "world learn" minmax(72px, .7fr) / minmax(0, 1fr) minmax(0, 1fr); }
   .home-board { position: relative; }
   .home-greeting { display: contents; }
   .home-greeting-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

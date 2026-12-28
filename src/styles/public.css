@@ -89,10 +89,6 @@
 .band-ink :focus-visible { outline-color: var(--sun); }
 .world-stage { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); margin-top: 16px; overflow: hidden; border-radius: 40px; background: var(--world); color: var(--ink); }
 .world-picture { position: relative; min-height: 460px; overflow: hidden; }
-.world-object { position: absolute; }
-.world-object-main { left: 7%; bottom: 5%; width: 46%; height: 72%; }
-.world-object-extra { right: 6%; bottom: 7%; width: 34%; height: 54%; }
-.world-train { position: absolute; left: 3%; right: 3%; bottom: 9%; display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
 .world-copy { display: flex; flex-direction: column; justify-content: center; padding: 40px 38px; }
 .world-copy h3 { font-family: var(--font-headline); font-weight: 700; letter-spacing: -.035em; font-size: clamp(25px, 2.5vw, 35px); line-height: 1.08; }
 .world-copy p { margin-top: 16px; font-size: 18px; line-height: 1.5; }

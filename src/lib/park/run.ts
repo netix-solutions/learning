@@ -1,6 +1,6 @@
 import { prefersStill } from "@/lib/particles";
-import { figureFor, LANDS, placeAt } from "@/lib/journey";
-import { journeyNow, onJourney, onParkCue, parkCue, parkState, setTraveler, showFind } from "./cues";
+import { figureFor, findAt, LANDS, placeAt } from "@/lib/journey";
+import { arrived, journeyNow, onJourney, onParkCue, parkCue, parkState, setTraveler, setVisiting, showFind, WITHOUT_WORLD } from "./cues";
 import { Park, type ParkFrame } from "./park";
 import { Roam, type RoamEvent } from "./roam";
 
@@ -48,9 +48,12 @@ const box = (selector: string) => {
   return { element, rect: rect.width ? rect : null };
 };
 
+const NOWHERE = { element: null, rect: null };
 function measure(before: ParkFrame | null): ParkFrame {
-  const card = box(".practice-screen :is(.quiz-card, .coach-card)");
-  const dock = box(".quiz-dock");
+  // During a trip the page steps aside, and the whole screen belongs to the world.
+  const clear = "traveling" in document.documentElement.dataset;
+  const card = clear ? NOWHERE : box(".practice-screen :is(.quiz-card, .coach-card)");
+  const dock = clear ? NOWHERE : box(".quiz-dock");
   const top = document.querySelector(".practice-top, .world-top")?.getBoundingClientRect().bottom ?? 0;
   return {
     width: innerWidth,
@@ -58,7 +61,7 @@ function measure(before: ParkFrame | null): ParkFrame {
     top: Math.max(0, Math.round(top)),
     card: card.rect ? { left: Math.round(card.rect.left), top: Math.round(card.rect.top), right: Math.round(card.rect.right), bottom: Math.round(card.rect.bottom) } : card.element ? before?.card ?? null : null,
     dock: dock.rect ? Math.round(dock.rect.top) : dock.element ? before?.dock ?? null : null,
-    sunTaken: !!document.querySelector(".prek-say-sun, .coach-sun, .quiz-dock-sun"),
+    sunTaken: !clear && !!document.querySelector(".prek-say-sun, .coach-sun, .quiz-dock-sun"),
   };
 }
 
@@ -167,7 +170,15 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
     scene.onFind = showFind;
     if (!roam) setTraveler(async (steps) => {
       if (closed) return;
-      if (still) { await scene.jumpTo(steps); rest(); return; }
+      if (still) {
+        await scene.jumpTo(steps);
+        look();
+        rest();
+        const find = findAt(steps);
+        if (find) { showFind(find); await new Promise((done) => setTimeout(done, WITHOUT_WORLD)); }
+        return;
+      }
+      look();
       await scene.travel(steps);
     });
     root.dataset.park = "on";
@@ -218,6 +229,8 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
     dressed();
     setTraveler(null);
     showFind(null);
+    setVisiting(null);
+    arrived();
     document.removeEventListener("pointerdown", touch);
     host.removeEventListener("pointerdown", down); host.removeEventListener("pointermove", move); host.removeEventListener("pointerup", up); host.removeEventListener("pointercancel", up);
     if (feet) { feet.close(); scene.roam = null; }
@@ -228,7 +241,7 @@ export function openPark(host: HTMLElement, { roam, onReady }: WorldOptions = {}
     farewell = setTimeout(forget, KEEP_MS);
   }
   return {
-    visit: async (land) => { if (feet && !closed) await scene.visit(land); },
+    visit: async (land) => { if (!feet || closed) return; setVisiting(land); await scene.visit(land); },
     drive: (x, y) => feet?.drive(x, y),
     close,
   };
