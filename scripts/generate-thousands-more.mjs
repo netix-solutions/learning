@@ -29,7 +29,7 @@ const STANDARDS = {
   "5.infer": "ELA.5.R.2", "5.vocab": "ELA.5.V.1", "5.fig": "ELA.5.R.3", "5.grammar": "ELA.5.C.3", "5.perspective": "ELA.5.R.1.3",
   "K.addsub": "MA.K.AR.1", "K.compare": "MA.K.NSO.2", "K.count": "MA.K.NSO.1", "K.measure": "MA.K.M.1", "K.shape": "MA.K.GR.1", "K.tens": "MA.K.NSO.2",
   "1.addsub": "MA.1.NSO.2", "1.compare": "MA.1.NSO.1", "1.measure": "MA.1.M.1", "1.money": "MA.1.M.2", "1.place": "MA.1.NSO.1", "1.shape": "MA.1.GR.1", "1.time": "MA.1.M.2",
-  "2.addsub": "MA.2.NSO.2", "2.data": "MA.2.DP.1", "2.frac": "MA.2.FR.1", "2.measure": "MA.2.M.1", "2.money": "MA.2.M.2", "2.numberline": "MA.2.NSO.2", "2.place": "MA.2.NSO.1", "2.shape": "MA.2.GR.1", "2.skip": "MA.2.AR.3", "2.time": "MA.2.M.2",
+  "2.addsub": "MA.2.NSO.2", "2.data": "MA.2.DP.1", "2.frac": "MA.2.FR.1", "2.measure": "MA.2.M.1", "2.money": "MA.2.M.2", "2.place": "MA.2.NSO.1", "2.shape": "MA.2.GR.1", "2.skip": "MA.2.AR.3", "2.time": "MA.2.M.2",
   "3.area": "MA.3.GR.2", "3.data": "MA.3.DP.1", "3.frac": "MA.3.FR.2", "3.muldiv": "MA.3.NSO.2", "3.perim": "MA.3.GR.2", "3.round": "MA.3.NSO.1", "3.shape": "MA.3.GR.1", "3.time": "MA.3.M.2", "3.word": "MA.3.AR.1",
   "4.angle": "MA.4.GR.1", "4.convert": "MA.4.M.1", "4.dec": "MA.4.FR.1", "4.div": "MA.4.NSO.2", "4.factor": "MA.4.AR.3", "4.frac": "MA.4.FR.1", "4.fracadd": "MA.4.FR.2", "4.mul": "MA.4.NSO.2", "4.pattern": "MA.4.AR.3", "4.place": "MA.4.NSO.1",
   "5.convert": "MA.5.M.1", "5.coord": "MA.5.GR.4", "5.data": "MA.5.DP.1", "5.dec": "MA.5.NSO.2", "5.decmul": "MA.5.NSO.2", "5.frac": "MA.5.FR.2", "5.fracmul": "MA.5.FR.2", "5.order": "MA.5.AR.2", "5.shape": "MA.5.GR.1", "5.volume": "MA.5.GR.3",

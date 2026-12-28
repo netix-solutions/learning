@@ -153,6 +153,11 @@ export const MATH_K2 = String.raw`
 3 | A school has {a} second graders and {b} third graders. How many kids is that? | {a+b} | {a+b-100} / {a+b-10} / {a+b+10} | {a} + {b} = {a+b}. | 128 146; 157 165; 239 184
 3 | On Friday, {a} people came to the show. On Saturday, {b} came. How many more came on Saturday? | {b-a} | {a+b} / {b-a+10} / {b-a+100} | {b} - {a} = {b-a}. | 175 342; 268 415; 186 503
 3 | Which number makes both sides equal? {a} + {b} = {c} + ? | {a+b-c} | {a+b} / {b} / {a+b+c} | {a} + {b} = {a+b}, and {c} + {a+b-c} = {a+b}. | 30 25 40; 48 12 35; 26 34 50
+1 | A bug is on {a} on a number line. It hops {b} to the right. Where does it land? | {a+b} | {a-b} / {b} / {a+b+1} | {a} + {b} = {a+b}. | 23 6; 41 7; 52 5
+2 | You start at {a} and jump back {b}. Where are you? | {a-b} | {a+b} / {a-b+1} / {a-b-10} | {a} - {b} = {a-b}. | 60 20; 75 30; 48 15
+2 | A number line shows {a}, ?, {a+2*b}. The spaces are equal. What number is missing? | {a+b} | {a+1} / {a+2*b+b} / {a+b+1} | Halfway is {b} more. {a} + {b} = {a+b}. | 20 5; 40 10; 36 2
+3 | You start at {a} and end at {b}. How far did you jump? | {b-a} | {a+b} / {b-a+1} / {b-a+10} | {b} - {a} = {b-a}. | 37 62; 28 71; 46 90
+3 | You jump +{a} and then +{b} and land on {c}. Where did you start? | {c-a-b} | {c-a} / {c+a+b} / {c-b} | {a} + {b} = {a+b}, and {c} - {a+b} = {c-a-b}. | 10 5 50; 20 7 61; 30 4 80
 
 # 2.place
 1 | Which number has {a} hundreds, {b} tens, and {c} ones? | {a*100+b*10+c} | {c*100+b*10+a} / {a*100+c*10+b} / {a+b+c} | {a*100} + {b*10} + {c} = {a*100+b*10+c}. | 4 7 2; 6 2 8; 9 3 5
@@ -165,13 +170,6 @@ export const MATH_K2 = String.raw`
 3 | How many tens make {a}0? | {a} | {a}0 / {a%10} / {floor(a/10)} | {a} tens is {a}0. | 24; 37; 15
 3 | I am a 3-digit number. My hundreds digit is {a}. My tens digit is {b} less. My ones digit is 0. What am I? | {a*100+(a-b)*10} | {a*100+b*10} / {a*100+(a-b)} / {(a-b)*100+a*10} | The tens digit is {a} - {b} = {a-b}. The number is {a*100+(a-b)*10}. | 7 3; 9 4; 5 2
 3 | {a} + 10 = ? | {a+10} | {a+1} / {a+100} / {a-90} | {a} + 10 = {a+10}. The tens go past 9, so the hundreds change. | 495; 291; 798
-
-# 2.numberline
-1 | A bug is on {a} on a number line. It hops {b} to the right. Where does it land? | {a+b} | {a-b} / {b} / {a+b+1} | {a} + {b} = {a+b}. | 23 6; 41 7; 52 5
-2 | You start at {a} and jump back {b}. Where are you? | {a-b} | {a+b} / {a-b+1} / {a-b-10} | {a} - {b} = {a-b}. | 60 20; 75 30; 48 15
-2 | A number line shows {a}, ?, {a+2*b}. The spaces are equal. What number is missing? | {a+b} | {a+1} / {a+2*b+b} / {a+b+1} | Halfway is {b} more. {a} + {b} = {a+b}. | 20 5; 40 10; 36 2
-3 | You start at {a} and end at {b}. How far did you jump? | {b-a} | {a+b} / {b-a+1} / {b-a+10} | {b} - {a} = {b-a}. | 37 62; 28 71; 46 90
-3 | You jump +{a} and then +{b} and land on {c}. Where did you start? | {c-a-b} | {c-a} / {c+a+b} / {c-b} | {a} + {b} = {a+b}, and {c} - {a+b} = {c-a-b}. | 10 5 50; 20 7 61; 30 4 80
 
 # 2.skip
 1 | How many wheels are on {a} bikes? Count by 2s. | {2*a} | {a} / {a+2} / {2*a+2} | {a} × 2 = {2*a}. | 6; 8; 9
