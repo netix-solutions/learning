@@ -1,20 +1,23 @@
 import {
-  CatmullRomCurve3, Color, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator,
-  Quaternion, Raycaster, RingGeometry, Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Material,
+  Box3, type BufferAttribute, CatmullRomCurve3, Color, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator,
+  type Object3D, Quaternion, Raycaster, RingGeometry, Scene, Sphere, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Material,
 } from "three";
-import { breeze, clock, Kit, paint, TAU } from "../park/kit";
+import { breeze, clock, paint, TAU } from "../park/kit";
+import { Kit } from "./kit";
 import { PARTY, smooth, sparks } from "../park/site";
 import { pictures, surfaces } from "../park/surface";
 import { Toy } from "../park/toy";
 import { playSound } from "../sound";
 import { castle, LANTERN } from "./castle";
+import { BLOWER, BubbleGame, StarHunt } from "./fun";
+import { GATES } from "./isles";
 import { shore, Stage, terrain, TRAILS, turnTo, WATER, WAYS } from "./ground";
 import { base, Magic } from "./magic";
 import { Outfit } from "./outfit";
 import { GLOW, GOLD, starGeometry, Yard } from "./parts";
-import { places, WANDER, WANDERER, type Places, type Spot, type Thing } from "./places";
-import { EVENING, lawn, mountains, NIGHT, night, plants, sky, SUNWARD, water } from "./scene";
-import { BROOM_SPEED, crystals, petOf, RINGS, spellOf, TREASURES, type SpellId, type WizardLook } from "./spells";
+import { DOCK, places, WANDER, WANDERER, type Places, type Spot, type Thing } from "./places";
+import { EVENING, glows, lawn, lilies, type Meadow, mountains, NIGHT, night, plants, sky, SUNWARD, water } from "./scene";
+import { BROOM_SPEED, crystals, petOf, RINGS, spellOf, STARS, TREASURES, type SpellId, type WizardLook } from "./spells";
 
 const damp = (from: number, to: number, speed: number, dt: number) => to + (from - to) * Math.exp(-speed * dt);
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -39,7 +42,11 @@ export type WizardEvent =
   | { type: "treasure"; id: string }
   | { type: "say"; who: string; text: string }
   | { type: "note"; text: string }
-  | { type: "ring"; count: number; seconds: number };
+  | { type: "ring"; count: number; seconds: number }
+  /** A fallen star was found: how many there are now. */
+  | { type: "star"; count: number }
+  /** The bubble game is over. */
+  | { type: "game"; score: number };
 export type WizardStatus = {
   /** What the child could use right here. */
   spot: { id: string; label: string } | null;
@@ -49,16 +56,18 @@ export type WizardStatus = {
   night: boolean;
   /** Something is carrying the child. */
   riding: boolean;
+  /** The bubble game, while it runs: whole seconds left, and bubbles popped. */
+  game: { left: number; score: number } | null;
 };
 export type WizardFrame = { width: number; height: number; free: { left: number; top: number; right: number; bottom: number } };
 
 /** Wizards who live here: who they are, what they wear, where they stroll, and what they like to tell. */
 const FOLK: { name: string; who: string; look: WizardLook; x: number; z: number; r: number; says: string[] }[] = [
-  { name: "wizard-owl", who: "Professor Plume", look: { robe: "purple", hat: "point", wand: "star", broom: "straw" }, x: 3.4, z: 53, r: 1.6, says: ["Welcome to Wizard World! Pick a spell and try it on me!", "Books and chests hide all over. Open your magic map to look for them.", "Each chest holds a crystal for the castle fountain."] },
-  { name: "bunny", who: "Pip", look: { robe: "pink", hat: "flower", wand: "vine", broom: "straw" }, x: -4, z: 33, r: 3, says: ["Jump on the round mushrooms. They go boing!", "Cast a spell on the pumpkins!"] },
-  { name: "bear", who: "Bram", look: { robe: "green", hat: "point", wand: "twig", broom: "straw" }, x: -17, z: 41, r: 2.4, says: ["My potion is almost ready. Give it a stir!", "Somebody hid a chest behind my shelves."] },
-  { name: "tiger", who: "Tansy", look: { robe: "orange", hat: "star", wand: "sun", broom: "swift" }, x: 47, z: 44, r: 3.4, says: ["Can you hit all the targets?", "Fly up with your broom and chase the gold stars!"] },
-  { name: "frog", who: "Fennel", look: { robe: "teal", hat: "moon", wand: "moon", broom: "straw" }, x: 58, z: -8, r: 3, says: ["The forest glows at night.", "A ring of old stones guards a book."] },
+  { name: "wizard-owl", who: "Professor Plume", look: { robe: "purple", hat: "point", wand: "star", broom: "straw" }, x: 3.4, z: 53, r: 1.6, says: ["Welcome to Wizard World! Pick a spell and try it on me!", "Books and chests hide all over. Open your magic map to look for them.", "Each chest holds a crystal for the castle fountain.", "Twenty stars fell out of the sky last night. Can you find them all?"] },
+  { name: "bunny", who: "Pip", look: { robe: "pink", hat: "flower", wand: "vine", broom: "straw" }, x: -4, z: 33, r: 3, says: ["Jump on the round mushrooms. They go boing!", "Cast a spell on the pumpkins!", "The ring of light by the path takes you up to the sky islands!"] },
+  { name: "bear", who: "Bram", look: { robe: "green", hat: "point", wand: "twig", broom: "straw" }, x: -17, z: 41, r: 2.4, says: ["My potions are ready. Taste one and see what happens!", "Somebody hid a chest behind my shelves."] },
+  { name: "tiger", who: "Tansy", look: { robe: "orange", hat: "star", wand: "sun", broom: "swift" }, x: 47, z: 44, r: 3.4, says: ["Play the bubble game! How many can you pop?", "Fly up with your broom and chase the gold stars!"] },
+  { name: "frog", who: "Fennel", look: { robe: "teal", hat: "moon", wand: "moon", broom: "straw" }, x: 58, z: -8, r: 3, says: ["The forest glows at night.", "A ring of old stones guards a book.", "Wavy the lake dragon waits by the water. Hop on!"] },
   { name: "penguin", who: "Percy", look: { robe: "stars", hat: "star", wand: "crystal", broom: "straw" }, x: -6.4, z: -31, r: 3, says: ["Step on the color stones. They sing!", "The library is through the big door."] },
   { name: "cat", who: "Clover", look: { robe: "red", hat: "point", wand: "star", broom: "straw" }, x: 7, z: -44, r: 3.2, says: ["Stand on the ring of light by the tall tower. It lifts you up!", "Did you see the moon through the long glass?"] },
   { name: "owl", who: "Olive", look: { robe: "gold", hat: "crown", wand: "sun", broom: "straw" }, x: -3.4, z: -61, r: 1.4, says: ["Shhh! The books are floating.", "The book on the stand is locked. Can you solve its riddles?"] },
@@ -82,15 +91,18 @@ export class World {
   places!: Places;
   magic!: Magic;
   outfit: Outfit;
+  game!: BubbleGame;
+  hunt!: StarHunt;
   readonly folk: Folk[] = [];
 
   private yard: Yard;
   private paints: Material;
+  private dome!: Mesh;
   private lights: PMREMGenerator;
   private sun = new DirectionalLight("#fff0d2", 4.3);
   private sky = new HemisphereLight("#efe2ff", "#9aa06a", 0.95);
   private fog = new Fog(EVENING.fog, 95, 360);
-  private tufts!: InstancedMesh;
+  private meadow!: Meadow;
   private critters: Critter[] = [];
   private input = { x: 0, y: 0, up: 0 };
   private frame: WizardFrame = { width: 1, height: 1, free: { left: 0, top: 0, right: 1, bottom: 1 } };
@@ -131,6 +143,15 @@ export class World {
   private spotGem: Mesh;
   private tapRing: Mesh;
   private tapLeft = 0;
+  /** Things that are too small to see from afar, and how far that is. */
+  private naps: { at: () => Vector3; far: number; meshes: Object3D[]; on: boolean }[] = [];
+  private nap = 0;
+  private layers: { mesh: Mesh; center: Vector3; r: number }[] = [];
+  /** A hat full of stars leaves a trail behind. */
+  private starry = 0;
+  private spring = 0;
+  private fizz = 0;
+  private busy = 0;
   private rings: { root: Group; at: Vector3; got: boolean; pop: number }[] = [];
   private ringTime = 0;
   private guide: { goal: Vector3; path: Vector3[]; at: Vector3; id: string } | null = null;
@@ -145,7 +166,7 @@ export class World {
   private closed = false;
 
   static async open(small: boolean, own: string, look: WizardLook, opened: string[]) {
-    const world = new World(document.createElement("canvas"));
+    const world = new World(document.createElement("canvas"), small);
     try {
       const folk = small ? FOLK.slice(0, 9) : FOLK;
       await Promise.all([surfaces(small), world.hero.become(own), ...folk.map((f, i) => world.settle(f, i))]);
@@ -163,11 +184,15 @@ export class World {
           since = performance.now();
         }
       };
-      world.yard.group.add(lawn(), water());
+      world.yard.group.add(water());
       mountains(world.yard);
       await slowly(castle(world.yard));
       world.places = await slowly(places(world.yard));
-      world.tufts = await slowly(plants(world.yard, small, CLEAR));
+      world.meadow = await slowly(plants(world.yard, small, CLEAR));
+      lilies(world.yard);
+      // The ground comes last: it knows where walls cast their shade and lamps their light.
+      world.yard.group.add(lawn(world.yard), glows(world.yard));
+      world.yard.letter();
       world.magic = new Magic(world.stage, world.paints, small);
       await world.magic.ready((x, z) => world.stage.floor(x, z, terrain(x, z) + 0.5));
       world.furnish(opened);
@@ -177,7 +202,7 @@ export class World {
     } catch (error) { world.dispose(); throw error; }
   }
 
-  private constructor(readonly canvas: HTMLCanvasElement) {
+  private constructor(readonly canvas: HTMLCanvasElement, private small: boolean) {
     // Throws where there is no real graphics chip, and the screen says so.
     this.renderer = new WebGLRenderer({ canvas, antialias: true, failIfMajorPerformanceCaveat: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = SRGBColorSpace;
@@ -229,7 +254,7 @@ export class World {
   }
 
   private furnish(opened: string[]) {
-    const dome = sky();
+    const dome = (this.dome = sky());
     const room = new Scene();
     const inside = dome.clone();
     const bulb = new Mesh(new SphereGeometry(16, 12, 8), new MeshBasicMaterial({ color: new Color("#ffe2b0").multiplyScalar(9) }));
@@ -244,7 +269,7 @@ export class World {
     const { sun } = this;
     sun.position.copy(SUNWARD).multiplyScalar(180);
     sun.castShadow = true;
-    sun.shadow.mapSize.setScalar(4096);
+    sun.shadow.mapSize.setScalar(this.small ? 2048 : 3072);
     Object.assign(sun.shadow.camera, { left: -105, right: 105, top: 100, bottom: -92, near: 20, far: 340 });
     sun.shadow.bias = -0.0008;
     sun.shadow.normalBias = 0.09;
@@ -264,13 +289,19 @@ export class World {
       this.critters.push({ root, thing, home: new Vector3(x, 0, z), from: root.position.clone(), to: root.position.clone(), t: 1, wait: i });
     }
     this.folk.forEach(({ thing }) => this.places.things.push(thing));
+    const { wavy } = this.places;
+    this.places.things.push({ root: wavy.root, r: 1.1, tall: 3.2, kind: "creature", hit: () => { this.squirt = 1.6; playSound("splash", 1.1); playSound("roar", 1.8); }, pose: () => {} });
+    this.game = new BubbleGame(this.magic.dust);
+    this.places.things.push(...this.game.things);
+    this.hunt = new StarHunt(this.stage, this.magic.dust, this.places.spots);
+    this.scene.add(this.game.group, this.hunt.mesh);
 
     /* Gold rings in the sky, a flight around the castle */
     const path = new CatmullRomCurve3([[0, 14, 20], [26, 19, -2], [38, 24, -34], [24, 30, -72], [-2, 33, -86], [-32, 34, -68], [-40, 26, -34], [-52, 14, -4], [-34, 11, 26], [-12, 12, 42]].map(([x, y, z]) => new Vector3(x, y, z)), true);
     for (let i = 0; i < RINGS; i++) {
       const at = path.getPoint(i / RINGS);
       const kit = new Kit();
-      kit.ring(2.3, 0.17, { color: "#ffd23f", of: "plain" }, TAU, 40, 8);
+      kit.ring(2.3, 0.17, { color: "#ffd23f", of: "plain" }, TAU, 32, 6);
       for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; kit.add(starGeometry(0.5, 0.18), { color: "#fff0a0", of: "plain", at: [Math.sin(a) * 2.3, Math.cos(a) * 2.3, 0] }); }
       const root = new Group();
       root.add(kit.mesh(new MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
@@ -285,6 +316,23 @@ export class World {
     this.hero.snap(START.x, START.z, Math.PI);
     this.hero.jump(2, true);
     this.moveChest(0);
+    /* What is small sleeps while nobody is near enough to see it */
+    const nap = (root: Object3D, far: number, at = () => root.position) => { const meshes: Object3D[] = []; root.traverse((o) => { if ((o as Mesh).isMesh) meshes.push(o); }); this.naps.push({ at, far, meshes, on: true }); };
+    for (const { root, tall, kind } of this.places.things) if (kind !== "bubble") nap(root, clamp(tall * 36, 44, 72));
+    for (const { root } of this.places.treasures.values()) nap(root, 62);
+    nap(this.places.dragon.root, 130);
+    for (const root of this.places.small) nap(root, 58);
+    for (const { meshes, far } of this.yard.details) { const { center } = new Box3().setFromObject(meshes[0]).getBoundingSphere(new Sphere()); this.naps.push({ at: () => center, far, meshes, on: true }); }
+    // The pictures of the buildings live on the graphics chip. The second copy is not needed any more.
+    this.yard.group.updateMatrixWorld(true);
+    this.yard.group.traverse((o) => {
+      const mesh = o as InstancedMesh;
+      if (!mesh.isMesh || mesh.isInstancedMesh) return;
+      const { geometry } = mesh;
+      geometry.computeBoundingSphere();
+      if (!mesh.renderOrder && !(mesh.material as Material).transparent) this.layers.push({ mesh, center: geometry.boundingSphere!.center.clone().applyMatrix4(mesh.matrixWorld), r: geometry.boundingSphere!.radius * 0.6 });
+      for (const part of [...Object.values(geometry.attributes), geometry.index]) (part as BufferAttribute | null)?.onUpload(forget);
+    });
   }
 
   /* ---- What the screen asks for ------------------------------------------------------- */
@@ -328,9 +376,9 @@ export class World {
   /** Holds the view steady for a child who asked for less motion. */
   steady(on: boolean) { this.still = on; this.calm = on ? 0.6 : 1; }
   /** Thins the grass for a device that is falling behind. */
-  thin() { this.tufts.count = Math.floor(this.tufts.count / 2.6); }
+  thin() { this.meadow.thin(); }
   get status(): WizardStatus {
-    return { spot: this.act || this.me.flying || !this.spotNow ? null : { id: this.spotNow.id, label: this.spotNow.label }, flying: this.me.flying, ready: this.rest > 0 ? 1 - this.rest / this.restFor : 1, night: this.darkness > 0, riding: !!this.act };
+    return { spot: this.act || this.me.flying || !this.spotNow ? null : { id: this.spotNow.id, label: this.spotNow.label }, flying: this.me.flying, ready: this.rest > 0 ? 1 - this.rest / this.restFor : 1, night: this.darkness > 0, riding: !!this.act, game: this.game.left > 0 ? { left: Math.ceil(this.game.left), score: this.game.score } : null };
   }
 
   /** Gets on the broom, or down from it. */
@@ -366,7 +414,7 @@ export class World {
     if (this.rest > 0 || (this.act && !this.act.far) || this.dressing) return false;
     const spell = spellOf(this.spell);
     const { me, hero, magic } = this;
-    this.rest = this.restFor = spell.rest;
+    this.rest = this.restFor = this.game.left > 0 ? 0.26 : spell.rest;
     this.outfit.cast(spell.light);
     playSound("cast", 0.92 + Math.random() * 0.2);
     this.onEvent({ type: "cast", spell: spell.id });
@@ -423,10 +471,29 @@ export class World {
     if (id === "dragon") { this.ride(); return; }
     if (id === "lift" || id === "drop") { this.lift(id === "lift"); return; }
     if (id === "scope") { this.gaze(); return; }
+    if (id === "wavy") { this.swim(); return; }
+    const gate = GATES.find((g) => g.id === id);
+    if (gate) { this.whisk(GATES.find((g) => g.id === gate.to)!.at); return; }
     this.places.wake(id!);
     this.outfit.cast("#fff2b0");
     this.hero.jump(1);
+    if (id === "bubbles") { this.game.start(); playSound("quizStart"); playSound("bubbles"); this.onEvent({ type: "note", text: "Pop the bubbles with your wand!" }); }
+    if (id === "tree") { this.magic.butterflies(); this.magic.dust.burst(spot.mid.clone().setY(spot.mid.y + 3), ["#ffb0dc", "#ffe07a", "#ffffff"], 90, 7, 0.16, 2.4, 1.2); }
+    if (id === "rocket") for (let i = 0; i < 3; i++) setTimeout(() => { if (!this.closed) this.magic.fireworks(spot.at.clone().setY(spot.at.y - 2)); }, 500 + i * 1500);
+    if (id!.startsWith("pot-")) this.sip(id!);
     if (id === "well") { playSound("star"); this.magic.dust.burst(spot.mid, ["#6fe0ff", "#ffffff", "#ffe07a"], 50, 5, 0.12, 1.4, -1); [() => this.magic.butterflies(), () => this.magic.fireworks(this.me.at), () => { this.glee = 6; }][Math.floor(Math.random() * 3)](); }
+  }
+  /** What a spoonful of potion does. Nobody knows before. */
+  private sip(id: string) {
+    const { me } = this;
+    this.magic.dust.burst(me.at.clone().setY(me.at.y + 1.2), ["#ffffff", ...PARTY], 40, 5, 0.12, 1.2, -1);
+    if (id === "pot-0") {
+      this.wantSize = this.wantSize > 1 || (this.wantSize === 1 && Math.random() < 0.5) ? 0.38 : 2.4;
+      this.sizeLeft = 14;
+      playSound(this.wantSize > 1 ? "gate" : "poof", this.wantSize > 1 ? 0.85 : 1.4);
+      this.onEvent({ type: "note", text: this.wantSize > 1 ? "Whoa! You are a giant!" : "Oh! You are tiny!" });
+    } else if (id === "pot-1") { this.fizz = 12; this.glee = 7; playSound("bubbles", 1.3); this.onEvent({ type: "note", text: "Hic! Bubbles come out of your hat!" }); }
+    else { this.spring = 14; playSound("boing", 1.2); this.onEvent({ type: "note", text: "Boing! Walk around to bounce!" }); }
   }
   /** What the child has opened: lids, crystals and the pet that comes with them. */
   know(opened: string[], now = false) {
@@ -535,6 +602,87 @@ export class World {
       this.drop(-61, 47);
     });
   }
+  /** Once around the lake on the back of its dragon, with a leap over the bridge. */
+  private swim() {
+    const { me } = this;
+    playSound("splash");
+    playSound("roar", 1.6);
+    this.swimming = 0;
+    this.begin(21, 1.5, (t, dt) => {
+      this.swimming = smooth(0, 1, t) * 0.3 + t * 0.7;
+      this.lakeLife(0, this.time);
+      const seat = put3.copy(this.back).setY(this.back.y + 0.62);
+      me.at.copy(seat);
+      me.yaw = this.places.wavy.root.rotation.y;
+      this.hero.carry(seat, this.places.wavy.root.quaternion, 1 + Math.sin(this.time * 5) * 0.03);
+      if (this.looking <= 0) { this.behind = me.yaw + Math.PI; this.spinTop = TOWARD; }
+      if (Math.random() < dt * 30 && this.back.y < 0.6) this.magic.dust.add(put3.copy(this.back).setY(WATER + 0.2), "#e2f8ff", 0.13, 0.8, 2.6, 6);
+    }, () => { this.swimming = -1; me.yaw = Math.PI / 2; this.drop(DOCK.x, DOCK.z); });
+  }
+  private swimming = -1;
+  private back = new Vector3();
+  private squirt = 0;
+  private wet = false;
+  /** The lake dragon waits at its stone, or swims with somebody on its back. */
+  private lakeLife(dt: number, time: number) {
+    const { wavy } = this.places;
+    const u = this.swimming;
+    const at = (v: number, to: Vector3) => {
+      const k = u < 0 ? 0 : v;
+      LAKE.getPointAt(((k % 1) + 1) % 1, to);
+      // Over the bridge in one leap.
+      const leap = u < 0 ? 0 : Math.max(0, 1 - Math.abs(k - LEAP) / 0.07);
+      to.y = WATER + 0.1 + Math.sin(Math.min(1, leap) * Math.PI * 0.5) * 4.6 * (leap > 0 ? 1 : 0);
+      return to;
+    };
+    if (u < 0) {
+      // Turned toward the shore, a little restless.
+      wavy.root.position.set(DOCK.x - 5.4, WATER + 0.05 + Math.sin(time * 1.4) * 0.08, DOCK.z);
+      wavy.root.rotation.set(0, Math.PI / 2 + Math.sin(time * 0.5) * 0.2, 0, "YXZ");
+      for (let i = 0; i < 4; i++) wavy.humps.setMatrixAt(i, placer.makeRotationY(Math.PI / 2 + Math.sin(time * 0.5 - i) * 0.25).scale(put3.setScalar(1 - i * 0.17)).setPosition(DOCK.x - 6.9 - i * 1.55, WATER + 0.02 - i * 0.1 + Math.sin(time * 1.6 - i * 1.1) * 0.16, DOCK.z + Math.sin(time * 0.5 - i * 0.8) * 0.5));
+    } else {
+      at(u, wavy.root.position);
+      const next = at(Math.min(1, u + 0.006), mid);
+      const flat = Math.atan2(next.x - wavy.root.position.x, next.z - wavy.root.position.z);
+      const rise = Math.atan2(next.y - wavy.root.position.y, Math.hypot(next.x - wavy.root.position.x, next.z - wavy.root.position.z) || 1);
+      if (u < 0.994) wavy.root.rotation.set(-rise * 0.7, flat, 0, "YXZ");
+      for (let i = 0; i < 4; i++) {
+        const here = at(u - 0.013 * (i + 1), mid);
+        here.y += Math.sin(time * 5 - i * 1.3) * 0.1 - i * 0.05;
+        if (!i) this.back.copy(here);
+        const front = at(u - 0.013 * (i + 1) + 0.006, put3);
+        placer.makeRotationY(Math.atan2(front.x - here.x, front.z - here.z)).scale(leanAt.setScalar(1 - i * 0.17)).setPosition(here);
+        wavy.humps.setMatrixAt(i, placer);
+      }
+      const high = wavy.root.position.y > WATER + 0.6;
+      if (high !== this.wet) { this.wet = high; playSound(high ? "whoosh" : "splash"); for (let i = 0; i < 40; i++) this.magic.dust.add(mid.copy(wavy.root.position).setY(WATER + 0.2), "#e2f8ff", 0.2, 1.1, 5, 9, SPOUT); }
+    }
+    wavy.humps.instanceMatrix.needsUpdate = true;
+    wavy.neck.rotation.set(Math.sin(time * 1.1) * 0.05, Math.sin(time * 0.7) * 0.14, 0);
+    // Now and then, and for everybody who says hello with a spell, a fountain.
+    if (this.squirt > 0) {
+      this.squirt -= dt;
+      const nose = mid.set(0, 2.9, 1.5).applyMatrix4(wavy.root.matrixWorld);
+      for (let i = 0; i < 3; i++) this.magic.dust.add(nose, i ? "#bfeeff" : "#ffffff", 0.13, 1.1, 1.2, 9, SPOUT);
+    } else if (u < 0 && Math.random() < dt * 0.06 && this.me.at.distanceTo(wavy.root.position) < 34) { this.squirt = 1.2; playSound("splash", 1.2); }
+  }
+  /** Through the sky in an arc of stars, from one ring of light to another. */
+  private whisk(to: Vector3) {
+    const { me } = this;
+    const from = me.at.clone();
+    const far = from.distanceTo(to);
+    playSound("rocket", 1.5);
+    this.begin(1.9 + far * 0.035, 1.3, (t) => {
+      const u = smooth(0, 1, t);
+      const rise = to.y > from.y ? 1 - (1 - u) ** 2.2 : 1 - u ** 2.6;
+      const at = put3.set(from.x + (to.x - from.x) * u ** 1.25, Math.min(from.y, to.y) + Math.abs(to.y - from.y) * rise + Math.sin(t * Math.PI) * (3 + far * 0.07), from.z + (to.z - from.z) * u ** 1.25);
+      me.at.copy(at);
+      this.behind = Math.atan2(from.x - to.x, from.z - to.z);
+      this.spinTop = TOWARD;
+      this.hero.carry(at, spinner.setFromAxisAngle(UP, t * TAU * 3), 1.05);
+      for (let i = 0; i < 2; i++) this.magic.dust.add(new Vector3(at.x + Math.sin(this.time * 9 + i * 3) * 0.8, at.y + 0.3, at.z + Math.cos(this.time * 9 + i * 3) * 0.8), i ? "#ffb3ea" : "#fff2b0", 0.13, 1.4, 0.6, 1);
+    }, () => { this.drop(to.x, to.z, to.y); this.magic.dust.burst(to, ["#ffb3ea", "#ffffff"], 30, 5); });
+  }
   private beat = 0;
   private drop(x: number, z: number, y = terrain(x, z)) {
     const { me, hero } = this;
@@ -606,7 +754,7 @@ export class World {
     };
     if (!me.flying) for (const spot of this.places.spots) offer(spot.mid, spot.size, () => this.visit(spot));
     for (const thing of this.places.things) {
-      if (thing.root.visible === false) continue;
+      if (!thing.root.visible) continue;
       offer(mid.copy(base(thing)).setY(base(thing).y + thing.tall / 2), Math.max(0.75, thing.r, thing.tall * 0.55), () => {
         const folk = this.folk.find((f) => f.thing === thing);
         if (folk && base(thing).distanceTo(me.at) < 9 && folk.said < 1) { this.chat(folk); return; }
@@ -659,7 +807,9 @@ export class World {
     this.hop(dt, t);
     this.dragonLives(dt, t);
     places.advance(t, dt, me.at);
+    if (this.swimming < 0) this.lakeLife(dt, t); else this.squirt = Math.max(0, this.squirt - dt);
     this.stars(dt, t);
+    this.play(dt, t);
     this.follow(dt, t);
     this.lead(dt, t);
     if (!act && !me.flying) this.hero.update(dt, t, this.eye, true, 30);
@@ -671,6 +821,42 @@ export class World {
     this.view(dt);
   }
   draw() { this.renderer.render(this.scene, this.camera); }
+  /** Nothing much is going on, so half as many pictures are enough. */
+  get quiet() { return this.busy <= 0; }
+
+  /** Fallen stars, the bubble game, potions at work, and what sleeps because it is far away. */
+  private play(dt: number, time: number) {
+    const { me, game, hunt, magic } = this;
+    const { input } = this;
+    if (this.act || me.flying || me.air || me.speed > 0.1 || input.x || input.y || this.looking > 0 || Math.abs(this.spin) > 0.02 || game.left > 0 || this.rest > 0 || this.guide || this.dressing) this.busy = 1.6; else this.busy -= dt;
+    const found = hunt.update(dt, time, me.at, Math.max(0, this.size - 1) * 0.8 + (me.flying ? 0.8 : 0));
+    if (found) {
+      this.onEvent({ type: "star", count: found });
+      this.outfit.cast("#ffe07a");
+      if (found === STARS) { this.starry = 240; playSound("win"); magic.dragon(); magic.fireworks(me.at); this.hero.jump(6, true); }
+    }
+    if (this.starry > 0 && (this.starry -= dt) > 0 && (me.speed > 1 || this.act)) for (let i = 0; i < 2; i++) if (Math.random() < dt * 26) magic.dust.add(put3.copy(me.at).setY(me.at.y + 0.4 + Math.random() * 1.4), PARTY[Math.floor(Math.random() * PARTY.length)], 0.14, 1.5, 0.7, 0.8);
+    if (game.update(dt, time) || (game.left > 0 && Math.hypot(me.at.x - BLOWER.x, me.at.z - BLOWER.z) > 36)) {
+      game.stop();
+      playSound("win");
+      if (game.score) magic.fireworks(me.at);
+      this.onEvent({ type: "game", score: game.score });
+    }
+    this.spring = Math.max(0, this.spring - dt);
+    if (this.spring > 0 && !me.air && !me.flying && !this.act && me.speed > 0.6) { me.air = true; me.up = 10.5; this.hero.jump(1, Math.random() < 0.3); playSound("boing", 0.95 + Math.random() * 0.35); magic.dust.burst(me.at, PARTY, 10, 3); }
+    this.fizz = Math.max(0, this.fizz - dt);
+    if (this.fizz > 0 && Math.random() < dt * 22) magic.dust.add(put3.copy(me.at).setY(me.at.y + 1.9 * this.size), ["#bdeeff", "#ffd0ee", "#ffffff"][Math.floor(Math.random() * 3)], 0.15, 1.8, 0.9, -2.4);
+    if (--this.nap > 0) return;
+    this.nap = 8;
+    // What is close is drawn first, so that nothing is painted twice behind it.
+    for (const { mesh, center, r } of this.layers) mesh.renderOrder = Math.min(1, Math.max(0, center.distanceTo(this.eye) - r) / 200);
+    for (const small of this.naps) {
+      const on = small.at().distanceToSquared(this.eye) < small.far ** 2;
+      if (on === small.on) continue;
+      small.on = on;
+      for (const mesh of small.meshes) mesh.layers.mask = on ? 1 : 0;
+    }
+  }
 
   /** Which way the child wants to go, as the view sees it: a direction and how hard. */
   private wish() {
@@ -737,7 +923,7 @@ export class World {
     } else me.at.y = damp(me.at.y, floor, 22, dt);
     // Round places on the ground that answer to feet.
     this.places.pads.forEach((pad, i) => {
-      const on = Math.hypot(pad.x - me.at.x, pad.z - me.at.z) < pad.r && me.at.y < pad.y + 1.1;
+      const on = Math.hypot(pad.x - me.at.x, pad.z - me.at.z) < pad.r && me.at.y < pad.y + 1.1 && me.at.y > pad.y - 1;
       if (!on) { this.pads.delete(i); return; }
       if (this.pads.has(i) || (pad.power && me.up > 2)) return;
       this.pads.add(i);
@@ -959,13 +1145,14 @@ export class World {
       let best = Infinity;
       const [sin, cos] = [-Math.sin(this.yaw), -Math.cos(this.yaw)];
       for (const thing of this.places.things) {
+        if (thing.kind === "bubble" && !thing.root.visible) continue;
         const at = base(thing);
         const [dx, dz] = [at.x - me.at.x, at.z - me.at.z];
         const d = Math.hypot(dx, dz);
         if (d > (me.flying ? REACH + 9 : REACH) || Math.abs(at.y - me.at.y) > (me.flying ? 22 : 7)) continue;
         const ahead = (dx * sin + dz * cos) / (d || 1);
         if (ahead < 0.72) continue;
-        const cost = d * (1 + (1 - ahead) * 5) * (this.magic.touched(thing) ? 1.8 : 1);
+        const cost = d * (1 + (1 - ahead) * 5) * (this.magic.touched(thing) ? 1.8 : 1) * (this.game.left > 0 && thing.kind !== "bubble" ? 4 : 1);
         if (cost < best) { best = cost; this.aimed = thing; }
       }
     }
@@ -1103,6 +1290,9 @@ export class World {
     if (!this.still && me.flying) fov += clamp(me.speed / 18, 0, 1) * 7;
     camera.fov = fresh || this.zoom > 0 ? fov : damp(camera.fov, fov, 5, dt);
     this.fresh = false;
+    // The sky goes along, so its far side never slips out of sight.
+    this.dome.position.copy(camera.position);
+    this.meadow.update(camera.position);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
@@ -1117,6 +1307,7 @@ export class World {
       mesh.geometry?.dispose();
       for (const material of [mesh.material ?? []].flat()) { (material as MeshBasicMaterial).map?.dispose(); material.dispose(); }
     });
+    this.game?.dispose();
     this.lights.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -1162,7 +1353,16 @@ function route(from: Vector3, to: Vector3) {
   return path;
 }
 
+/** Drops the list of numbers behind something that was handed to the graphics chip. */
+function forget(this: BufferAttribute) { (this as { array: unknown }).array = null; }
 const UP = new Vector3(0, 1, 0);
+/** The way around the lake: from the stone, north past the island, and back over the bridge. */
+const LAKE = new CatmullRomCurve3([[DOCK.x - 5.4, -3], [-30, -10], [-38, -18], [-50, -21], [-62, -17], [-71, -7], [-71, 4], [-65, 11], [-54, 13.5], [-43, 12], [-34, 7], [-28.5, 1]].map(([x, z]) => new Vector3(x, 0, z)), true);
+/** How far along that way the bridge is. */
+const LEAP = (() => { let best = 0; for (let i = 0; i <= 200; i++) if (Math.hypot(LAKE.getPointAt(i / 200).x + 54, LAKE.getPointAt(i / 200).z - 13.5) < Math.hypot(LAKE.getPointAt(best / 200).x + 54, LAKE.getPointAt(best / 200).z - 13.5)) best = i; return best / 200; })();
+const SPOUT = new Vector3(0, 6, 0);
+const placer = new Matrix4();
+const leanAt = new Vector3();
 const AHEAD = new Vector3(0, 0, 1);
 const ASIDE = new Vector3(1, 0, 0);
 const put3 = new Vector3();

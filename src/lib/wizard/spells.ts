@@ -118,6 +118,8 @@ export const PETS = [{ at: 4, id: "wisp", name: "Lantern sprite" }, { at: 8, id:
 export const crystals = (opened: string[]) => CHESTS.filter(({ id }) => opened.includes(id)).length;
 export const petOf = (opened: string[]) => [...PETS].reverse().find(({ at }) => crystals(opened) >= at) ?? null;
 export const RINGS = 10;
+/** Stars that fell out of the sky, to be found on every visit. */
+export const STARS = 20;
 
 /* ---- What the database keeps ----------------------------------------------------------- */
 /** Everything bought ("spell-frost", "hat-star"), what the child wears, and which books and chests are open. */

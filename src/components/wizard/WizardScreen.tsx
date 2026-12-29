@@ -21,7 +21,7 @@ import { playSound } from "@/lib/sound";
 import { speak } from "@/lib/speech";
 import type { Grade } from "@/lib/types";
 import type { Wizardry } from "@/lib/wizard/run";
-import { CHESTS, crystals, FIRST_LOOK, knowsSpell, ownsItem, petOf, priceOf, readLook, readOpened, RINGS, spellOf, SPELLS, TREASURES, WORLD_NAME, type PuzzleKind, type SpellId, type Treasure, type WizardBook, type WizardLook, type WizardSlot } from "@/lib/wizard/spells";
+import { CHESTS, crystals, FIRST_LOOK, knowsSpell, ownsItem, petOf, priceOf, readLook, readOpened, RINGS, spellOf, SPELLS, STARS, TREASURES, WORLD_NAME, type PuzzleKind, type SpellId, type Treasure, type WizardBook, type WizardLook, type WizardSlot } from "@/lib/wizard/spells";
 import type { WizardStatus } from "@/lib/wizard/world";
 import { minutes, type WorldTime } from "@/lib/world-time";
 
@@ -51,7 +51,9 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
   const [look, setLook] = useState<WizardLook>(first?.look ?? FIRST_LOOK);
   const [spell, setSpell] = useState<SpellId>("spark");
   const [trial, setTrial] = useState<SpellId | null>(null);
-  const [status, setStatus] = useState<Omit<WizardStatus, "ready">>({ spot: null, flying: false, night: false, riding: false });
+  const [status, setStatus] = useState<Omit<WizardStatus, "ready">>({ spot: null, flying: false, night: false, riding: false, game: null });
+  /** Fallen stars found on this visit. */
+  const [stars, setStars] = useState(0);
   const [panel, setPanel] = useState<"spells" | "map" | null>(null);
   const [shop, setShop] = useState<ShopTab | null>(null);
   const [lock, setLock] = useState<Lock | null>(null);
@@ -98,7 +100,7 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
         onStatus: ({ ready, ...now }) => {
           if (left) return;
           wand.current?.style.setProperty("--charge", ready.toFixed(2));
-          setStatus((was) => (was.spot?.id === now.spot?.id && was.flying === now.flying && was.night === now.night && was.riding === now.riding ? was : now));
+          setStatus((was) => (was.spot?.id === now.spot?.id && was.flying === now.flying && was.night === now.night && was.riding === now.riding && was.game?.left === now.game?.left && was.game?.score === now.game?.score ? was : now));
         },
         onReady: (ok) => { if (left) return; setWorks(ok); if (ok) tell(mouse ? "Use the arrow keys to walk to the castle!" : "Push the round pad to walk to the castle!", listens); },
         onEvent: (event) => {
@@ -109,6 +111,18 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
           if (event.type === "note") tell(event.text, listens);
           if (event.type === "say") tell(event.text, listens, event.who);
           if (event.type === "ring") tell(event.count === RINGS ? `All ${RINGS} gold rings in ${Math.round(event.seconds)} seconds!` : `Gold ring ${event.count} of ${RINGS}`);
+          if (event.type === "star") {
+            setStars(event.count);
+            if (event.count === 1) tell(`A fallen star! Can you find all ${STARS}?`, listens);
+            if (event.count === STARS) { tell(`You found all ${STARS} stars! Now they follow you.`, listens); cannons(90); }
+          }
+          if (event.type === "game") {
+            const key = `sunsharp-wizard-bubbles-${studentId}`;
+            const best = Number(kept(key)) || 0;
+            if (event.score > best) keep(key, event.score);
+            const popped = event.score === 1 ? "1 point" : `${event.score} points`;
+            tell(!event.score ? "The bubbles got away! Try again." : event.score > best && best ? `${popped}! That is your new best!` : event.score >= best ? `${popped}! Well done!` : `${popped}! Your best is ${best}.`, listens);
+          }
           if (event.type === "shop") { setShop(event.tab); world.current?.mirror(true); world.current?.lean(event.tab === "wand"); }
           if (event.type === "treasure") {
             const treasure = TREASURES.find(({ id }) => id === event.id) ?? { id: event.id, kind: "chest" as const, name: "Wandering chest", locks: [KINDS[Math.floor(Math.random() * KINDS.length)]] };
@@ -243,7 +257,9 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
       <button type="button" onClick={() => { setPanel("map"); playSound("page"); }}><Icon name="map" size={26} /><span>Map</span></button>
       <button type="button" onClick={() => openShop("spell")}><Icon name="gift" size={26} /><span>Shop</span></button>
       {crystals(opened) > 0 && <p role="img" aria-label={`${crystals(opened)} of ${CHESTS.length} crystals`}><CrystalArt on />{crystals(opened)}</p>}
+      {stars > 0 && <p key={stars} role="img" className="star-count" aria-label={`${stars} of ${STARS} fallen stars`}><StarArt />{stars}</p>}
     </nav>}
+    {play && status.game && <p className="wizard-game" role="timer" aria-label="Bubble game"><span data-last={status.game.left <= 5 || undefined}><Icon name="clock" size={22} />{status.game.left}</span><span key={status.game.score} className="wizard-score"><BubbleArt />{status.game.score}</span></p>}
     {play && <>
       <WalkPad onSteer={steer} show={!known.walk} />
       {status.spot && <button type="button" className="wizard-use" key={status.spot.id} onClick={() => world.current?.use()}><Icon name="star" size={24} />{status.spot.label}</button>}
@@ -274,5 +290,7 @@ function Lift({ label, way, onClimb }: { label: string; way: number; onClimb: (w
   return <button type="button" aria-label={label} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onContextMenu={(event) => event.preventDefault()}
     onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); onClimb(way); }}><Up down={way < 0} /></button>;
 }
+const StarArt = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m12 2.2 2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.3-6 3.3 1.3-6.7-5-4.6 6.8-.8Z" fill="#ffc21f" stroke="#e09a00" strokeWidth="1.4" strokeLinejoin="round" /></svg>;
+const BubbleArt = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#8fdcff" /><path d="M6 10a7 7 0 0 1 5-4.6" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /></svg>;
 const Up = ({ down }: { down?: boolean }) => <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" style={down ? { transform: "rotate(180deg)" } : undefined}><path d="M12 20V5M5.5 11 12 4.5 18.5 11" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const Broom = () => <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path d="M36 5 19 22" stroke="#8a5a2c" strokeWidth="4" strokeLinecap="round" /><path d="M21 17 24 20 18 30C14 35 8 36 3 36c0-5 2-11 7-15Z" fill="#f0ac2c" /><path d="m8 32 8-9M13 34l5-7" stroke="#b87514" strokeWidth="2" strokeLinecap="round" /></svg>;

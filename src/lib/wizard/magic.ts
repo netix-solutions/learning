@@ -1,5 +1,6 @@
 import { Color, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, Quaternion, SphereGeometry, Vector3, type Material, type Object3D } from "three";
-import { Kit, paint, TAU } from "../park/kit";
+import { paint, TAU } from "../park/kit";
+import { Kit } from "./kit";
 import { PARTY } from "../park/site";
 import { Toy } from "../park/toy";
 import { playSound } from "../sound";
@@ -42,8 +43,10 @@ export class Dust {
   }
   burst(at: Vector3, colors: string[], count: number, spread: number, size = 0.09, life = 0.9, fall = 3) { for (let i = 0; i < count; i++) this.add(at, colors[i % colors.length], size, life, spread, fall); }
   update(dt: number) {
+    let alive = false;
     this.all.forEach((d, i) => {
       if (d.age > d.life) return;
+      alive = true;
       d.age += dt;
       d.go.multiplyScalar(Math.exp(-1.6 * dt));
       d.go.y -= d.fall * dt;
@@ -51,7 +54,8 @@ export class Dust {
       const s = d.age > d.life ? 0 : d.size * Math.min(1, d.age * 14) * (1 - (d.age / d.life) ** 2);
       this.mesh.setMatrixAt(i, put.makeScale(s, s * 1.5, s).setPosition(d.at));
     });
-    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.visible = alive;
+    if (alive) this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
 
@@ -162,6 +166,7 @@ export class Magic {
     const { color, light } = spellOf(spell);
     const { dust } = this;
     const mid = thing ? base(thing).clone().setY(base(thing).y + thing.tall / 2) : at.clone().setY(at.y + 0.6);
+    if (thing?.kind === "bubble") { thing.hit?.(); return; }
     dust.burst(mid, [color, light, "#ffffff"], 26, 4.2, 0.1);
     if (thing) this.onHit(thing, spell);
     const size = thing ? Math.max(thing.r, thing.tall / 2) * 1.12 : 0.8;

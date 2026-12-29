@@ -35,7 +35,7 @@ export function terrain(x: number, z: number) {
 }
 
 /** Something round that stops a walker, and a flyer who is lower than its top. */
-export type Solid = { x: number; z: number; r: number; top: number };
+export type Solid = { x: number; z: number; r: number; top: number; /** Its underside, for what hangs in the sky. */ low?: number };
 /** A straight wall between two places. */
 export type Wall = { x1: number; z1: number; x2: number; z2: number; half: number; top: number };
 /** A floor above the ground. A bridge arches up in its middle, from one end in z to the other. */
@@ -61,7 +61,8 @@ export class Stage {
     let best = terrain(x, z);
     for (const deck of this.decks) {
       const at = deckAt(deck, x, z);
-      if (at !== null && at <= y + 1 && at > best) best = at;
+      // Nobody walks in the water under a bridge: they are lifted onto it.
+      if (at !== null && at > best && (at <= y + 1 || (!("r" in deck) && at <= y + 3 && shore(x, z) < 0.5))) best = at;
     }
     return best;
   }
@@ -80,10 +81,10 @@ export class Stage {
     }
     // Twice, so that a corner between two walls holds.
     for (let pass = 0; pass < 2; pass++) {
-      for (const { x, z, r, top } of this.solids) {
+      for (const { x, z, r, top, low } of this.solids) {
         const [dx, dz] = [p.x - x, p.z - z];
         const room = r + body;
-        if (Math.abs(dx) > room || Math.abs(dz) > room || y > top - (flies ? 0.9 : 0)) continue;
+        if ((low !== undefined && y < low) || Math.abs(dx) > room || Math.abs(dz) > room || y > top - (flies ? 0.9 : 0)) continue;
         const d = Math.hypot(dx, dz) || 0.001;
         if (d < room) { p.x = x + (dx / d) * room; p.z = z + (dz / d) * room; }
       }
@@ -118,7 +119,7 @@ export class Stage {
   /** The top of whatever stands exactly here, for somebody who flies over it. */
   top(x: number, z: number, body: number) {
     let best = -Infinity;
-    for (const s of this.solids) if (s.top > best && Math.abs(s.x - x) < s.r + body && Math.hypot(s.x - x, s.z - z) < s.r + body) best = s.top;
+    for (const s of this.solids) if (s.top > best && s.low === undefined && Math.abs(s.x - x) < s.r + body && Math.hypot(s.x - x, s.z - z) < s.r + body) best = s.top;
     for (const wall of this.walls) if (wall.top > best) { const [wx, wz] = onWall(wall, x, z); if (Math.hypot(wx - x, wz - z) < wall.half + body) best = wall.top; }
     for (const r of this.roofs) if (x > r.x1 && x < r.x2 && z > r.z1 && z < r.z2 && r.high > best) best = r.high;
     return best;
@@ -133,8 +134,8 @@ export class Stage {
     let free = 1;
     const [dx, dy, dz] = [b.x - a.x, b.y - a.y, b.z - a.z];
     const long = dx * dx + dz * dz || 0.001;
-    for (const { x, z, r, top } of this.solids) {
-      if (r < 1.7) continue;
+    for (const { x, z, r, top, low } of this.solids) {
+      if (r < 1.7 || (low !== undefined && a.y < low - 2)) continue;
       const [ox, oz] = [a.x - x, a.z - z];
       const room = r + 0.35;
       const half = (ox * dx + oz * dz) / long;

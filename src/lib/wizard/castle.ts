@@ -1,8 +1,9 @@
 import { BoxGeometry, CylinderGeometry, Group, PlaneGeometry, SphereGeometry, Vector3 } from "three";
 import { puffs } from "../park/build";
-import { Kit, TAU, type Triple } from "../park/kit";
+import { TAU, type Triple } from "../park/kit";
+import { Kit } from "./kit";
 import { KEEP } from "./ground";
-import { archway, BEAM, bigBook, board, facing, FOOT, GLOW, GOLD, HONEY, OAK, pane, shelfOfBooks, starGeometry, TEAL, TRIM, turned, VIOLET, type Yard } from "./parts";
+import { archway, BEAM, bigBook, facing, FOOT, GLOW, GOLD, HONEY, OAK, pane, posy, shelfOfBooks, starGeometry, TEAL, TRIM, turned, VIOLET, type Yard } from "./parts";
 
 const Y = KEEP.y;
 /** The tower with the great lantern: its middle, how wide it is, and where its balcony runs. */
@@ -35,7 +36,7 @@ export function* castle(yard: Yard) {
 
   /* The gatehouse, always open */
   for (const s of [-1, 1]) {
-    yard.tower([s * 5.6, Y, front], 2.5, 12, { roof: s < 0 ? TEAL : VIOLET, turn: s * 0.15, windows: 3 });
+    yard.tower([s * 5.6, Y, front], 2.5, 12, { roof: s < 0 ? TEAL : VIOLET, turn: s * 1.1, windows: 3 });
     // Doors of oak, wide open.
     yard.still.add(pane(3, 5.4, 0.22), { color: OAK, at: [s * 3.1, Y, front + 2.35], turn: [0, s * 1.25 + (s > 0 ? 0 : 0), 0] });
     for (const up of [1.2, 3.4]) yard.still.box(0.3, 0.2, 2.8, { color: GOLD, at: [s * 3.2, Y + up, front + 2.4], turn: [0, s * -0.32, 0] }, 0.04, 1);
@@ -43,6 +44,15 @@ export function* castle(yard: Yard) {
     yard.still.box(1.5, 4.4, 0.08, { color: s < 0 ? VIOLET : TEAL, of: "plain", at: [s * 5.6, Y + 5.2, front + 2.62], sway: 0.03 }, 0.02, 1);
     yard.still.add(starGeometry(0.48, 0.08), { color: GOLD, at: [s * 5.6, Y + 5.9, front + 2.72] });
     yard.lantern([s * 3.5, Y + 4.4, front + 2.9], 1.3);
+  }
+  // Ivy on the walls, stones around the gate, and flower beds along its foot.
+  for (const [x, wide, tall, color] of [[-20.6, 3.4, 5.4, null], [-11.4, 2.6, 4.6, "#ffb3d4"], [12.2, 3.2, 5.2, null], [21, 2.6, 4.4, "#d9c2ff"]] as const) yard.ivy([x, Y - 0.6, front + 1.1], 0, wide, tall, color);
+  for (const [x, z, yaw, wide, tall] of [[-w - 0.95, -36, -Math.PI / 2, 4, 5.4], [-w - 0.95, -56, -Math.PI / 2, 3, 4.8], [w + 0.95, -32, Math.PI / 2, 4, 5.6], [w + 0.95, -58, Math.PI / 2, 3.4, 5], [-w + 0.95, -52, Math.PI / 2, 3, 5], [w - 0.95, -48, -Math.PI / 2, 3.4, 5.2]]) yard.ivy([x, Y - 0.6, z], yaw, wide, tall);
+  for (let i = 0; i < 11; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI; yard.still.box(0.62, 1.05, 3.5, { color: i % 2 ? TRIM : FOOT, at: [Math.sin(a) * 3.1, Y + 3.3 + Math.cos(a) * 3.1, front], turn: [0, 0, -a] }, 0.05); }
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) yard.still.box(0.62, 0.72, 3.5, { color: i % 2 ? TRIM : FOOT, at: [s * 3.05, Y + 0.4 + i * 0.76, front] }, 0.05);
+  for (const x of [-22, -16, -10.4, 10.4, 16, 22]) {
+    yard.still.box(3.2, 0.5, 0.95, { color: FOOT, at: [x, Y + 0.1, front + 2] }, 0.08);
+    posy(yard.still, random, [x, Y + 0.34, front + 2], 2.9, 0.7, 26, [["#ff8fc0", "#ffffff"], ["#ffd86a", "#ff9a6a"], ["#b79bff", "#ffb3d4"]][Math.abs(Math.round(x)) % 3]);
   }
   yard.still.add(archway(9, 9.6, 3.2, 5.4, 6), { color: HONEY, at: [0, Y, front] });
   yard.still.box(9.2, 0.4, 3.8, { color: TRIM, at: [0, Y + 9.6, front] }, 0.06, 1);
@@ -65,9 +75,9 @@ export function* castle(yard: Yard) {
     for (let i = 0; i < 4; i++) {
       const z = hf - 2.6 - i * 4.3;
       still.box(1.1, high - 1.5, 0.9, { color: TRIM, at: [s * (hw + 0.9), Y + high / 2 - 1, z] }, 0.08, 1);
-      yard.window([s * (hw + 0.5), Y + 3.4, z - 2.1], (s * Math.PI) / 2, 1.5, 4.2);
+      yard.stained([s * (hw + 0.5), Y + 3.4, z - 2.1], (s * Math.PI) / 2, 1.5, 4.2, false);
       // The same windows from inside.
-      lit.add(pane(1.5, 4.2, 0.1), { color: "#ffe3a6", top: "#cfe0ff", at: [s * (hw - 0.62), Y + 3.4, z - 2.1], turn: [0, (-s * Math.PI) / 2, 0], of: "plain" });
+      yard.stained([s * (hw - 0.62), Y + 3.4, z - 2.1], (-s * Math.PI) / 2, 1.5, 4.2, false);
     }
     yard.wall([s * hw, hf], [s * hw, hb], 0.75, Y + high);
     yard.wall([s * hw, hf], [s * 3.2, hf], 0.65, Y + high);
@@ -95,9 +105,14 @@ export function* castle(yard: Yard) {
     still.ring(1.8, 0.2, { color: TRIM, at: [0, Y + 9.3, hf + z] }, TAU, 30, 6).add(starGeometry(1.25, 0.1), { color: GOLD, at: [0, Y + 9.3, hf + z] });
     for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; still.bar([Math.sin(a) * 0.5, Y + 9.3 + Math.cos(a) * 0.5, hf + z], [Math.sin(a) * 1.7, Y + 9.3 + Math.cos(a) * 1.7, hf + z], 0.05, { color: TRIM }); }
   }
-  const sign = board("LIBRARY", 4.2, 0.85, "#3f2a86", "#ffe08a");
-  sign.position.set(0, Y + 6.95, hf + 0.62);
-  yard.group.add(sign);
+  yard.sign("LIBRARY", 4.2, 0.85, "#3f2a86", "#ffe08a", [0, Y + 6.95, hf + 0.62]);
+  // Colored glass on both sides of the door, ivy and long banners.
+  for (const s of [-1, 1]) {
+    yard.stained([s * 5.6, Y + 2.2, hf + 0.5], 0, 1.7, 4.6);
+    yard.ivy([s * 7.9, Y, hf + 0.55], 0, 2.4, 7.4, s > 0 ? "#ffb3d4" : null);
+    for (const x of [3.5, 7.6]) still.box(0.8, high - 0.6, 0.7, { color: TRIM, at: [s * x, Y + (high - 0.6) / 2, hf + 0.7] }, 0.07);
+  }
+  yard.glow([0, Y + 9.3, hf + 1.2], 7, "#d98a45");
   yard.settle();
   yield;
 
@@ -126,7 +141,29 @@ export function* castle(yard: Yard) {
     lit.add(pane(6.4, 7.6, 0.1), { color: "#8a6be0", top: "#2f3f9e", at: [0, Y + 1.6, hb + 0.6], of: "plain" });
     for (let i = 0; i < 16; i++) lit.add(starGeometry(0.1 + random() * 0.16, 0.05), { color: "#fff3b0", at: [(random() - 0.5) * 4.8, Y + 3 + random() * 4.6, hb + 0.78], of: "plain" });
     lit.add(new SphereGeometry(0.75, 20, 14), { color: "#fff6d6", at: [1.4, Y + 6.6, hb + 0.6], size: [1, 1, 0.25], of: "plain" });
+    yard.glow([1.4, Y + 6.6, hb + 1.4], 5, "#8a86b0");
     for (const x of [-1.6, 0, 1.6]) still.box(0.12, 7, 0.12, { color: TRIM, at: [x, Y + 4.9, hb + 0.8] }, 0.02, 1);
+    // Stacks of books on the tables and the floor, ladders against the shelves, and long banners.
+    const COVERS = ["#a8324a", "#2f6fb0", "#2f8a5f", "#d9912e", "#6a45b0", "#1d7f86"];
+    const stack = (x: number, y: number, z: number, count: number) => { for (let i = 0; i < count; i++) { const turn = random() * 1.2 - 0.6; still.box(0.62, 0.12, 0.44, { color: COVERS[Math.floor(random() * 6)], of: "gloss", at: [x, y + 0.07 + i * 0.13, z], turn: [0, turn, 0] }, 0.02).box(0.58, 0.09, 0.41, { color: "#fff3d6", of: "plain", at: [x + 0.03, y + 0.07 + i * 0.13, z], turn: [0, turn, 0] }, 0.01); } };
+    for (const s of [-1, 1]) {
+      for (const z of [hf - 6.5, hf - 11.5]) { stack(s * 4.4 + 0.45, Y + 0.95, z + 0.35, 3); stack(s * 4.4 - 0.5, Y + 0.95, z - 0.3, 2); }
+      stack(s * 7.3, Y + 0.06, hb + 1.4, 6); stack(s * 6.4, Y + 0.06, hb + 1.2, 4);
+      const [x, z] = [s * (hw - 1.75), hf - 6.8 - (s > 0 ? 4.3 : 0)];
+      for (const d of [-0.32, 0.32]) still.bar([x - s * 0.9, Y + 0.05, z + d], [x + s * 0.12, Y + 5.6, z + d], 0.05, { color: OAK, of: "wood" });
+      for (let i = 1; i < 11; i++) still.bar([x - s * 0.9 + s * 1.02 * (i / 11), Y + 0.05 + i * 0.5, z - 0.32], [x - s * 0.9 + s * 1.02 * (i / 11), Y + 0.05 + i * 0.5, z + 0.32], 0.035, { color: OAK, of: "wood" });
+      for (const x of [4.7, 7.3]) {
+        still.box(1.3, 3.8, 0.06, { color: (x > 5) === s > 0 ? VIOLET : TEAL, of: "plain", at: [s * x, Y + 5.4, hb + 0.7], sway: 0.02 }, 0.02).add(starGeometry(0.4, 0.05), { color: GOLD, at: [s * x, Y + 5.8, hb + 0.78] });
+        still.rod(0.05, 0.05, 1.6, { color: GOLD, at: [s * x, Y + 7.35, hb + 0.72], turn: [0, 0, Math.PI / 2] }, 6);
+      }
+    }
+    // Paper stars and moons that hang from the beams on threads.
+    for (let i = 0; i < 26; i++) {
+      const [x, z, y] = [(random() - 0.5) * 12, hf - 2 - random() * 14, Y + 5.6 + random() * 2.6];
+      still.rod(0.008, 0.008, Y + high + 0.4 - y, { color: "#e9e2f5", at: [x, (y + Y + high + 0.4) / 2, z] }, 3);
+      if (i % 5) lit.add(starGeometry(0.17 + random() * 0.14, 0.05), { color: ["#ffe07a", "#ffd0ea", "#bfe8ff"][i % 3], of: "plain", at: [x, y, z], turn: [0, random() * TAU, 0] }); else lit.add(new SphereGeometry(0.24, 12, 8), { color: "#fff6d6", of: "plain", at: [x, y, z] });
+      if (i % 2) yard.glow([x, y, z], 1.7, "#8a7a4a");
+    }
     // Beams under the roof, with lamps hanging from them.
     for (let i = 0; i < 4; i++) {
       const z = hf - 3 - i * 4;
@@ -134,7 +171,8 @@ export function* castle(yard: Yard) {
       for (const x of [-3.4, 3.4]) { still.rod(0.025, 0.025, 1.9, { color: BEAM, at: [x, Y + high - 0.5, z] }, 5); yard.lantern([x, Y + high - 2.2, z], 1.3); }
     }
     stage.roofs.push({ x1: -hw - 0.8, x2: hw + 0.8, z1: hb - 0.8, z2: hf + 0.8, low: Y + high - 3.4, high: Y + high + peak + 1.5 });
-    yard.settle();
+    // Nobody sees the inside from the village.
+    yard.settle(true, 54);
   }
   yield;
 
@@ -153,7 +191,9 @@ export function* castle(yard: Yard) {
     lit.add(new CylinderGeometry(2.7, 2.7, 4.4, 12), { color: "#ffb84a", top: "#fff2c4", at: [x, y + 3.5, z], of: "plain" });
     for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * TAU; still.bar([x + Math.sin(a) * 2.95, y + 1.3, z + Math.cos(a) * 2.95], [x + Math.sin(a) * 2.95, y + 5.8, z + Math.cos(a) * 2.95], 0.09, { color: GOLD }); }
     for (const up of [1.45, 3.6, 5.7]) still.ring(2.95, 0.1, { color: GOLD, at: [x, y + up, z], turn: [Math.PI / 2, 0, 0] }, TAU, 30, 6);
+    yard.glow([x, y + 3.4, z], 21, "#ff9f3a");
     yard.spire([x, y + 5.8, z], 3.4, 7.6, VIOLET, "#ffd23f");
+    yard.ivy([x + 2.55, Y, z + 2.6], Math.PI / 4, 4, 11);
     stage.decks.push({ x, z, r: out, hole: r, y });
     stage.solids.push({ x, z, r: r * 1.12, top: y + 12 });
     // A covered bridge high up between the tower and the library.
@@ -191,6 +231,21 @@ export function* castle(yard: Yard) {
       for (let i = 0; i < 3; i++) puffs(still, random, [x, Y + 1.25 + i * 0.95, z], 0.95 - i * 0.25, 0.75 - i * 0.12, "#2f6b45", "#7fb35c", 0.01, 4, "hedge");
       stage.solids.push({ x, z, r: 0.85, top: Y + 3.2 });
     }
+    // Round beds full of flowers, and stone benches between them.
+    for (const [x, z] of [[-10, -40.5], [10, -44], [13.5, -29], [-13.6, -27.6]]) {
+      still.ring(1.35, 0.2, { color: TRIM, at: [x, Y + 0.12, z], turn: [Math.PI / 2, 0, 0] }, TAU, 22, 5);
+      still.rod(1.35, 1.25, 0.24, { color: "#6b4a34", of: "sand", at: [x, Y + 0.1, z] }, 18);
+      posy(still, random, [x, Y + 0.24, z], 1.75, 1.75, 34, ["#ff8fc0", "#ffe07a", "#b79bff", "#ffffff"]);
+      stage.solids.push({ x, z, r: 1.4, top: Y + 0.5 });
+    }
+    for (const [x, z, yaw] of [[-6.9, -30.2, 0.75], [6.9, -30.2, -0.75], [8.6, -41.4, -2.2]]) {
+      const keep = still.base;
+      still.base = facing(x, Y, z, yaw);
+      still.box(2, 0.18, 0.7, { color: TRIM, at: [0, 0.55, 0] }, 0.05);
+      for (const s of [-0.7, 0.7]) still.box(0.3, 0.5, 0.6, { color: FOOT, at: [s, 0.25, 0] }, 0.05);
+      still.base = keep;
+      stage.solids.push({ x, z, r: 0.75, top: Y + 0.7 });
+    }
     for (const [x, z] of [[-3.9, -26], [3.9, -26], [-3.9, -50], [3.9, -50], [12, -33], [-12, -32]]) yard.lamp(x, z, Y);
     yard.settle();
   }
@@ -215,7 +270,7 @@ export function library(yard: Yard) {
   yard.solid(1.1, 2.8);
   let spin = 0.4;
   return {
-    world,
+    group, world,
     whirl: () => { spin = 9; },
     advance: (time: number, dt: number) => {
       spin += (0.4 - spin) * (1 - Math.exp(-0.9 * dt));
