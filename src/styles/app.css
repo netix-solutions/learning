@@ -72,7 +72,8 @@ body:has(.app-screen) > :is(.connection-notice, .speech-notice) { position: fixe
   .student-navigation nav { position: static; display: flex; flex: 0 1 380px; flex-direction: column; gap: 4px; padding: 0; border: 0; }
   .student-navigation nav a { flex: 1; min-height: 44px; gap: 2px; padding: 2px; border-radius: 14px; font-size: 11px; }
   .student-tools { flex-direction: column; margin: auto 0 0; }
-  .student-tools > form, .student-tools > .student-grown-up { display: none; }
+  .student-tools > form { display: none; }
+  .student-tools > .switch-player { flex: none; flex-direction: column; gap: 0; width: 100%; padding: 4px 0; border-radius: 14px; font-size: 11px; }
   .student-navigation .audio-panel { inset: auto auto 0 60px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -119,6 +120,27 @@ body:has(.app-screen) > :is(.connection-notice, .speech-notice) { position: fixe
   .picture-dialog > header { margin-bottom: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .avatar-changer, .picture-choice { transition: none; } }
+
+/* ---- Whose turn is it? ---- */
+.app-dialog.players-dialog { width: min(560px, calc(100vw - 24px)); }
+.players-dialog .app-dialog-card { text-align: center; }
+.players-dialog h2 { font-size: 28px; font-weight: 700; letter-spacing: -.035em; line-height: 1.12; }
+.players-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
+.player { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 120px; padding: 10px 8px 12px; border-radius: 26px; background: var(--wash); font-size: 17px; font-weight: 700; line-height: 1.15; transition: transform .14s ease; }
+.player:active:not(:disabled) { transform: scale(.95); }
+.player[aria-current=true] { background: var(--brand); }
+.player[data-busy=true] { background: var(--action); color: #fff; }
+.player-picture { display: grid; place-items: center; width: 88px; height: 88px; overflow: hidden; border-radius: 22px; background: #fff; color: var(--ink); }
+.player-picture > img { width: 100%; height: 100%; }
+.player > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.players-dialog [role=alert] { margin-top: 12px; font-weight: 600; }
+.players-close { width: 100%; min-height: 52px; margin-top: 18px; background: #e9ecfa; color: var(--ink); font-size: 17px; }
+@media (max-width: 420px) { .players-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; } .player { width: auto; padding-inline: 4px; font-size: 15px; } .player-picture { width: 72px; height: 72px; } }
+@media (max-height: 520px) { .players-dialog h2 { font-size: 22px; } .players-grid { margin-top: 12px; } .players-close { min-height: 46px; margin-top: 12px; } }
+/* On a round's last screen the button sits in the corner, over the sky. */
+.round-complete > .switch-player { position: absolute; z-index: 3; top: 12px; right: 16px; flex: none; background: #fff; }
+@media (max-height: 520px) and (min-width: 560px) { .round-complete > .switch-player { right: auto; left: 16px; } }
+@media (prefers-reduced-motion: reduce) { .player { transition: none; } }
 
 /* ---- While a screen is on its way ---- */
 .screen-loading { gap: 14px; }

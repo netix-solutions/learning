@@ -13,8 +13,6 @@
 .student-navigation nav a[aria-current=page] { background: var(--brand); color: var(--ink); font-weight: 700; }
 .student-navigation :is(a, button, summary):focus-visible { outline-color: var(--brand-blue); }
 .student-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
-.student-grown-up { flex: 1; }
-.student-grown-up .btn-pop { width: 100%; }
 .student-tools .btn-pop { background: var(--color-slate-100); color: var(--ink); --tw-ring-shadow: 0 0 #0000; }
 .student-tools .btn-pop:hover { color: var(--ink); }
 .student-tools > form { flex: 1 0 100%; }
@@ -33,7 +31,7 @@
   .student-navigation { position: sticky; inset: 0 0 auto 0; width: 100%; }
   .student-navigation-inner { flex-direction: row; align-items: center; gap: 8px; height: auto; min-height: 64px; padding: 8px 16px; overflow: visible; }
   .student-navigation .brand-link { padding-inline: 0; }
-  .student-tools { margin: 0 0 0 auto; }
+  .student-tools { flex-wrap: nowrap; margin: 0 0 0 auto; }
   .student-tools form .btn-pop { width: auto; }
   .student-navigation .audio-panel { top: 56px; bottom: auto; left: auto; right: 0; }
   .student-navigation nav { position: fixed; inset: auto 0 0; z-index: 35; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px max(10px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: #fff; border-top: 1px solid var(--line); }
@@ -44,14 +42,16 @@
   .student-navigation .brand-wordmark { font-size: 21px; }
   .student-tools .btn-pop { padding-inline: 10px; }
 }
+@media (max-width: 350px) { .student-tools > .switch-player > svg { display: none; } }
 @media (prefers-reduced-motion: reduce) { .student-navigation nav a { transition: none; } }
 
 .grown-up-button { min-height: 48px; padding: 8px 14px; background: var(--color-slate-100); color: var(--ink); font-size: 15px; }
+.switch-player { flex: 1; min-height: 48px; padding: 8px 14px; background: var(--color-slate-100); color: var(--ink); font-size: 15px; white-space: nowrap; }
 .audio-panel-more { display: none; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .audio-panel-more .btn-pop { width: 100%; }
 @media (max-width: 1024px), (max-height: 520px) {
   .audio-panel-more { display: grid; }
-  .student-tools > .student-grown-up, .student-tools > form { display: none; }
+  .student-tools > form { display: none; }
 }
 
 /* ---- Kid home ------------------------------------------------------------ */
@@ -74,7 +74,7 @@
 .practice-hero-link:active .practice-hero-cta { transform: scale(.96); }
 .practice-hero-art { --size: min(55cqw, 100cqh); position: absolute; z-index: -1; right: calc(var(--size) * -.16); bottom: calc(var(--size) * -.24); width: var(--size); height: var(--size); pointer-events: none; }
 .practice-hero-voice { position: absolute; top: 14px; right: 14px; }
-@container (max-height: 175px) { .practice-hero p { display: none; } }
+@container (max-height: 205px) { .practice-hero p { display: none; } }
 
 .home-subjects { grid-area: subjects; }
 .home-subjects .pager-title h2 { font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
