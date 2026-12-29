@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, ConeGeometry, Group, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3, type Material } from "three";
-import { Kit, TAU, type Triple } from "../park/kit";
+import { TAU, type Triple } from "../park/kit";
+import { Kit } from "./kit";
 import { figure, type Toy } from "../park/toy";
 import { BEAM, GOLD, OAK, starGeometry, turned } from "./parts";
 import { WEAR, type WizardLook } from "./spells";

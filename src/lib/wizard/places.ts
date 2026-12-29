@@ -1,14 +1,17 @@
-import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, OctahedronGeometry, SphereGeometry, TorusGeometry, Vector3, type Object3D } from "three";
+import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OctahedronGeometry, SphereGeometry, TorusGeometry, Vector3, type Object3D } from "three";
 import { puffs } from "../park/build";
-import { Kit, TAU, type Triple } from "../park/kit";
+import { TAU, type Triple } from "../park/kit";
+import { Kit } from "./kit";
 import { playSound } from "../sound";
 import { BELL, FOUNTAIN, LANTERN, library, SCOPE, STONES } from "./castle";
+import { BLOWER } from "./fun";
+import { isles, makeWavy } from "./isles";
 import { BRIDGES, ISLAND, KEEP, terrain } from "./ground";
-import { BEAM, board, chestKits, bigBook, FOOT, GLOW, GOLD, HONEY, mushroom, OAK, ROCK, starGeometry, TEAL, TRIM, turned, VIOLET, pane, type Yard } from "./parts";
+import { BEAM, chestKits, bigBook, FOOT, GLOW, GOLD, HONEY, mushroom, OAK, posy, ROCK, starGeometry, TEAL, TRIM, turned, VIOLET, pane, type Yard } from "./parts";
 import { BOOKS, CHESTS, TREASURES, type Treasure } from "./spells";
 
 /** Something a spell can hit. `root` stands with its feet on its place. */
-export type Thing = { root: Object3D; r: number; tall: number; kind: "target" | "dummy" | "prop" | "creature" | "wizard" | "lamp"; hit?: () => void;
+export type Thing = { root: Object3D; r: number; tall: number; kind: "target" | "dummy" | "prop" | "creature" | "wizard" | "lamp" | "bubble"; hit?: () => void;
   /** Takes hold of somebody who moves by themselves: lifted, turned, tilted and grown. Called without anything, it lets go. */
   pose?: (lift?: number, turn?: number, tilt?: number, size?: number) => void };
 /** Something to use from close by. */
@@ -18,10 +21,13 @@ export type Pad = { x: number; z: number; r: number; y: number; power: number; o
 export type Places = {
   things: Thing[];
   spots: Spot[];
+  /** Little things that nobody sees from afar. */
+  small: Object3D[];
   /** Round places that throw a walker into the air, or make a sound. */
   pads: Pad[];
   treasures: Map<string, { info: Treasure; root: Group; open(on: boolean, now?: boolean): void; shake(): void }>;
   dragon: { root: Group; body: Group; wings: Group[]; head: Group; tail: Group };
+  wavy: ReturnType<typeof makeWavy>;
   /** Lights this many of the crystals around the fountain. */
   crystals(count: number): void;
   wake(id: string): void;
@@ -33,9 +39,10 @@ export function* places(yard: Yard): Generator<void, Places> {
   const things: Thing[] = [];
   const spots: Spot[] = [];
   const pads: Pad[] = [];
+  const small: Object3D[] = [];
   const ticks: ((time: number, dt: number, near: Vector3) => void)[] = [];
   const wakes: Record<string, () => void> = {};
-  const spot = (id: string, label: string, at: Vector3, reach: number, mid = at.clone().setY(at.y + 1.2), size = 1.6) => spots.push({ id, label, at, reach, mid, size });
+  const spot = (id: string, label: string, at: Vector3, reach: number, mid = at.clone().setY(at.y + 1.2), size = 1.6) => { const made = { id, label, at, reach, mid, size }; spots.push(made); return made; };
 
   /* ---- The fountain and its crystals ---- */
   {
@@ -51,7 +58,7 @@ export function* places(yard: Yard): Generator<void, Places> {
     group.add(mesh);
     mesh.position.copy(yard.world([0, 0, 0]));
     const drops = new Kit();
-    drops.add(new SphereGeometry(0.075, 6, 5), { color: "#d9f6ff", of: "gloss" });
+    drops.add(new IcosahedronGeometry(0.085, 0), { color: "#d9f6ff", of: "gloss" });
     const spray = drops.many(new MeshBasicMaterial({ color: "#e2f8ff" }), 72);
     const mid = yard.world([0, 0, 0]);
     let glee = 0;
@@ -80,15 +87,19 @@ export function* places(yard: Yard): Generator<void, Places> {
     yard.at(x, z, a);
     yard.still.add(turned([[0.45, -0.2], [0.42, 0.15], [0.24, 0.3], [0.2, 0.95], [0.38, 1.1], [0.38, 1.2], [0, 1.2]], 14), { color: TRIM });
     yard.solid(0.42, 2);
-    const gem = new Mesh(new OctahedronGeometry(0.36), new MeshBasicMaterial({ color: "#8d86a6", toneMapped: false }));
-    gem.scale.y = 1.6;
-    gem.position.copy(yard.world([0, 1.85, 0]));
-    group.add(gem);
-    return gem;
+    return yard.world([0, 1.85, 0]);
   });
+  const crystal = new InstancedMesh(new OctahedronGeometry(0.36).scale(1, 1.6, 1), new MeshBasicMaterial({ toneMapped: false }), gems.length);
+  gems.forEach((at, i) => { crystal.setMatrixAt(i, put.makeTranslation(at.x, at.y, at.z)); crystal.setColorAt(i, tone.set("#8d86a6")); });
+  group.add(crystal);
   let lit = 0;
   const COLORS = ["#ff7ab8", "#ffd23f", "#5fd0ff", "#7df0a0", "#c79bff", "#ff9a55", "#6fe8e0", "#fff2b8"];
-  ticks.push((time) => gems.forEach((gem, i) => { gem.rotation.y = time * (i < lit ? 1.4 : 0.15) + i; if (i < lit) gem.position.y = terrain(gem.position.x, gem.position.z) + 1.95 + Math.sin(time * 1.8 + i) * 0.1; }));
+  ticks.push((time, dt, near) => {
+    crystal.visible = near.distanceToSquared(gems[0]) < 4900;
+    if (!crystal.visible) return;
+    gems.forEach((at, i) => crystal.setMatrixAt(i, put.makeRotationY(time * (i < lit ? 1.4 : 0.15) + i).setPosition(at.x, at.y + (i < lit ? 0.1 + Math.sin(time * 1.8 + i) * 0.1 : 0), at.z)));
+    crystal.instanceMatrix.needsUpdate = true;
+  });
   yard.settle();
   yield;
 
@@ -102,6 +113,7 @@ export function* places(yard: Yard): Generator<void, Places> {
       const kit = new Kit();
       kit.add(new CylinderGeometry(0.98, 1.05, 0.24, 22), { color: COLORS[i], of: "gloss" }).add(starGeometry(0.5, 0.05).rotateX(-Math.PI / 2), { color: "#fffdf0", at: [0, 0.13, 0] });
       const stone = yard.piece(kit, yard.world([0, 0.06, 0]));
+      small.push(stone);
       let pressed = 0;
       pads.push({ x, z, r: 1, y: terrain(x, z), power: 0, on: () => { pressed = 1; playSound("bell", notes[i]); } });
       ticks.push((_t, dt) => { pressed = Math.max(0, pressed - dt * 2.4); stone.position.y = terrain(x, z) + 0.06 - pressed * 0.12; });
@@ -132,6 +144,7 @@ export function* places(yard: Yard): Generator<void, Places> {
     spot("scope", "Look", yard.world([0.6, 0, 1.6]), 2.8, yard.world([0, 1.8, 0]), 1.3);
   }
   const books = library(yard);
+  small.push(books.group);
   ticks.push((time, dt, near) => { if (Math.hypot(near.x, near.z + 63) < 26) books.advance(time, dt); });
   wakes.globe = () => { books.whirl(); playSound("whoosh", 1.2); };
   spot("globe", "Spin", new Vector3(5.6, KEEP.y, -68.6), 3.2, new Vector3(5.6, KEEP.y + 1.8, -68.6), 1.2);
@@ -155,6 +168,7 @@ export function* places(yard: Yard): Generator<void, Places> {
     { x: -13.4, z: 58.5, yaw: 1.9, roof: "#a8433a", wall: "#d6e2ec" },
     { x: -27, z: 52, yaw: 2.4, roof: VIOLET, wall: "#f3dfc0" },
   ];
+  const chimneys: Vector3[] = [];
   for (const [i, { x, z, yaw, roof, wall, sign, id, wide = 6.4 }] of HOUSES.entries()) {
     yard.at(x, z, yaw);
     const { still, lit } = yard;
@@ -185,14 +199,39 @@ export function* places(yard: Yard): Generator<void, Places> {
       yard.window([s * wide * 0.33, 1.25, deep / 2], 0, 1.3, 1.9);
       yard.window([s * wide * 0.27, 4.4, deep / 2 + 0.54], 0, 0.85, 1.5);
       still.box(1.5, 0.3, 0.45, { color: OAK, at: [s * wide * 0.33, 1.05, deep / 2 + 0.3] }, 0.04, 1);
-      puffs(still, random, [s * wide * 0.33, 1.35, deep / 2 + 0.35], 0.6, 0.26, "#3f7a34", ["#e86a9a", "#ffd23f", "#b48bf0"][i % 3], 0.01, 2);
+      posy(still, random, [s * wide * 0.33, 1.2, deep / 2 + 0.34], 1.3, 0.3, 12, [["#ff7fb0", "#ffffff"], ["#ffd23f", "#ff9a6a"], ["#b48bf0", "#ffb3d4"]][i % 3]);
     }
     yard.lantern([1.15, 3, deep / 2 + 0.75], 0.9);
+    // The other three sides have windows, beams and climbing plants too.
+    for (const s of [-1, 1]) {
+      const out = (s * wide) / 2;
+      const turn = (s * Math.PI) / 2;
+      yard.window([out, 1.3, -0.9], turn, 1.1, 1.8);
+      yard.window([out + s * 0.45, 4.4, 1.1], turn, 0.85, 1.5);
+      yard.window([out + s * 0.45, 4.4, -1.1], turn, 0.85, 1.5);
+      beam([out + s * 0.46, 3.86, 0.1], [0.2, 0.26, deep + 1.1]);
+      beam([out + s * 0.46, 6.4, 0.1], [0.2, 0.26, deep + 1.1]);
+      beam([out + s * 0.03, 2.2, 0.5], [0.12, 3.6, 0.2]);
+      still.box(0.14, 3, 0.18, { color: BEAM, at: [out + s * 0.44, 5.1, 2.3], turn: [s * 0.62, 0, 0] }, 0.03).box(0.14, 3, 0.18, { color: BEAM, at: [out + s * 0.44, 5.1, -2.1], turn: [s * -0.62, 0, 0] }, 0.03);
+      if ((i + (s > 0 ? 1 : 0)) % 2) yard.ivy([out + s * 0.08, 0.6, 1.7], turn, 1.6, 3.1, ["#ffb3d4", null, "#ffe07a"][i % 3]);
+      yard.window([s * wide * 0.27, 1.3, -deep / 2], Math.PI, 1, 1.7);
+      yard.window([s * wide * 0.27, 4.4, -deep / 2 - 0.35], Math.PI, 0.85, 1.5);
+    }
+    for (const y of [3.86, 6.4]) beam([0, y, -deep / 2 - 0.36], [wide + 1.1, 0.26, 0.2]);
+    beam([0, 2.2, -deep / 2 - 0.02], [0.2, 3.6, 0.14]);
+    chimneys.push(yard.world([wide * 0.3 + (i % 2 ? -1 : 1) * 0.5, 11.4, -0.9]));
+    // What people leave beside their doors.
+    if (i % 2) {
+      still.box(0.8, 0.7, 0.8, { color: OAK, at: [-wide / 2 + 0.7, 0.35, deep / 2 + 0.8] }, 0.04).box(0.6, 0.55, 0.6, { color: BEAM, at: [-wide / 2 + 0.6, 0.98, deep / 2 + 0.75], turn: [0, 0.4, 0] }, 0.04);
+      yard.solid(0.6, 1.2, [-wide / 2 + 0.7, 0, deep / 2 + 0.8]);
+    } else {
+      still.rod(0.3, 0.42, 0.7, { color: "#b0654a", of: "brick", at: [-1.3, 0.4, deep / 2 + 0.75] }, 12);
+      puffs(still, random, [-1.3, 1.15, deep / 2 + 0.75], 0.5, 0.55, "#2f6b45", "#8fc25c", 0.012, 2, "hedge");
+      yard.solid(0.45, 1.3, [-1.3, 0, deep / 2 + 0.75]);
+    }
     if (sign) {
       const back = { "shop-spell": "#3f2a86", "shop-robe": "#11646f", "shop-wand": "#7c2a26" }[id!]!;
-      const words = board(sign, 4.6, 0.95, back, "#ffe08a");
-      words.applyMatrix4(still.base.clone().multiply(new Matrix4().makeTranslation(0, 3.75, deep / 2 + 0.98)));
-      group.add(words);
+      yard.sign(sign, 4.6, 0.95, back, "#ffe08a", [0, 3.75, deep / 2 + 0.98]);
       still.box(4.8, 1.15, 0.12, { color: GOLD, at: [0, 3.75, deep / 2 + 0.9] }, 0.04, 1);
       // A striped awning.
       for (let k = 0; k < 8; k++) still.box(wide / 8, 0.08, 1.7, { color: k % 2 ? "#fff3dc" : back, of: "plain", at: [-wide / 2 + ((k + 0.5) * wide) / 8, 3.05, deep / 2 + 1.05], turn: [0.32, 0, 0] }, 0.02, 1);
@@ -203,6 +242,54 @@ export function* places(yard: Yard): Generator<void, Places> {
   }
   for (const z of [61, 53, 41.6, 31.4]) for (const x of [-4.6, 4.6]) yard.lamp(x, z);
   for (const [x, z] of [[-4.4, 8], [4.4, 8], [-4.6, -4], [4.6, -4], [-4.6, -14], [4.6, -14], [30, 33], [-26, 32], [54, 4]]) yard.lamp(x, z);
+  // Smoke curls out of every chimney.
+  {
+    const puff = new Kit();
+    puff.add(new IcosahedronGeometry(1, 1), { color: "#ffffff", of: "plain" });
+    const EACH = 5;
+    const smoke = puff.many(new MeshBasicMaterial({ color: "#f3e6fa", transparent: true, opacity: 0.42, depthWrite: false }), chimneys.length * EACH);
+    group.add(smoke);
+    ticks.push((time, dt, near) => {
+      smoke.visible = near.z > -20;
+      if (!smoke.visible) return;
+      chimneys.forEach((top, i) => { for (let k = 0; k < EACH; k++) { const t = (time * 0.13 + k / EACH + i * 0.37) % 1; const s = (0.2 + t * 0.75) * Math.min(1, t * 6) * Math.min(1, (1 - t) * 3); smoke.setMatrixAt(i * EACH + k, put.makeScale(s, s * 0.85, s).setPosition(top.x + Math.sin(t * 5 + i + k) * 0.35 + t * 1.6, top.y + t * 4.6, top.z + Math.cos(t * 4 + k) * 0.3)); } });
+      smoke.instanceMatrix.needsUpdate = true;
+    });
+  }
+  // Signposts where paths meet.
+  for (const [x, z, arms] of [[3.6, 26.9, [["CASTLE", Math.PI / 2, 2.5], ["MEADOW", 0, 2.05], ["DRAGON", 0, 1.6]]], [3.4, -9.6, [["CASTLE", Math.PI / 2, 2.5], ["FOREST", 0, 2.05], ["LAKE", 0, 1.6]]]] as const) {
+    yard.at(x, z);
+    yard.still.rod(0.11, 0.08, 3, { color: BEAM, of: "bark", at: [0, 1.5, 0] }, 7).ball({ color: GOLD, at: [0, 3.05, 0], size: 0.13 }, 8);
+    arms.forEach(([words, , y], k) => {
+      const side = k === 1 ? 1 : k === 2 ? -1 : 0;
+      const to: Triple = [side * 0.62, y, 0.1];
+      yard.still.box(1.5, 0.38, 0.08, { color: OAK, at: to }, 0.03);
+      if (side) yard.still.add(new ConeGeometry(0.27, 0.3, 4), { color: OAK, at: [side * 1.5, y, 0.1], turn: [0, 0, (-side * Math.PI) / 2], size: [1, 1, 0.2] }); else yard.still.add(new ConeGeometry(0.27, 0.3, 4), { color: OAK, at: [0, y + 0.33, 0.1], size: [1, 1, 0.2] });
+      yard.sign(words, 1.42, 0.32, "#8f5e36", "#ffe9b8", [to[0], y, 0.15]);
+      yard.sign(words, 1.42, 0.32, "#8f5e36", "#ffe9b8", [to[0], y, 0.05], Math.PI);
+    });
+    yard.solid(0.2, 3);
+  }
+  // A market stall with fruit, and a cart full of flowers.
+  {
+    yard.at(-4.9, 45.6, Math.PI / 2 - 0.25);
+    const { still } = yard;
+    still.box(2.6, 0.9, 1.1, { color: OAK, at: [0, 0.45, 0] }, 0.04);
+    for (const s of [-1, 1]) still.rod(0.06, 0.06, 2.6, { color: BEAM, at: [s * 1.2, 1.3, -0.45] }, 6).rod(0.06, 0.06, 2.3, { color: BEAM, at: [s * 1.2, 1.15, 0.5] }, 6);
+    for (let k = 0; k < 7; k++) still.box(0.4, 0.07, 1.6, { color: k % 2 ? "#fff3dc" : "#d9508f", of: "plain", at: [-1.2 + k * 0.4, 2.52, 0.02], turn: [0.3, 0, 0] }, 0.02);
+    for (const [bx, color] of [[-0.85, "#e0483f"], [0, "#ffb03f"], [0.85, "#8ac34a"]] as const) {
+      still.box(0.74, 0.2, 0.85, { color: BEAM, at: [bx, 0.98, 0.05], turn: [0.16, 0, 0] }, 0.03);
+      for (let k = 0; k < 12; k++) still.add(new SphereGeometry(0.1, 7, 5), { color, of: "gloss", at: [bx - 0.24 + (k % 4) * 0.16, 1.12 - Math.floor(k / 4) * 0.04, -0.2 + Math.floor(k / 4) * 0.23] });
+    }
+    yard.solid(1.35, 2.6);
+    yard.at(5, 34.4, -1.9);
+    still.base = yard.still.base;
+    still.box(1.9, 0.6, 1.05, { color: "#3f6fa8", of: "wood", at: [0, 0.75, 0] }, 0.05).bar([-0.9, 0.7, 0.3], [-1.9, 0.95, 0.3], 0.045, { color: OAK, of: "wood" }).bar([-0.9, 0.7, -0.3], [-1.9, 0.95, -0.3], 0.045, { color: OAK, of: "wood" });
+    for (const s of [-1, 1]) { still.ring(0.42, 0.06, { color: BEAM, at: [0.3, 0.45, s * 0.62] }, TAU, 16, 5); for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI; still.bar([0.3 - Math.sin(a) * 0.4, 0.45 - Math.cos(a) * 0.4, s * 0.62], [0.3 + Math.sin(a) * 0.4, 0.45 + Math.cos(a) * 0.4, s * 0.62], 0.03, { color: OAK }); } }
+    posy(still, random, [0, 1.04, 0], 1.7, 0.85, 36, ["#ff8fc0", "#ffe07a", "#b79bff", "#ffffff"]);
+    yard.solid(0.95, 1.4);
+  }
+  yard.settle();
   // Flags across the lane.
   yard.at(0, 0, 0, 0);
   for (const z of [53, 41.6]) for (let k = 0; k < 17; k++) { const t = (k + 0.5) / 17; const x = -7.2 + t * 14.4; const up = (n: number) => terrain(0, z) + 6.1 - Math.sin(n * Math.PI) * 1.1; yard.still.bar([x - 0.43, up(t - 0.03) + 0.28, z], [x + 0.43, up(t + 0.03) + 0.28, z], 0.02, { color: "#fff6e0" }).add(new ConeGeometry(0.24, 0.55, 3), { color: COLORS[k % 7], at: [x, up(t), z], turn: [Math.PI, 0, 0], size: [1, 1, 0.25], sway: 0.05 }); }
@@ -212,6 +299,7 @@ export function* places(yard: Yard): Generator<void, Places> {
   for (const s of [-1, 1]) yard.still.rod(0.08, 0.08, 2.4, { color: OAK, of: "wood", at: [s * 1.1, 1.9, 0] }, 8);
   yard.still.cone(1.75, 1.2, { color: TEAL, at: [0, 3.5, 0], turn: [0, Math.PI / 4, 0] }, 4).bar([-1.1, 2.6, 0], [1.1, 2.6, 0], 0.07, { color: OAK, of: "wood" }).rod(0.24, 0.3, 0.42, { color: OAK, of: "wood", at: [0, 1.6, 0] }, 12);
   yard.lit.add(new CylinderGeometry(1, 1, 0.02, 22), { color: "#6fe0ff", at: [0, 0.55, 0], of: "plain" });
+  yard.glow([0, 0.8, 0], 3.2, "#3f9ab5");
   yard.solid(1.3, 3.5);
   spot("well", "Wish", yard.world([0, 0, 0]), 3.3, yard.world([0, 1.4, 0]), 1.5);
   yard.settle();
@@ -220,7 +308,7 @@ export function* places(yard: Yard): Generator<void, Places> {
   /* ---- The potion garden: three cauldrons that bubble ---- */
   const brew = ["#6fe04a", "#ff6fc0", "#5fb8ff"];
   const bubble = new Kit();
-  bubble.add(new SphereGeometry(1, 10, 8), { color: "#ffffff", tint: true });
+  bubble.add(new IcosahedronGeometry(1, 1), { color: "#ffffff", tint: true });
   const steam = bubble.many(new MeshBasicMaterial({ transparent: true, opacity: 0.8 }), 36);
   steam.frustumCulled = false;
   group.add(steam);
@@ -230,11 +318,12 @@ export function* places(yard: Yard): Generator<void, Places> {
     for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU; yard.still.bar([Math.sin(a) * 0.7, 0.5, Math.cos(a) * 0.7], [Math.sin(a) * 1.05, 0, Math.cos(a) * 1.05], 0.09, { color: "#3d3a4c", of: "iron" }); yard.still.bar([Math.sin(a) * 0.9, 0.08, Math.cos(a) * 0.9], [-Math.sin(a) * 0.4, 0.14, -Math.cos(a) * 0.4], 0.09, { color: BEAM, of: "bark" }); }
     yard.lit.add(new CylinderGeometry(0.98, 0.98, 0.02, 24), { color: brew[i], at: [0, 1.42, 0], of: "plain" });
     for (let k = 0; k < 5; k++) yard.lit.cone(0.16, 0.5, { color: "#ff8a2a", top: "#ffe066", at: [Math.sin(k * 1.3) * 0.4, 0.22, Math.cos(k * 1.3) * 0.4], of: "plain" }, 7);
+    yard.glow([0, 1.6, 0], 3.4, ["#3f8a2f", "#8f3f70", "#35659a"][i]);
     yard.solid(1.2 * s, 1.6 * s);
     const mid = yard.world([0, 1.45, 0]);
     let glee = 0;
     wakes[`pot-${i}`] = () => { glee = 1; playSound("bubbles", 0.9 + i * 0.15); };
-    spot(`pot-${i}`, "Stir", yard.world([0, 0, 0]), 3, mid, 1.4);
+    spot(`pot-${i}`, "Taste", yard.world([0, 0, 0]), 3, mid, 1.4);
     ticks.push((time, dt) => {
       glee = Math.max(0, glee - dt * 0.4);
       for (let k = 0; k < 12; k++) {
@@ -307,6 +396,18 @@ export function* places(yard: Yard): Generator<void, Places> {
   }
   yield;
 
+  // The bubble machine: a kettle on legs with a big horn, and a board that says what it is.
+  yard.at(BLOWER.x, BLOWER.z, -0.9);
+  yard.still.add(turned([[0.35, 0.55], [0.85, 0.8], [0.95, 1.25], [0.6, 1.65], [0.3, 1.75], [0.26, 2.1]], 20), { color: "#d98a2b", of: "brass" }).add(turned([[0.26, 2.05], [0.34, 2.3], [0.72, 2.75], [0.78, 2.78], [0.5, 2.5], [0.2, 2.2]], 20), { color: "#d9508f", of: "gloss" });
+  for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU; yard.still.bar([Math.sin(a) * 0.55, 0.8, Math.cos(a) * 0.55], [Math.sin(a) * 0.85, -0.05, Math.cos(a) * 0.85], 0.07, { color: BEAM, of: "iron" }); }
+  yard.still.box(2.3, 0.62, 0.1, { color: OAK, at: [0, 1.15, 1.02] }, 0.04);
+  yard.sign("BUBBLE GAME", 2.15, 0.5, "#7a2f86", "#ffe08a", [0, 1.15, 1.08]);
+  for (const [bx, by, bz, b] of [[0.2, 3, 0, 0.26], [-0.2, 3.3, 0.15, 0.18], [0.05, 3.62, -0.1, 0.13]]) yard.lit.ball({ color: "#bdeeff", of: "plain", at: [bx, by, bz], size: b }, 10);
+  yard.solid(0.95, 2.6);
+  spot("bubbles", "Play", yard.world([0, 0, 1.2]), 3.2, yard.world([0, 1.4, 0.4]), 1.7);
+  yard.settle();
+  yield;
+
   /* ---- The forest: giant mushrooms and a ring of stones ---- */
   for (const [x, z, h, cap, dots, glow] of [[84.5, -17, 5.2, "#e0483f", "#fff3dc", false], [79.4, -9.6, 4, "#8a5fe0", "#c8f5ff", true], [86, -9.8, 3.4, "#2fa3a8", "#fff6b0", true], [77.6, -18.2, 3, "#ff8a5c", "#fff3dc", false], [55, -38, 3.6, "#8a5fe0", "#c8f5ff", true], [73.6, -36.4, 4.2, "#d9508f", "#fff3dc", false], [54.6, -10.6, 2.8, "#e0483f", "#fff3dc", false], [44.4, -30.4, 2.6, "#2fa3a8", "#fff6b0", true]] as const) mushroom(yard, x, z, h, cap, dots, glow);
   // Low, wide ones to bounce on.
@@ -328,6 +429,7 @@ export function* places(yard: Yard): Generator<void, Places> {
     const h = 3.2 + ((i * 7) % 4) * 0.45;
     yard.still.box(1.25, h, 0.75, { color: ROCK, at: [0, h / 2, 0], turn: [0, 0, (i % 2 ? 1 : -1) * 0.06] }, 0.2, 2);
     yard.lit.add(starGeometry(0.28, 0.05), { color: "#8ff0ff", at: [0, h * 0.62, -0.4], turn: [0, Math.PI, 0], of: "plain" });
+    yard.glow([0, h * 0.62, -0.7], 2.2, "#3f8fa5");
     if (i % 3 === 0) { const b = ((i + 1) / 9) * TAU + 0.35; if (Math.cos(b) <= 0.82) yard.still.box(5.2, 0.6, 0.9, { color: ROCK, at: [2.3, 4.5, 0.75], turn: [0, 0.35, 0] }, 0.14, 2); }
     yard.solid(0.75, 4.4);
   }
@@ -401,12 +503,12 @@ export function* places(yard: Yard): Generator<void, Places> {
       const up = y + Math.sin(t * Math.PI) * arch;
       const z = z1 + (z2 - z1) * t;
       const slope = Math.atan((Math.cos(t * Math.PI) * Math.PI * arch) / (z2 - z1));
-      yard.still.box(x2 - x1 + 0.3, 0.2, wooden ? 0.48 : 0.6, { color: wooden ? OAK : TRIM, at: [(x1 + x2) / 2, up - 0.1, z], turn: [-slope, 0, 0] }, 0.03, 1);
+      yard.still.box(x2 - x1 + 0.3, 0.2, wooden ? 0.48 : 0.6, { color: wooden ? OAK : TRIM, at: [(x1 + x2) / 2, up - 0.1, z], turn: [-slope, 0, 0] }, 0, 1);
       for (const x of [x1, x2]) {
         if (wooden) { if (i % 4 === 0) yard.still.rod(0.08, 0.08, 1.5, { color: BEAM, of: "bark", at: [x, up + 0.3, z] }, 7); yard.still.box(0.1, 0.1, 0.62, { color: OAK, at: [x, up + 0.9, z], turn: [-slope, 0, 0] }, 0.02, 1); }
-        else yard.still.box(0.4, 0.95 + (i % 4 === 0 ? 0.25 : 0), 0.62, { color: HONEY, at: [x, up + 0.35, z], turn: [-slope, 0, 0] }, 0.05, 1);
+        else yard.still.box(0.4, 0.95 + (i % 4 === 0 ? 0.25 : 0), 0.62, { color: HONEY, at: [x, up + 0.35, z], turn: [-slope, 0, 0] }, 0, 1);
       }
-      if (!wooden && i % 2 === 0 && Math.abs(t - 0.5) > 0.2) yard.still.box(x2 - x1, 2 * Math.abs(t - 0.5) + up, 1.1, { color: HONEY, at: [(x1 + x2) / 2, up / 2 - Math.abs(t - 0.5) - 0.5, z] }, 0.03, 1);
+      if (!wooden && i % 2 === 0 && Math.abs(t - 0.5) > 0.2) yard.still.box(x2 - x1, 2 * Math.abs(t - 0.5) + up, 1.1, { color: HONEY, at: [(x1 + x2) / 2, up / 2 - Math.abs(t - 0.5) - 0.5, z] }, 0, 1);
     }
     for (const z of [z1, z2]) for (const x of [x1, x2]) yard.lamp(x + (x === x1 ? -0.5 : 0.5), z);
   }
@@ -424,9 +526,20 @@ export function* places(yard: Yard): Generator<void, Places> {
     boat.add(new SphereGeometry(1, 18, 10, 0, TAU, Math.PI / 2, Math.PI / 2), { color: "#a8433a", of: "wood", size: [0.85, 0.7, 2] }).ring(1, 0.07, { color: GOLD, turn: [Math.PI / 2, 0, 0], size: [0.85, 2, 1] }, TAU, 30, 6).box(1.4, 0.08, 0.4, { color: OAK, at: [0, -0.12, 0] }, 0.02, 1).rod(0.06, 0.05, 3.2, { color: OAK, of: "wood", at: [0, 1.4, 0.5] }, 7);
     boat.add(new ConeGeometry(1.3, 2.4, 3, 1), { color: "#fff3dc", at: [0, 1.8, -0.2], turn: [0, Math.PI / 6, 0], size: [0.06, 1, 0.9], sway: 0.02 });
     const float = yard.piece(boat, [-38, -0.35, -6], 0.7);
-    ticks.push((time) => { const a = time * 0.05; float.position.set(-50 + Math.sin(a) * 18, -0.3 + Math.sin(time * 1.1) * 0.06, 1 + Math.cos(a) * 14); if (Math.hypot(float.position.x - ISLAND.x, float.position.z - 12) < 5) float.position.x += 5; float.rotation.set(Math.sin(time * 0.9) * 0.04, a + Math.PI / 2, Math.sin(time * 1.3) * 0.05); });
+    ticks.push((time) => { const a = time * 0.05; float.position.set(-66 + Math.sin(a) * 3.5, -0.3 + Math.sin(time * 1.1) * 0.06, 8 + Math.cos(a) * 3.5); float.rotation.set(Math.sin(time * 0.9) * 0.04, a + Math.PI / 2, Math.sin(time * 1.3) * 0.05); });
   }
   yard.settle();
+  yield;
+
+  /* ---- The lake dragon, and islands in the sky ---- */
+  const wavy = makeWavy(yard);
+  yard.at(DOCK.x, DOCK.z);
+  yard.still.add(new CylinderGeometry(1.7, 1.9, 0.3, 26), { color: TRIM, at: [0, 0.05, 0] }).add(new CylinderGeometry(1.25, 1.25, 0.06, 26), { color: TEAL, at: [0, 0.2, 0] }).add(starGeometry(0.7, 0.04).rotateX(-Math.PI / 2), { color: GOLD, at: [0, 0.25, 0] });
+  yard.lamp(DOCK.x + 1.2, DOCK.z + 2.6);
+  yard.lamp(DOCK.x + 1.2, DOCK.z - 2.6);
+  spot("wavy", "Ride", new Vector3(DOCK.x, terrain(DOCK.x, DOCK.z), DOCK.z), 3.4, new Vector3(DOCK.x - 5, 1.6, DOCK.z), 2.4);
+  yard.settle();
+  yield* isles(yard, spot, pads, ticks, wakes);
   yield;
 
   /* ---- Magic books and chests ---- */
@@ -482,12 +595,14 @@ export function* places(yard: Yard): Generator<void, Places> {
   yard.settle();
 
   return {
-    things, spots, pads, treasures, dragon,
-    crystals: (count) => { lit = count; gems.forEach((gem, i) => (gem.material as MeshBasicMaterial).color.set(i < count ? COLORS[i] : "#8d86a6")); },
+    things, spots, small, pads, treasures, dragon, wavy,
+    crystals: (count) => { lit = count; gems.forEach((_, i) => crystal.setColorAt(i, tone.set(i < count ? COLORS[i] : "#8d86a6"))); crystal.instanceColor!.needsUpdate = true; },
     wake: (id) => wakes[id]?.(),
     advance: (time, dt, near) => { for (const tick of ticks) tick(time, dt, near); },
   };
 }
+/** Where the lake dragon waits for riders. */
+export const DOCK = { x: -21.6, z: -3 };
 export const MAZE = { x: -66, z: -46 };
 const COVERS = ["#2f9a78", "#c2478a", "#7a49c4", "#2f4fb0"];
 /** The chest that never stays in one place. It always has a new puzzle and a surprise. */

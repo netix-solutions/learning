@@ -8,6 +8,14 @@
 .wizard-ways > button { display: grid; justify-items: center; align-content: center; gap: 0; width: 62px; height: 62px; border-radius: 20px; background: #fff; box-shadow: inset 0 -4px 0 var(--lip); font-size: 14px; font-weight: 700; line-height: 1.15; }
 .wizard-ways > p { display: flex; align-items: center; justify-content: center; gap: 5px; height: 38px; border-radius: 14px; background: #fff; font-size: 18px; font-weight: 700; }
 .wizard-ways .crystal-art { height: 24px; }
+.star-count, .wizard-score { animation: star-found .45s ease; }
+@keyframes star-found { 40% { transform: scale(1.28); } }
+.wizard-game { position: absolute; z-index: 4; top: calc(84px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; display: flex; gap: 18px; min-height: 50px; padding: 4px 22px 6px; border-radius: 20px; background: #fff; box-shadow: inset 0 -4px 0 var(--lip); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* What someone says goes under the time and the score. */
+.wizard-screen:has(.wizard-game) .world-note { margin-top: 60px; }
+.wizard-game > span { display: flex; align-items: center; gap: 7px; }
+.wizard-game > span[data-last] { color: #c2302a; }
+@media (prefers-reduced-motion: reduce) { .star-count, .wizard-score { animation: none; } }
 
 .spell-icon { display: grid; place-items: center; flex: none; width: 62px; aspect-ratio: 1; border-radius: 50%; background: var(--sign); color: #fff; }
 .spell-icon > svg { width: 62%; height: 62%; }
@@ -203,6 +211,8 @@
 @media (max-width: 560px) {
   .wizard-ways { left: calc(12px + env(safe-area-inset-left)); top: calc(78px + env(safe-area-inset-top)); }
   .wizard-ways > button { width: 54px; height: 54px; border-radius: 18px; font-size: 13px; }
+  .wizard-ways > p { gap: 3px; font-size: 16px; }
+  .wizard-ways > p > svg { height: 20px; }
   .wizard-screen .world-note-place { inset-inline: 74px 12px; }
   .wizard-hand { right: calc(12px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); gap: 8px; --cast: 104px; --small: 56px; }
   .wizard-use { bottom: calc(196px + env(safe-area-inset-bottom)); min-height: 56px; font-size: 19px; }
@@ -220,11 +230,13 @@
   .dial-wheel output { font-size: 28px; }
   .dial { padding: 7px; }
 }
-@media (max-width: 350px) { .puzzle-treasure { display: none; } .dial-wheel { padding: 3px; } .dial-wheel button { width: 44px; } .wizard-hand { --cast: 94px; --small: 52px; } }
+@media (max-width: 350px) { .puzzle-treasure { display: none; } .potion-bottles { gap: 5px; } .potion-bottles > button { width: 56px; } .dial-wheel { padding: 3px; } .dial-wheel button { width: 44px; } .wizard-hand { --cast: 94px; --small: 52px; } }
 @media (orientation: landscape) and (max-height: 520px) {
-  .wizard-ways { top: calc(62px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); grid-auto-flow: column; }
-  .wizard-ways > button { width: 50px; height: 50px; border-radius: 17px; font-size: 12px; }
-  .wizard-ways > p { height: 50px; padding-inline: 10px; }
+  .wizard-ways { top: calc(62px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); grid-auto-flow: column; grid-template-rows: 24px 24px; gap: 2px 8px; }
+  .wizard-ways > button { grid-row: span 2; width: 50px; height: 50px; border-radius: 17px; font-size: 12px; }
+  .wizard-ways > p { height: 24px; padding-inline: 8px; border-radius: 10px; gap: 3px; font-size: 15px; }
+  .wizard-ways > p > svg { height: 18px; }
+  .wizard-ways > p:only-of-type { grid-row: span 2; height: 50px; border-radius: 14px; }
   .wizard-screen .world-note-place { inset-inline: 190px; top: calc(62px + env(safe-area-inset-top)); }
   .wizard-hand { bottom: max(10px, env(safe-area-inset-bottom)); gap: 7px; --cast: 98px; --small: 52px; }
   .wizard-air { gap: 6px; }

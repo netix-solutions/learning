@@ -9,6 +9,8 @@ const SLOW_MS = 25;
 const HOPELESS_MS = 45;
 const SAMPLE_FRAMES = 40;
 const SAMPLE_MS = 1400;
+/** Points in one picture. */
+const MOST = 2_200_000;
 /** A finger that moves less than this, in pixels, taps. */
 const TAP = 9;
 
@@ -54,7 +56,8 @@ function measure(): WizardFrame {
 export function openWizardWorld(host: HTMLElement, { avatar, look, opened, onReady, onEvent, onStatus }: Options): Wizardry {
   putAway();
   const small = Math.min(innerWidth, innerHeight) < 600;
-  const finest = Math.min(window.devicePixelRatio || 1, small ? 1.75 : 1.5);
+  // A big tablet has more points than anybody can see. This many are plenty.
+  const finest = Math.min(window.devicePixelRatio || 1, small ? 1.75 : 1.5, Math.max(1, Math.sqrt(MOST / (innerWidth * innerHeight))));
   const levels = [finest, finest * 0.78, finest * 0.6];
   let level = 0;
   let closed = false;
@@ -77,7 +80,7 @@ export function openWizardWorld(host: HTMLElement, { avatar, look, opened, onRea
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
     const gap = now - last;
-    if (!world || document.hidden || gap < 14) return;
+    if (!world || document.hidden || gap < (!held && world.quiet ? 30 : 14)) return;
     if (held) {
       // Behind a puzzle nothing moves, but a turned phone still gets a new picture.
       if (now - measured > 400) { measured = now; const was = seen; arrange(); if (seen !== was) { world.advance(0.001); world.draw(); } }
@@ -91,7 +94,7 @@ export function openWizardWorld(host: HTMLElement, { avatar, look, opened, onRea
     for (let i = 0; i < steps; i++) world.advance(passed / steps);
     world.draw();
     if (now - told > 90) { told = now; onStatus(world.status); }
-    if (gap > 1000 || now - openedAt < 1500) { sampled = spent = 0; return; }
+    if (gap > 1000 || now - openedAt < 1500 || world.quiet) { sampled = spent = 0; return; }
     spent += gap;
     if (++sampled < SAMPLE_FRAMES && spent < SAMPLE_MS) return;
     const pace = spent / sampled;
