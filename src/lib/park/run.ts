@@ -24,6 +24,13 @@ function forget() {
   kept = null;
 }
 
+/** Makes room on the graphics chip for another world, such as the race track. A park on the screen stays. */
+export function putAway() {
+  if (shut) return;
+  clearTimeout(farewell);
+  forget();
+}
+
 /** No graphics chip, or it was taken away: practice goes on with its plain screen. */
 function giveUp() {
   broken = true;
