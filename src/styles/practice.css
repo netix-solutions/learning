@@ -2,11 +2,14 @@
  * Practice is a focus mode: the app shell steps aside, the subject's colour
  * fills the screen, and the answer dock rises from the bottom edge.
  */
-body:has(.practice-screen), body:has(.practice-state) { padding-left: 0; padding-bottom: 0; }
+body:has(.practice-screen), body:has(.practice-state) { padding-inline: 0; padding-bottom: 0; }
 body:has(.practice-screen) .student-navigation, body:has(.practice-state) .student-navigation { display: none; }
 .practice-state { background: var(--subject, var(--brand)); }
 .practice-state p { max-width: 28rem; }
 .practice-screen { display: flex; flex-direction: column; background: var(--subject, var(--brand)); }
+/* The color runs under the camera of a sideways phone, and everything else stays clear of it. */
+.practice-screen, .practice-state { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+.practice-screen > .quiz-dock { width: auto; margin-inline: calc(env(safe-area-inset-left) * -1) calc(env(safe-area-inset-right) * -1); padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 .practice-screen .quiz-prompt { overflow-wrap: anywhere; }
 
 .practice-top { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 1180px; margin: 0 auto; padding: 14px 24px; }
