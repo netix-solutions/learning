@@ -56,6 +56,13 @@
     "source": "Made for SunSharp with ElevenLabs"
   },
   {
+    "file": "/music/wizard.m4a",
+    "sha256": "91f803aee8fbd6b252079483973751ff6210f9861720cadcfea27b35faa8fffe",
+    "bytes": 763140,
+    "duration": 62.4,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
     "file": "/sounds/bell.wav",
     "sha256": "19a5f891816c28809a09b03d811c3aa18d7c5fb302a24d61dfe1e3e317057d03",
     "bytes": 80248,
@@ -67,6 +74,20 @@
     "sha256": "4cfc51d5513074158ff461c25b4e9c16b3e242d4591d22f73d2dde26014310ca",
     "bytes": 29366,
     "duration": 0.46,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/bubbles.wav",
+    "sha256": "0705aaf6bee3e071ea257e2acb77f63b4ddded150038f31fefc61d33f2240e0c",
+    "bytes": 74702,
+    "duration": 1.17,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/cast.wav",
+    "sha256": "9030514c31707d200354b57ba3084f0217e105b9642aef591eed7dfaef89c825",
+    "bytes": 44418,
+    "duration": 0.69,
     "source": "Made for SunSharp with ElevenLabs"
   },
   {
@@ -91,6 +112,27 @@
     "source": "Made for SunSharp with ElevenLabs"
   },
   {
+    "file": "/sounds/firework.wav",
+    "sha256": "03496e4e80f932cadfcd5ecacd2510047fe0e68ee42334ba42fcfee67aacd334",
+    "bytes": 76318,
+    "duration": 1.19,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/frog.wav",
+    "sha256": "dcb78a4e5b019fcd9ecd041c0df20deb925c6377c5e58af0f34cc5b39a279f06",
+    "bytes": 28502,
+    "duration": 0.44,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/frost.wav",
+    "sha256": "4bc8f79382acfa3fda092aebe1194c8eaf4b61c4321eb8711b51689145d68ee9",
+    "bytes": 63708,
+    "duration": 0.99,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
     "file": "/sounds/gate.wav",
     "sha256": "7d2d850051504f17418a0146cfbb8feed2b5c39a8089e1ca08eba6e8f4e056a3",
     "bytes": 135878,
@@ -110,6 +152,13 @@
     "bytes": 21804,
     "duration": 0.34,
     "source": "SunSharp original"
+  },
+  {
+    "file": "/sounds/poof.wav",
+    "sha256": "34aa99bbc0a265f6c9fed48c09d58784050c41de383da3ac1b6a714e34844460",
+    "bytes": 42612,
+    "duration": 0.66,
+    "source": "Made for SunSharp with ElevenLabs"
   },
   {
     "file": "/sounds/pop.wav",
@@ -158,6 +207,13 @@
     "sha256": "8999a42ef1abbff19e64772e9b999cc54f8cdf5ec80ce1dcd54bbb806dd5ecac",
     "bytes": 26254,
     "duration": 0.41,
+    "source": "Made for SunSharp with ElevenLabs"
+  },
+  {
+    "file": "/sounds/unlock.wav",
+    "sha256": "be7b36c79217418bf0e98db4b40a3d2b56980cacc74211ed4ccd5246f7486d32",
+    "bytes": 71098,
+    "duration": 1.11,
     "source": "Made for SunSharp with ElevenLabs"
   },
   {

@@ -101,6 +101,8 @@ export class Toy implements Walker {
   size = 1;
   /** Something in the land is carrying the toy, so its own feet do nothing. */
   held = false;
+  /** How high the ground is. Places other than the seven lands have their own. */
+  ground: (x: number, z: number) => number = height;
   private lean = new Object3D();
   private body: Mesh | null = null;
   private shadow = shade();
@@ -141,10 +143,12 @@ export class Toy implements Walker {
   get heading() { return this.yaw; }
   get resting() { return this.at.distanceTo(this.target) < 0.12; }
   goTo(x: number, z: number) {
-    this.target.set(x, height(x, z), z);
+    this.target.set(x, this.ground(x, z), z);
     if (!this.placed) this.snap(x, z);
   }
-  snap(x: number, z: number, yaw = this.yaw) { this.target.set(x, height(x, z), z); this.at.copy(this.target); this.yaw = yaw; this.placed = true; }
+  snap(x: number, z: number, yaw = this.yaw) { this.target.set(x, this.ground(x, z), z); this.at.copy(this.target); this.yaw = yaw; this.placed = true; }
+  /** Clothes and other things that lean and stretch along with the body. */
+  wear(thing: Object3D) { this.lean.add(thing); }
   jump(times: number, somersault = false) { this.cheer = times; this.flip = somersault; this.wantSit = 0; }
   greet() { this.wave = 1.6; }
   watch(seconds: number) { this.look = seconds; }
@@ -199,7 +203,7 @@ export class Toy implements Walker {
     const heading = running > 0.3 && !party ? Math.atan2(this.at.x - beforeX, this.at.z - beforeZ) : this.homeward ? toCamera + 0.3 * Math.sin(t * 0.37) : this.yaw;
     const turn = Math.atan2(Math.sin(heading - this.yaw), Math.cos(heading - this.yaw));
     this.yaw += turn * (1 - Math.exp(-9 * dt));
-    this.root.position.set(this.at.x, height(this.at.x, this.at.z), this.at.z);
+    this.root.position.set(this.at.x, this.ground(this.at.x, this.at.z), this.at.z);
     this.root.rotation.set(0, this.yaw, 0);
     this.root.scale.setScalar(this.size);
     const middle = this.tall / 2;

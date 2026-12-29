@@ -8,11 +8,14 @@ const SOURCES = {
   hop: '/sounds/hop.wav', gate: '/sounds/gate.wav', pop: '/sounds/pop.wav', boing: '/sounds/boing.wav', whoosh: '/sounds/whoosh.wav',
   splash: '/sounds/splash.wav', bell: '/sounds/bell.wav', whistle: '/sounds/whistle.wav', chug: '/sounds/chug.wav',
   roar: '/sounds/roar.wav', rocket: '/sounds/rocket.wav',
+  cast: '/sounds/cast.wav', poof: '/sounds/poof.wav', bubbles: '/sounds/bubbles.wav', frost: '/sounds/frost.wav',
+  frog: '/sounds/frog.wav', unlock: '/sounds/unlock.wav', firework: '/sounds/firework.wav',
 } as const;
 export type SoundName = keyof typeof SOURCES;
 const VOLUMES: Record<SoundName, number> = {
   click: .16, page: .2, correct: .5, wrong: .3, quizStart: .34, win: .5, star: .26, chest: .46, hop: .22, gate: .46,
   pop: .32, boing: .34, whoosh: .3, splash: .34, bell: .34, whistle: .32, chug: .22, roar: .36, rocket: .4,
+  cast: .3, poof: .34, bubbles: .34, frost: .32, frog: .36, unlock: .42, firework: .34,
 };
 /** Correct answers in a row climb a major scale, one step each, and stay at the top. */
 const STREAK = [1, 1.122, 1.26, 1.335, 1.498];
@@ -25,7 +28,7 @@ const lastPlayed: Partial<Record<SoundName, number>> = {};
 const active = new Set<AudioBufferSourceNode>();
 let wired = false;
 /** Sounds that may follow themselves quickly, in milliseconds. */
-const GAPS: Partial<Record<SoundName, number>> = { click: 70, star: 70, hop: 90, pop: 90 };
+const GAPS: Partial<Record<SoundName, number>> = { click: 70, star: 70, hop: 90, pop: 90, cast: 160, bell: 110, firework: 180 };
 
 export function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
