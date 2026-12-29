@@ -58,7 +58,8 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
   const [prize, setPrize] = useState<Prize | null>(null);
   const [note, setNote] = useState<{ key: number; text: string; who?: string } | null>(null);
   const [known, setKnown] = useState({ walk: false, cast: false, use: false });
-  const progress = useRef<Record<string, number>>({});
+  /** How many locks of a book were opened so far. */
+  const [locks, setLocks] = useState<Record<string, number>>({});
   const listens = grade === "PK" || grade === "K";
   const time = useWorldTime(atFirst, works === true && !lock, preview);
   // A puzzle that has begun may be finished, and its prize seen.
@@ -75,6 +76,7 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
     setNote((last) => ({ key: (last?.key ?? 0) + 1, text, who }));
     if (aloud && !preview) speak(`wizard-${text}`, text);
   }, [preview]);
+  const climb = useCallback((way: number) => { world.current?.climb(way); }, []);
   const steer = useCallback((x: number, y: number) => { world.current?.steer(x, y); }, []);
   const cast = useCallback(() => { world.current?.cast(); }, []);
 
@@ -83,7 +85,10 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
     let left = false;
     const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
     const wear = start.look ?? readLook(kept(`sunsharp-wizard-look-${studentId}`));
-    const found = start.opened ?? readOpened(kept(`sunsharp-wizard-opened-${studentId}`));
+    // A chest that was opened while the connection was gone is saved now.
+    const here = readOpened(kept(`sunsharp-wizard-opened-${studentId}`));
+    const found = readOpened([...(start.opened ?? []), ...(preview && start.opened ? [] : here)]);
+    if (start.opened && !preview) for (const id of found) if (!start.opened.includes(id)) void openWizardTreasure(id).catch(() => {});
     import("@/lib/wizard/run").then(({ openWizardWorld }) => {
       if (left || !host.current) return;
       setLook(wear);
@@ -115,7 +120,7 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
       });
     }).catch(() => { if (!left) setWorks(false); });
     return () => { left = true; world.current?.close(); world.current = null; };
-  }, [studentId, avatar, listens, start, tell, entered]);
+  }, [studentId, avatar, listens, start, tell, entered, preview]);
 
   const blocked = !works || over || !!lock || !!prize || !!panel || !!shop;
   useEffect(() => {
@@ -180,7 +185,7 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
     let after: WizardBook = preview ? { ...book, balance: book.balance - priceOf(thing), owned: [...book.owned, thing] } : await buyMagic(thing);
     if (next) { after = { ...after, look: next }; keep(`sunsharp-wizard-look-${studentId}`, next); if (online) void saveWizardLook(next).catch(() => {}); }
     setBook(after);
-    if (thing.startsWith("spell-")) setSpell(thing.slice(6) as SpellId);
+    if (thing.startsWith("spell-")) { setSpell(thing.slice(6) as SpellId); if (thing === `spell-${trial}`) setTrial(null); }
     playSound("chest");
     cannons(70);
   }
@@ -190,7 +195,7 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
   function openTreasure() {
     if (!lock) return;
     const { id, name } = lock;
-    delete progress.current[id];
+    setLocks((was) => ({ ...was, [id]: 0 }));
     setLock(null);
     world.current?.reveal(id);
     let won: Prize;
@@ -219,10 +224,6 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
 
   const clock = time && !over && <p className="world-time" data-last={lastMinute || undefined}><Icon name="clock" size={18} /><span className="sr-only">Time to play: </span>{time.left > 60 ? minutes(time.left) : time.left === 60 ? "1:00" : `0:${String(time.left).padStart(2, "0")}`}</p>;
   const play = works && !over && !shop && !status.riding;
-  const lift = (way: number) => ({
-    onPointerDown: (event: React.PointerEvent) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); world.current?.climb(way); },
-    onPointerUp: () => world.current?.climb(0), onPointerCancel: () => world.current?.climb(0), onLostPointerCapture: () => world.current?.climb(0), onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
-  });
   return <main data-grade={grade} className="app-screen world-screen race-screen wizard-screen" data-mode={shop ? "garage" : "play"} data-over={over || undefined}>
     {!preview && !over && <ActivityTracker />}
     <h1 className="sr-only">{WORLD_NAME}</h1>
@@ -248,7 +249,7 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
       {status.spot && <button type="button" className="wizard-use" key={status.spot.id} onClick={() => world.current?.use()}><Icon name="star" size={24} />{status.spot.label}</button>}
       <div className="wizard-hand" data-silent-click>
         <div className="wizard-air">
-          {status.flying && <><button type="button" aria-label="Fly higher" {...lift(1)}><Up /></button><button type="button" aria-label="Fly lower" {...lift(-1)}><Up down /></button></>}
+          {status.flying && <><Lift label="Fly higher" way={1} onClimb={climb} /><Lift label="Fly lower" way={-1} onClimb={climb} /></>}
           <button type="button" className="wizard-broom" aria-pressed={status.flying} onClick={() => world.current?.broom()}><Broom /><span>{status.flying ? "Land" : "Fly"}</span></button>
         </div>
         <button type="button" className="wizard-spells" onClick={() => { setPanel("spells"); playSound("page"); }} aria-label="My spells"><Icon name="book" size={24} /><span>Spells</span></button>
@@ -260,12 +261,18 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
     {shop && works && !over && <SpellShop key={shop} book={book} first={shop} look={look} onTab={(tab) => world.current?.lean(tab === "wand")} onTry={tryOn} onWear={wear} onShow={(id) => world.current?.flourish(id)} onBuy={buy} onClose={leaveShop} />}
     {panel === "spells" && <SpellPicker known={spells} spell={spell} onPick={choose} onShop={() => openShop("spell")} onMap={() => setPanel("map")} onClose={() => setPanel(null)} />}
     {panel === "map" && <MagicMap opened={opened} onShow={(id) => { setPanel(null); world.current?.show(id); tell("Follow the firefly!", listens); }} onClose={() => setPanel(null)} />}
-    {lock && <PuzzleDialog treasure={lock} grade={grade} solved={progress.current[lock.id] ?? 0} preview={preview} onLock={(n) => { progress.current[lock.id] = n; }} onOpen={openTreasure} onClose={leaveLock} />}
+    {lock && <PuzzleDialog treasure={lock} grade={grade} solved={locks[lock.id] ?? 0} preview={preview} onLock={(n) => setLocks((was) => ({ ...was, [lock.id]: n }))} onOpen={openTreasure} onClose={leaveLock} />}
     {prize && <WorldDialog title={prize.title} say={`${prize.title}. ${prize.words}`} className="is-short prize-dialog" onClose={() => setPrize(null)}>
       <div className="prize">{prize.spell ? <SpellIcon id={prize.spell} /> : <span className="prize-crystals" role="img" aria-label={`${prize.crystals} of ${CHESTS.length} crystals`}>{CHESTS.map((_, i) => <CrystalArt key={i} on={i < prize.crystals!} />)}</span>}<p>{prize.words}</p>
         <button type="button" className="race-buy" onClick={() => { setPrize(null); if (prize.spell) setTimeout(cast, 350); }}>{prize.spell ? "Cast it!" : "Hooray!"}</button></div>
     </WorldDialog>}
   </main>;
+}
+/** Goes up or down as long as it is held. */
+function Lift({ label, way, onClimb }: { label: string; way: number; onClimb: (way: number) => void }) {
+  const stop = () => onClimb(0);
+  return <button type="button" aria-label={label} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onContextMenu={(event) => event.preventDefault()}
+    onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); onClimb(way); }}><Up down={way < 0} /></button>;
 }
 const Up = ({ down }: { down?: boolean }) => <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" style={down ? { transform: "rotate(180deg)" } : undefined}><path d="M12 20V5M5.5 11 12 4.5 18.5 11" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const Broom = () => <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path d="M36 5 19 22" stroke="#8a5a2c" strokeWidth="4" strokeLinecap="round" /><path d="M21 17 24 20 18 30C14 35 8 36 3 36c0-5 2-11 7-15Z" fill="#f0ac2c" /><path d="m8 32 8-9M13 34l5-7" stroke="#b87514" strokeWidth="2" strokeLinecap="round" /></svg>;

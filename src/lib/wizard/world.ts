@@ -1013,16 +1013,20 @@ export class World {
   private openSide(far: number) {
     const { me, stage, places } = this;
     const head = new Vector3(me.at.x, me.at.y + 1.1, me.at.z);
-    const near = [...places.things.filter((t) => t.root.visible).map((t) => base(t)), ...places.spots.map((s) => s.at), ...stage.solids.filter((s) => s.r < 1.1 && s.top > me.at.y).map((s) => new Vector3(s.x, me.at.y, s.z))].filter((p) => p.distanceTo(me.at) < far + 2);
+    const near = [...places.things.filter((t) => t.root.visible).map((t) => base(t)), ...places.spots.map((s) => s.at), ...stage.solids.filter((s) => s.r < 1.3 && s.top > me.at.y).map((s) => new Vector3(s.x, me.at.y, s.z))].filter((p) => p.distanceTo(me.at) < far + 2);
     let best = { yaw: me.yaw, clear: 0, score: -Infinity };
     for (let i = 0; i < 24; i++) {
       const yaw = me.yaw + (i / 24) * TAU;
       const eye = new Vector3(me.at.x + Math.sin(yaw) * far, head.y + far * 0.12, me.at.z + Math.cos(yaw) * far);
       const clear = Math.min(1, Math.min(...[-0.3, 0, 0.3].map((a) => stage.clear(head, new Vector3(me.at.x + Math.sin(yaw + a) * far, eye.y, me.at.z + Math.cos(yaw + a) * far)))));
       const way = eye.clone().sub(head).normalize();
-      const crowd = near.filter((p) => { const along = put3.copy(p).sub(head).dot(way); return along > 0.5 && along < far + 1 && put3.addScaledVector(way, -along).setY(0).length() < 1.5; }).length;
+      const crowd = near.reduce((all, p) => {
+        const along = put3.copy(p).sub(head).dot(way);
+        const off = along > 0.5 && along < far + 1 ? put3.addScaledVector(way, -along).setY(0).length() : 9;
+        return all + (off < 0.9 ? 1.8 : off < 1.7 ? 0.8 : 0);
+      }, 0);
       // The low sun is best behind the camera.
-      const score = clear * 3 - crowd * 0.8 + Math.sin(yaw) * SUNWARD.x * 0.4 + Math.cos(yaw) * SUNWARD.z * 0.4;
+      const score = clear * 3 - crowd + Math.sin(yaw) * SUNWARD.x * 0.4 + Math.cos(yaw) * SUNWARD.z * 0.4;
       if (score > best.score) best = { yaw, clear, score };
     }
     return best;

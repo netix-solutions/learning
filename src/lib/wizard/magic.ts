@@ -99,7 +99,7 @@ export class Magic {
     for (const s of [-1, 1]) fly.ball({ color: "#ffffff", tint: true, flap: true, at: [s * 0.16, 0, -0.05], size: [0.15, 0.012, 0.13] }, 8).ball({ color: "#ffffff", tint: true, flap: true, at: [s * 0.12, 0, 0.12], size: [0.1, 0.012, 0.09] }, 8);
     fly.ball({ color: "#3a2a4a", at: [0, 0, 0], size: [0.022, 0.022, 0.13] }, 7);
     this.swarm = fly.many(paints, BUTTERFLIES);
-    this.swarm.visible = false;
+    this.swarm.visible = this.flowers.visible = false;
     for (let i = 0; i < BUTTERFLIES; i++) this.swarm.setColorAt(i, tint.set(["#ff8fd0", "#ffd23f", "#7fd0ff", "#c79bff", "#ff9a5a"][i % 5]));
     // A dragon made of nothing but light.
     this.stars = new InstancedMesh(new OctahedronGeometry(1), new MeshBasicMaterial({ toneMapped: false }), 46);
@@ -301,6 +301,7 @@ export class Magic {
       const s = t > 9 ? 0 : bed.size * Math.min(1, t * 2.4) * (1 + 0.35 * Math.sin(Math.min(1, t * 1.6) * Math.PI)) * Math.min(1, (9 - t) * 2);
       this.flowers.setMatrixAt(i, put.compose(bed.at, turn.setFromAxisAngle(UP, bed.yaw), grow.setScalar(Math.max(0, s))));
     });
+    this.flowers.visible = changed;
     if (changed) this.flowers.instanceMatrix.needsUpdate = true;
     for (const rocket of [...this.rockets]) {
       const before = rocket.wait;

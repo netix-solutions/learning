@@ -1,8 +1,8 @@
 import {
-  BackSide, BufferAttribute, BufferGeometry, Color, ConeGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, Vector3,
+  BackSide, BufferAttribute, BufferGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, Vector3,
 } from "three";
 import { fir, puffs, tree } from "../park/build";
-import { BUMP, clock, dice, Kit, matte, TAU } from "../park/kit";
+import { BUMP, clock, Kit, matte, TAU } from "../park/kit";
 import { smooth } from "../park/site";
 import { DIRT, GRASS, pictures, RIPPLES } from "../park/surface";
 import { shore, terrain, trodden, WATER } from "./ground";
