@@ -201,7 +201,7 @@ export function* build(site: Site): Generator<void> {
   bearKit.ring(0.4, 0.1, { color: RED, at: [0, 1.3, 0], turn: [Math.PI / 2, 0, 0] });
   const bear = site.piece(bearKit, [0, 0.1, 0]);
   const skate = site.piece(new Kit().box(0.01, 0.01, 0.01, { color: ICE }), [0, 0.1, 0]);
-  site.play("Skate with the bear", { hit: [0, 1, 0], reach: 2.7, stand: [0, 0, 3.6] }, () => site.ride(skate, [0, 0, 0], Math.PI / 2, 8));
+  site.play("Skate with the bear", { hit: [0, 1, 0], reach: 2.7, stand: [0, 0, 3.6] }, () => site.ride(skate, [0, 0, 0], Math.PI / 2, 8, undefined, "walk"));
 
   /* 11. Northern bell arch */
   site.stop(11, 18.6);

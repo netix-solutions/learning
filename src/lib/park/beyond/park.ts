@@ -79,7 +79,7 @@ export const land: Beyond = {
       }
       for (let i = 0; i < 12; i++) kit.bar([-8.4, 0.4 + i * 0.42, -1.7], [-7.6, 0.4 + i * 0.42, -1.7], 0.05, { color: TIMBER });
       kit.bar([-7, 7.2, -3], [7, 4.4, 1], 0.04, { color: IRON });
-      site.play("Zip line", { hit: [-8, 3, -2], reach: 3, stand: [-8, 0, 0] }, () => site.along([[-8, 0, 0], [-8, 0.6, -1.3], [-8, 5, -1.6], [-7.6, 5.55, -3], [-6.8, 5.6, -2.9], [0, 4.1, -1], [6.6, 2.8, 0.9], [7.6, 2.8, 1], [8, 2.8, 2.2], [8, 0, 3.6]], 7, 0, 1.4));
+      site.play("Zip line", { hit: [-8, 3, -2], reach: 3, stand: [-8, 0, 0] }, () => site.along([[-8, 0, 0], [-8, 0.6, -1.3], [-8, 5, -1.6], [-7.6, 5.55, -3], [-6.8, 5.6, -2.9], [0, 4.1, -1], [6.6, 2.8, 0.9], [7.6, 2.8, 1], [8, 2.8, 2.2], [8, 0, 3.6]], 7, 0, 1.4, "jump"));
       const balloon = site.piece(hotAirBalloon([NAVY, WHITE]), [2, 0, -6]);
       site.tick((t) => { balloon.position.y = 0.3 + Math.sin(t * 0.5) * 0.3; balloon.rotation.z = Math.sin(t * 0.7) * 0.03; });
       site.solid(0.9, [2, 0, -6]);

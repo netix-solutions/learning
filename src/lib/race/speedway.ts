@@ -497,17 +497,18 @@ export class Speedway {
       const across = clamp((r.lane - r.lat) * 1.5, -3.2, 3.2);
       r.lat += across * dt * Math.min(1, r.v / 6);
       r.aside = damp(r.aside, Math.atan2(across, Math.max(6, r.v)), 6, dt);
-      this.pose(r);
+      this.pose(r, dt);
       r.car.roll(went, clamp(r.aside * 2 - roadAt(r.s).bend * 9, -1, 1));
-    } else { r.aside = 0; this.pose(r); }
+    } else { r.aside = 0; this.pose(r, dt); }
   }
-  private pose(r: Rival) {
+  private pose(r: Rival, dt: number) {
     const road = roadAt(r.s);
     const { root } = r.car;
     root.position.set(...beside(r.s, r.lat));
     const slope = Math.atan2(roadAt(r.s + 1.4).y - roadAt(r.s - 1.4).y, 2.8);
     root.rotation.set(-slope, road.yaw - r.aside, -Math.atan(road.bank) + (r.bump > 0 ? Math.sin(r.bump * 22) * 0.05 : 0), "YXZ");
     r.toy.carry(r.car.seat(tmp), root.quaternion, 1 + Math.sin(this.time * 9 + r.beat) * 0.012 * Math.min(1, r.v / 8));
+    r.toy.update(dt, this.time, this.camera.position, false);
   }
 
   private rank() {
@@ -551,6 +552,7 @@ export class Speedway {
     car.roll(me.v * dt, me.steer);
     car.burn(me.turbo ? Math.min(1, me.turbo * 4) : 0, this.time);
     this.hero.carry(car.seat(tmp), car.root.quaternion, 1 + Math.sin(this.time * 9) * 0.014 * Math.min(1, me.v / 8) + clamp(me.up * 0.012, -0.08, 0.1));
+    this.hero.update(dt, this.time, this.camera.position, false);
     const lay = (i: number, at: Vector3, turn: Quaternion, ground: number, on: boolean) => {
       const far = Math.max(0, at.y - ground);
       this.shadows.setMatrixAt(i, on ? put.compose(tmp.set(at.x, ground + 0.07, at.z), turn, size.set(2.5 - Math.min(1, far * 0.2), 1, 4.6 - Math.min(2, far * 0.4))) : put.makeScale(0, 0, 0));

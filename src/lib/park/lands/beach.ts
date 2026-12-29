@@ -196,7 +196,7 @@ export function* build(site: Site): Generator<void> {
   for (const x of [-0.95, 0.95]) for (const z of [2.6, 0, -2.4]) kit.rod(0.12, 0.12, 2, { color: "#a5713f", at: [x, 0.1, z] });
   kit.ring(0.42, 0.13, { color: RED, at: [0.95, 0.95, 2.72] });
   site.play("Jetty jump", { hit: [0, 0.8, 0], reach: 2.2, stand: [0, 0, 3.9] }, () => { playSound("splash");
-    const run = site.along([[0, 0, 3.9], [0, 0.5, 2.6], [0, 0.5, 0], [0, 0.5, -2.2], [0, 2.4, -3.6], [0, -0.6, -5], [0, -0.3, -4], [1.7, -0.3, -1], [1.8, 0.1, 2.6], [0, 0, 3.9]], 7);
+    const run = site.along([[0, 0, 3.9], [0, 0.5, 2.6], [0, 0.5, 0], [0, 0.5, -2.2], [0, 2.4, -3.6], [0, -0.6, -5], [0, -0.3, -4], [1.7, -0.3, -1], [1.8, 0.1, 2.6], [0, 0, 3.9]], 7, 0, 1.1, "sit");
     let wet = false;
     return { ...run, frame: (t, dt, hero) => { run.frame(t, dt, hero); if (t > 0.62 && !wet) { wet = true; site.poke(null, [0, -0.2, -4.9], ["#5fe6e2", "#ffffff", "#8ff0e2"], undefined, 6.5); } } };
   });

@@ -58,7 +58,7 @@ export const land: Beyond = {
       let quick = 0;
       site.tick((_t, dt, glee) => { quick = Math.max(0, quick - dt); wheel.rotation.z += dt * (0.12 + glee * 0.5 + Math.min(1, quick) * 1.5); });
       site.solid(1.7, [-2.6, 0, 0]); site.solid(1.7, [2.6, 0, 0]); site.solid(1.6);
-      site.play("Gravity wheel", { hit: [0, 3, 1], reach: 3.6, stand: [0, 0, 3.6] }, () => { quick = 8.2; return site.ride(wheel, [0, -3.9, 0], 0, 8.4); });
+      site.play("Gravity wheel", { hit: [0, 3, 1], reach: 3.6, stand: [0, 0, 3.6] }, () => { quick = 8.2; return site.ride(wheel, [0, -3.9, 0], 0, 8.4, undefined, "walk"); });
     },
     (site) => { music(site, "Star steps", curve(8, 1.75, 3, -1), ["#d9565a", ORANGE, GOLD, GREEN, TEAL, "#4f78c4", VIOLET, "#c0629c"], (kit) => { kit.rod(0.62, 0.7, 0.14, { color: DARK, at: [0, 0.04, 0] }, 24).rod(0.55, 0.55, 0.08, { color: "#d8d8e0", top: "#ffffff", tint: true, at: [0, 0.14, 0] }, 24); });
       const kit = site.still;

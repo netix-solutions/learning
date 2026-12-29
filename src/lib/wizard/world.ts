@@ -246,7 +246,7 @@ export class World {
         if (lift === undefined) { if (folk.held) { folk.held = false; toy.size = 0.92; toy.letGo(toy.at.x, toy.at.z, toy.heading); folk.wait = 1; } return; }
         folk.held = true;
         toy.size = 0.92 * size;
-        toy.carry(put3.copy(base(folk.thing)).setY(base(folk.thing).y + lift), spinner.setFromAxisAngle(UP, toy.heading + turn).multiply(leaner.setFromAxisAngle(AHEAD, tilt)));
+        toy.carry(put3.copy(base(folk.thing)).setY(base(folk.thing).y + lift), spinner.setFromAxisAngle(UP, toy.heading + turn).multiply(leaner.setFromAxisAngle(AHEAD, tilt)), 1, lift > 0.05 ? "jump" : "stand");
       },
     };
     this.folk.push(folk);
@@ -679,7 +679,7 @@ export class World {
       me.at.copy(at);
       this.behind = Math.atan2(from.x - to.x, from.z - to.z);
       this.spinTop = TOWARD;
-      this.hero.carry(at, spinner.setFromAxisAngle(UP, t * TAU * 3), 1.05);
+      this.hero.carry(at, spinner.setFromAxisAngle(UP, t * TAU * 3), 1.05, "jump");
       for (let i = 0; i < 2; i++) this.magic.dust.add(new Vector3(at.x + Math.sin(this.time * 9 + i * 3) * 0.8, at.y + 0.3, at.z + Math.cos(this.time * 9 + i * 3) * 0.8), i ? "#ffb3ea" : "#fff2b0", 0.13, 1.4, 0.6, 1);
     }, () => { this.drop(to.x, to.z, to.y); this.magic.dust.burst(to, ["#ffb3ea", "#ffffff"], 30, 5); });
   }
@@ -711,7 +711,7 @@ export class World {
       at.y = ground.y + (high.y + 1.6 - ground.y) * rise - 1.6 * over;
       const spin = this.time * 3.2 * Math.min(1, Math.min(t, 1 - t) * 8);
       this.me.at.copy(at);
-      this.hero.carry(at, spinner.setFromAxisAngle(UP, spin), 1.05);
+      this.hero.carry(at, spinner.setFromAxisAngle(UP, spin), 1.05, "jump");
       for (let i = 0; i < 2; i++) this.magic.dust.add(new Vector3(at.x + Math.sin(this.time * 9 + i * 3) * 0.9, at.y + 0.3, at.z + Math.cos(this.time * 9 + i * 3) * 0.9), i ? "#8ff0ff" : "#ffffff", 0.1, 1.2, 0.5, 1);
     }, () => { this.me.yaw = up ? 0.8 : 0; this.drop(to.x, to.z, to.y); });
   }
@@ -724,7 +724,7 @@ export class World {
     this.begin(7, 0, (t) => {
       this.darkness = t < 0.92 ? 1 : was;
       this.zoom = smooth(0, 0.18, t) * (1 - smooth(0.88, 1, t));
-      this.hero.carry(stand, spinner.setFromAxisAngle(UP, Math.atan2(spot.mid.x - stand.x, spot.mid.z - stand.z)));
+      this.hero.carry(stand, spinner.setFromAxisAngle(UP, Math.atan2(spot.mid.x - stand.x, spot.mid.z - stand.z)), 1, "stand");
       if (Math.random() < 0.06) { const a = 2.45 + Math.random() * 0.5; const from = new Vector3(Math.sin(a) * 90, 70 + Math.random() * 20, Math.cos(a) * 90); for (let i = 0; i < 9; i++) this.magic.dust.add(from.clone().add(new Vector3(-i * 0.5, i * 0.35, 0)), "#ffffff", 0.7 - i * 0.05, 1.1, 0.2, 0, new Vector3(22, -14, 0)); }
     }, () => { this.zoom = 0; this.darkness = was; this.drop(stand.x, stand.z, stand.y); });
   }
@@ -812,7 +812,7 @@ export class World {
     this.play(dt, t);
     this.follow(dt, t);
     this.lead(dt, t);
-    if (!act && !me.flying) this.hero.update(dt, t, this.eye, true, 30);
+    if ((!act && !me.flying) || this.hero.held) this.hero.update(dt, t, this.eye, true, 30);
     this.outfit.update(dt, t);
     this.aim(dt, t);
     this.evening(dt);
@@ -946,7 +946,7 @@ export class World {
     this.begin(Math.min(2, 0.7 + far * 0.03), 1, (t) => {
       const at = me.at.lerpVectors(from, end, t);
       at.y += Math.sin(t * Math.PI) * (4 + far * 0.24);
-      this.hero.carry(at, spinner.setFromAxisAngle(UP, me.yaw), 1.06);
+      this.hero.carry(at, spinner.setFromAxisAngle(UP, me.yaw), 1.06, "jump");
     }, () => { this.drop(end.x, end.z, end.y); then?.(); });
   }
 
@@ -982,7 +982,7 @@ export class World {
     spinner.setFromAxisAngle(UP, me.yaw).multiply(leaner.setFromAxisAngle(AHEAD, me.lean)).multiply(tipper.setFromAxisAngle(ASIDE, clamp(-me.up * 0.05, -0.4, 0.4) + (me.speed / 40)));
     this.hero.carry(put3.copy(me.at).setY(me.at.y + bob), spinner, 1 + clamp(me.up * 0.008, -0.06, 0.08));
     const { broom } = this.outfit;
-    broom.position.set(0, 0.17, 0);
+    broom.position.set(0, -0.02, 0);
     if (me.speed > 6 && Math.random() < dt * 40) this.magic.dust.add(put3.set(me.at.x - Math.sin(me.yaw) * 1.7 * this.size, me.at.y + 0.2, me.at.z - Math.cos(me.yaw) * 1.7 * this.size), this.broomTop > 16 ? PARTY[Math.floor(Math.random() * 6)] : "#ffe9a8", 0.09, 1.1, 0.5, 0.4);
   }
 
@@ -1081,7 +1081,7 @@ export class World {
       this.petAt.z = damp(this.petAt.z, me.at.z + Math.cos(a) * far, 3.6, dt);
       this.petAt.y = damp(this.petAt.y, me.at.y + 1.35 * Math.max(0.8, this.size) + Math.sin(time * 2.2) * 0.13, 4, dt);
       const yaw = me.speed > 1 ? me.yaw : Math.atan2(this.eye.x - this.petAt.x, this.eye.z - this.petAt.z);
-      if (toy) { toy.carry(put3.copy(this.petAt).setY(this.petAt.y - 0.3), spinner.setFromAxisAngle(UP, yaw), 1 + Math.sin(time * 9) * 0.06); root.position.set(0, 0, 0); }
+      if (toy) { toy.carry(put3.copy(this.petAt).setY(this.petAt.y - 0.3), spinner.setFromAxisAngle(UP, yaw), 1 + Math.sin(time * 9) * 0.06, "stand"); root.position.set(0, 0, 0); }
       else { root.position.copy(this.petAt); root.rotation.y += turnTo(root.rotation.y, yaw) * (1 - Math.exp(-5 * dt)); }
     }
     this.glow = Math.max(0, this.glow - dt);

@@ -395,7 +395,7 @@ export class Roam {
     const yaw = Math.atan2(leap.to.x - leap.from.x, leap.to.z - leap.from.z);
     const over = smooth(0.15, 0.85, leap.t) * TAU;
     at.y += (hero.tall * hero.size * (1 - Math.cos(over))) / 2;
-    hero.carry(at, new Quaternion().setFromAxisAngle(UP, yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), over)), 1.08);
+    hero.carry(at, new Quaternion().setFromAxisAngle(UP, yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), over)), 1.08, "jump");
     if (leap.t < 1) return;
     this.leap = null;
     hero.letGo(leap.to.x, leap.to.z, yaw);

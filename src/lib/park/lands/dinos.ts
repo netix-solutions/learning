@@ -154,7 +154,7 @@ export function* build(site: Site): Generator<void> {
       const b = hops[Math.min(5, n + 1)];
       const p = site.world([a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part, 0]);
       const o = site.world([0, 0, 0]);
-      hero.carry(p.add(hero.at.clone().sub(o)), hero.root.quaternion.clone());
+      hero.carry(p.add(hero.at.clone().sub(o)), hero.root.quaternion.clone(), 1, "jump");
     } };
   });
   site.settle(); kit = site.still;

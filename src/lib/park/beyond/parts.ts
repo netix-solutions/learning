@@ -160,7 +160,7 @@ export function music(site: Site, name: string, spots: [number, number][], color
       from.copy(i ? all[i - 1].at : all[0].at).lerp(all[i].at, Math.min(1, part * 1.5));
       from.y += 0.12 + Math.sin(Math.min(1, part * 1.5) * Math.PI) * 1.1;
       const way = all[i].at.clone().sub(i ? all[i - 1].at : all[1].at);
-      hero.carry(from, turnNow.setFromUnitVectors(FRONT, way.setY(0).lengthSq() > 0.01 ? way.normalize() : FRONT));
+      hero.carry(from, turnNow.setFromUnitVectors(FRONT, way.setY(0).lengthSq() > 0.01 ? way.normalize() : FRONT), 1, "jump");
     } };
   });
 }
