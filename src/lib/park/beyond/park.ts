@@ -11,25 +11,13 @@ const WHITE = "#efe9dc";
 const TEAL = "#2f8f8a";
 const TIMBER = "#9a7046";
 const IRON = "#5b6472";
-const FUR = "#b8956c";
-const FUR_PALE = "#efe3d0";
 made("enamel", RED, NAVY, GOLD, WHITE, TEAL);
 made("wood", TIMBER);
 made("steel", IRON);
 
 export const land: Beyond = {
   wild: {
-    critter: {
-      count: 9, joy: ["#ffffff", "#f3b7c8", GOLD],
-      build: (kit) => {
-        kit.ball({ color: FUR, at: [0, 0.3, -0.06], size: [0.23, 0.26, 0.32] }, 12).ball({ color: FUR_PALE, at: [0, 0.32, -0.38], size: 0.1 }, 8).ball({ color: FUR_PALE, at: [0, 0.27, 0.1], size: [0.16, 0.19, 0.18] }, 10);
-        kit.ball({ color: FUR, at: [0, 0.58, 0.2], size: [0.18, 0.17, 0.19] }, 12).ball({ color: FUR_PALE, at: [0, 0.53, 0.33], size: [0.1, 0.075, 0.08] }, 8).ball({ color: "#b0606e", at: [0, 0.57, 0.4], size: 0.026 }, 6);
-        for (const x of [-1, 1]) {
-          kit.ball({ color: FUR, at: [x * 0.08, 0.87, 0.13], size: [0.055, 0.2, 0.04], turn: [-0.15, 0, -x * 0.16] }, 8).ball({ color: "#d9a2a2", at: [x * 0.082, 0.87, 0.155], size: [0.032, 0.15, 0.03], turn: [-0.15, 0, -x * 0.16] }, 6);
-          kit.ball({ color: "#1c1712", at: [x * 0.12, 0.62, 0.33], size: 0.033 }, 8).ball({ color: FUR, at: [x * 0.13, 0.07, 0.08], size: [0.08, 0.07, 0.16] }, 8);
-        }
-      },
-    },
+    critter: { figure: "wild-rabbit", count: 9, joy: ["#ffffff", "#f3b7c8", GOLD], size: 1.05 },
     ball: { count: 7, size: 1.1, build: (kit) => { const colors = [RED, WHITE, NAVY, WHITE, GOLD, WHITE]; colors.forEach((color, i) => kit.add(new SphereGeometry(0.5, 5, 14, (i / 6) * TAU, TAU / 6), { color })); } },
     find: {
       name: "Golden acorn", colors: [GOLD, "#fff0b8", "#ffffff"],

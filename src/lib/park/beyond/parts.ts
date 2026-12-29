@@ -8,7 +8,7 @@ import type { Surface } from "../surface";
 /** What only this land has: who lives in it, what rolls, what is hidden, and what a child can drive. */
 export type Wild = {
   /** Little animals that come to say hello. Nose toward +z, feet on the ground. */
-  critter: { build(kit: Kit): void; count: number; size?: number; joy: string[] };
+  critter: { figure: string; count: number; size?: number; joy: string[]; /** They take turns with these tints. */ colors?: string[] };
   /** Balls of one meter across that roll when somebody walks into them. */
   ball: { build(kit: Kit): void; count: number; size: number; grows?: boolean; floaty?: boolean };
   /** Eight small things hidden all over the land. */

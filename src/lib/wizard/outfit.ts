@@ -182,7 +182,7 @@ export class Outfit {
   /** A swing of the wand. */
   cast(color: string) { this.flick = 1; (this.orb.material as MeshBasicMaterial).color.set(color); }
   tip(to: Vector3) { return this.orb.getWorldPosition(to); }
-  update(dt: number, time: number) {
+  update(dt: number) {
     this.flick = Math.max(0, this.flick - dt * 2.6);
     const swing = Math.sin(this.flick * Math.PI);
 this.toy.reach = swing;

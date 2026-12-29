@@ -15,14 +15,9 @@ const WAFER = "#cf9a5c";
 made("enamel", CHERRY, MINT, HONEY, PLUM, BERRY);
 made("biscuit", COCOA, WAFER);
 
-const gummy = (kit: Kit, color: string) => {
-  kit.ball({ color, at: [0, 0.32, 0], size: [0.22, 0.25, 0.19], tint: true }, 12).ball({ color, at: [0, 0.7, 0.03], size: [0.19, 0.18, 0.17], tint: true }, 12).ball({ color, at: [0, 0.66, 0.18], size: [0.09, 0.07, 0.07], tint: true }, 8);
-  for (const x of [-1, 1]) kit.ball({ color, at: [x * 0.14, 0.86, 0], size: [0.07, 0.07, 0.05], tint: true }, 8).ball({ color, at: [x * 0.2, 0.42, 0.13], size: [0.08, 0.08, 0.13], tint: true }, 8).ball({ color, at: [x * 0.13, 0.1, 0.1], size: [0.1, 0.1, 0.16], tint: true }, 8).ball({ color: "#3a1c18", at: [x * 0.08, 0.74, 0.18], size: 0.026 }, 6);
-};
-
 export const land: Beyond = {
   wild: {
-    critter: { count: 10, joy: [CHERRY, HONEY, MINT, "#ffffff"], build: (kit) => gummy(kit, "#d8584f") },
+    critter: { figure: "wild-gummy", count: 10, joy: [CHERRY, HONEY, MINT, "#ffffff"], colors: ["#e0483f", "#f0a72e", "#58b368", "#e0709a", "#7a68c8"] },
     ball: { count: 8, size: 1, build: (kit) => { kit.ball({ color: HONEY, size: 0.5, of: "enamel" }, 20); kit.ring(0.5, 0.05, { color: CHERRY }, TAU, 28, 6).ring(0.5, 0.05, { color: CREAM, turn: [0, Math.PI / 2, 0] }, TAU, 28, 6).ring(0.5, 0.05, { color: CHERRY, turn: [Math.PI / 2, 0, 0] }, TAU, 28, 6); } },
     find: { name: "Golden sweet", colors: [HONEY, "#fff0b8", CHERRY], build: (kit) => { kit.ball({ color: "#f6bd35", of: "enamel", size: [0.19, 0.15, 0.15] }, 12); for (const x of [-1, 1]) kit.cone(0.15, 0.2, { color: "#ffd977", of: "enamel", at: [x * 0.26, 0, 0], turn: [0, 0, x * Math.PI / 2] }, 9); } },
     rover: {

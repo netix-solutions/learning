@@ -20,14 +20,7 @@ made("stone", ROCK);
 
 export const land: Beyond = {
   wild: {
-    critter: {
-      count: 9, joy: [GREEN, GOLD, LIGHT],
-      build: (kit) => {
-        kit.ball({ color: GREEN, at: [0, 0.28, 0], size: [0.2, 0.25, 0.18] }, 12).ball({ color: GREEN, at: [0, 0.65, 0.02], size: [0.29, 0.23, 0.24] }, 14);
-        kit.ball({ color: "#ffffff", at: [0, 0.69, 0.2], size: 0.13 }, 12).ball({ color: "#171425", at: [0, 0.69, 0.3], size: 0.068 }, 9).ring(0.08, 0.016, { color: "#3f5f2c", at: [0, 0.54, 0.225], turn: [0.2, 0, Math.PI] }, Math.PI, 10, 5);
-        for (const x of [-1, 1]) kit.bar([x * 0.1, 0.84, 0], [x * 0.17, 1.03, 0], 0.018, { color: GREEN }).ball({ color: GOLD, at: [x * 0.18, 1.06, 0], size: 0.05 }, 8).ball({ color: GREEN, at: [x * 0.11, 0.05, 0.05], size: [0.08, 0.06, 0.12] }, 8).bar([x * 0.18, 0.34, 0], [x * 0.28, 0.24, 0.1], 0.035, { color: GREEN });
-      },
-    },
+    critter: { figure: "wild-alien", count: 9, joy: [GREEN, GOLD, LIGHT], size: 1 },
     ball: { count: 8, size: 1.1, floaty: true, build: (kit) => { kit.add(new IcosahedronGeometry(0.5, 2), { color: ROCK, top: "#a89cc4" }); for (let i = 0; i < 6; i++) { const y = 1 - (2 * (i + 0.5)) / 6; const a = i * 2.4; const f = Math.sqrt(1 - y * y); kit.ball({ color: "#5c5378", at: [Math.sin(a) * f * 0.45, y * 0.45, Math.cos(a) * f * 0.45], size: 0.1 }, 7); } } },
     find: { name: "Fallen star", colors: [GOLD, "#fff3b8", LIGHT], build: (kit) => { for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; kit.cone(0.1, 0.24, { color: "#ffc93f", of: "enamel", at: [Math.sin(a) * 0.19, Math.cos(a) * 0.19, 0], turn: [0, 0, -a], size: [1, 1, 0.6] }, 8); } kit.ball({ color: "#ffc93f", of: "enamel", size: [0.15, 0.15, 0.09] }, 10); } },
     rover: {

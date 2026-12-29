@@ -1,6 +1,6 @@
 import {
   Bone, BufferAttribute, BufferGeometry, CircleGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion,
-  Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, TextureLoader, Vector3, type Texture,
+  Skeleton, SkinnedMesh, Sphere, SRGBColorSpace, TextureLoader, Vector3, type InstancedMesh, type Texture,
 } from "three";
 import { height } from "./land";
 
@@ -133,6 +133,48 @@ class Frame {
     this.mesh.boundingSphere = made.geometry.boundingSphere;
   }
   dispose() { this.mesh.removeFromParent(); this.mesh.skeleton.dispose(); (this.mesh.material as MeshStandardMaterial).dispose(); }
+}
+
+/** An animal that belongs to a land. The land moves `root`; by itself it breathes, blinks, looks around and wags. */
+export class Beast {
+  readonly root = new Group();
+  readonly joint: Partial<Record<Joint, Bone>> = {};
+  readonly ready: Promise<void>;
+  private frame: Frame | null = null;
+  constructor(name: string, { size = 1, turn = 0, lift = 0, color = "#ffffff" }: BeastLook = {}, private offset = 0) {
+    this.ready = figure(name).then((made) => {
+      const frame = (this.frame = new Frame(made));
+      frame.mesh.scale.setScalar(size);
+      frame.mesh.rotation.y = turn;
+      frame.mesh.position.y = lift;
+      (frame.mesh.material as MeshStandardMaterial).color.set(color);
+      Object.assign(this.joint, frame.joint);
+      this.root.add(frame.mesh);
+    }).catch(() => {});
+  }
+  update(time: number) {
+    if (!this.frame) return;
+    const { joint } = this.frame;
+    const t = time + this.offset;
+    joint.head.rotation.set(Math.sin(t * 0.9) * 0.035, Math.sin(t * 0.47) * 0.16, 0);
+    joint.tail.rotation.y = Math.sin(t * 1.3) * 0.16;
+    joint.lids.rotation.x = blink(t);
+    const twitch = (t + 1) % 5.3;
+    if (!this.frame.made.wings) joint.e0.rotation.x = twitch < 0.26 ? Math.sin((twitch / 0.26) * Math.PI) * 0.3 : 0;
+  }
+}
+export type BeastLook = { /** Meters per meter of the figure. */ size?: number; turn?: number; lift?: number; /** Tints the whole animal. */ color?: string };
+/** Gives many small animals of one kind their body. All of them together are one drawing. */
+export async function herd(name: string, mesh: InstancedMesh) {
+  const { geometry, texture } = await figure(name);
+  mesh.geometry = geometry;
+  mesh.material = coat(texture);
+}
+/** How far the eyelids are down: a blink every few seconds, and sometimes two. */
+function blink(t: number) {
+  const beat = t % 4.3;
+  const shut = Math.max(0, 1 - Math.abs(beat - 0.09) / 0.09, t % 12.9 > 8.6 ? 1 - Math.abs(beat - 0.32) / 0.08 : 0);
+  return Math.min(1, shut * 1.4) * 1.12;
 }
 
 const shade = () => {
@@ -280,10 +322,7 @@ export class Toy implements Walker {
     }
     bend(joint.head, (this.look > 0 ? -0.3 : 0) - cheering * 0.18 + this.nod, Math.sin(t * 0.53) * 0.2 * (1 - running) * (this.look > 0 ? 0 : 1), (this.wave > 0 ? 0.14 : Math.sin(t * 0.41) * 0.05) - swing * 0.04, 1 - Math.exp(-7 * dt));
     joint.tail.rotation.y = Math.sin(t * (cheering ? 15 : 2.6 + running * 5)) * (cheering ? 0.45 : 0.16 + running * 0.14);
-    // A blink, and sometimes two.
-    const beat = t % 4.3;
-    const shut = Math.max(0, 1 - Math.abs(beat - 0.09) / 0.09, t % 12.9 > 8.6 ? 1 - Math.abs(beat - 0.32) / 0.08 : 0);
-    joint.lids.rotation.x = Math.min(1, shut * 1.4) * 1.12;
+    joint.lids.rotation.x = blink(t);
   }
 
   update(dt: number, time: number, cameraAt: Vector3, party: boolean, pace = 5.5) {

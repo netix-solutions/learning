@@ -2,7 +2,7 @@ import { CatmullRomCurve3, Color, Euler, Group, InstancedMesh, Matrix4, MeshStan
 import { playSound } from "@/lib/sound";
 import { dice, Kit, TAU, type Triple } from "./kit";
 import { facing, height, STOPS, type Look } from "./land";
-import type { Pose, Toy } from "./toy";
+import { Beast, type BeastLook, type Pose, type Toy } from "./toy";
 
 export const STEP = TAU / STOPS;
 const UP = new Vector3(0, 1, 0);
@@ -102,6 +102,8 @@ export class Site {
   here = new Matrix4();
   private ticks: ((t: number, dt: number, glee: number, party: number) => void)[] = [];
   private nest: Group = this.group;
+  /** Animals whose bodies are still on their way. */
+  readonly arriving: Promise<unknown>[] = [];
   private chest: number | undefined;
 
   constructor(readonly paint: Material, readonly leafy: Material, readonly look: Look, seed: number) { this.random = dice(seed); }
@@ -118,6 +120,17 @@ export class Site {
     holder.add(part);
     this.nest.add(holder);
     return part as Object3D;
+  }
+  /** An animal that belongs here, facing +z like everything else. The land may move it like any other piece. */
+  beast(name: string, at: Triple = [0, 0, 0], look: BeastLook = {}) {
+    const holder = new Object3D();
+    holder.applyMatrix4(this.here.clone().multiply(new Matrix4().makeTranslation(...at)));
+    const beast = new Beast(name, look, this.arriving.length * 1.7);
+    this.arriving.push(beast.ready);
+    holder.add(beast.root);
+    this.nest.add(holder);
+    this.tick((t) => beast.update(t));
+    return beast;
   }
   settle() {
     const part = this.still.mesh(this.paint);

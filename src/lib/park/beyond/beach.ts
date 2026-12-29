@@ -17,17 +17,7 @@ made("wood", DRIFT, DECK);
 
 export const land: Beyond = {
   wild: {
-    critter: {
-      count: 10, joy: [CORAL, GOLD, "#ffffff"],
-      build: (kit) => {
-        kit.ball({ color: CORAL, at: [0, 0.22, 0], size: [0.32, 0.17, 0.23] }, 14);
-        for (const x of [-1, 1]) {
-          kit.rod(0.025, 0.025, 0.2, { color: CORAL, at: [x * 0.1, 0.42, 0.12] }, 6).ball({ color: "#ffffff", at: [x * 0.1, 0.54, 0.13], size: 0.068 }, 8).ball({ color: "#17141f", at: [x * 0.1, 0.55, 0.185], size: 0.036 }, 7);
-          kit.bar([x * 0.26, 0.24, 0.12], [x * 0.44, 0.32, 0.26], 0.045, { color: CORAL }).ball({ color: CORAL, at: [x * 0.47, 0.4, 0.3], size: [0.1, 0.14, 0.08], turn: [0, 0, x * 0.4] }, 9);
-          for (let i = 0; i < 3; i++) kit.bar([x * 0.24, 0.2, -0.12 + i * 0.09], [x * 0.46, 0.02, -0.2 + i * 0.13], 0.026, { color: "#b84c3e" });
-        }
-      },
-    },
+    critter: { figure: "wild-crab", count: 10, joy: [CORAL, GOLD, "#ffffff"], size: 1 },
     ball: { count: 8, size: 0.95, build: (kit) => { kit.ball({ color: "#7a5636", of: "bark", size: [0.5, 0.48, 0.48] }, 14); for (let i = 0; i < 3; i++) kit.ball({ color: "#2c1c10", at: [0.44, Math.cos(i * 2.1) * 0.12, Math.sin(i * 2.1) * 0.12], size: 0.055 }, 6); } },
     find: { name: "Lucky starfish", colors: [GOLD, CORAL, "#ffffff"], build: (kit) => { for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; kit.ball({ color: "#f08a3a", top: "#ffc46b", at: [Math.sin(a) * 0.15, Math.cos(a) * 0.15, 0], size: [0.085, 0.2, 0.065], turn: [0, 0, -a] }, 9); } kit.ball({ color: "#f2c37a", size: [0.12, 0.12, 0.085] }, 10); } },
     rover: {
@@ -78,11 +68,7 @@ export const land: Beyond = {
       // An octopus that takes riders around on its arms.
       const kit = site.still;
       kit.rod(4.6, 4.5, 0.3, { color: SAIL, at: [0, 0.15, 0] }, 36);
-      const body = new Kit();
-      body.ball({ color: OCTO, at: [0, 3.3, 0], size: [1.7, 2, 1.7] }, 22).rod(1.5, 1.2, 1.2, { color: OCTO, at: [0, 1.2, 0] }, 20);
-      for (const x of [-0.6, 0.6]) body.ball({ color: "#ffffff", at: [x, 3.3, 1.45], size: [0.42, 0.5, 0.3] }, 14).ball({ color: "#17141f", at: [x, 3.3, 1.7], size: [0.22, 0.28, 0.14] }, 10);
-      body.ring(0.42, 0.06, { color: "#54305a", at: [0, 2.7, 1.5], turn: [0.3, 0, Math.PI] }, Math.PI, 14, 6);
-      const octopus = site.piece(body);
+      const octopus = site.beast("wild-giant-octopus", [0, 0, 0], { size: 3.6 }).root;
       const arms = Array.from({ length: 6 }, (_, i) => {
         const arm = new Kit();
         const line = Array.from({ length: 9 }, (_, k) => { const t = k / 8; return [0, 1.6 + Math.sin(t * Math.PI) * 0.9 - t * 0.9, 1 + t * 3] as [number, number, number]; });

@@ -813,7 +813,7 @@ export class World {
     this.follow(dt, t);
     this.lead(dt, t);
     if ((!act && !me.flying) || this.hero.held) this.hero.update(dt, t, this.eye, true, 30);
-    this.outfit.update(dt, t);
+    this.outfit.update(dt);
     this.aim(dt, t);
     this.evening(dt);
     magic.update(dt, t, me.at);
