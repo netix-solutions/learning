@@ -40,7 +40,7 @@ const fender = (kit: Kit, coat: { color: string; of: Surface }, [x, z]: [number,
 
 const SHELLS: Record<string, Shell> = {
   roadster: {
-    seat: [0, 0.5, -0.42], wing: [0, 0.98, -1.68], pipes: [[-0.45, 0.4, -1.98], [0.45, 0.4, -1.98]],
+    seat: [0, 0.74, -0.42], wing: [0, 0.98, -1.68], pipes: [[-0.45, 0.4, -1.98], [0.45, 0.4, -1.98]],
     wheels: { radius: 0.46, wide: 0.42, at: [[-1, 1.16], [1, 1.16], [-1.02, -1.18], [1.02, -1.18]] },
     deck: { top: 0.983, front: 1.74, back: 0.5, lean: 0.1, half: 0.62 }, side: { x: 0.885, y: 0.62, z: -0.05, tall: 0.2 },
     build(kit, coat, trim) {
@@ -57,7 +57,7 @@ const SHELLS: Record<string, Shell> = {
     },
   },
   formula: {
-    seat: [0, 0.34, -0.2], wing: [0, 0.86, -1.86], pipes: [[0, 0.55, -2.05]],
+    seat: [0, 0.62, -0.22], wing: [0, 0.86, -1.86], pipes: [[0, 0.55, -2.05]],
     wheels: { radius: 0.45, wide: 0.44, at: [[-0.98, 1.36], [0.98, 1.36], [-0.98, -1.32], [0.98, -1.32]] },
     deck: { top: 0.655, front: 1.6, back: 0.62, lean: 0.09, half: 0.27 }, side: { x: 0.79, y: 0.5, z: -0.42, tall: 0.17 },
     build(kit, coat, trim) {
@@ -75,7 +75,7 @@ const SHELLS: Record<string, Shell> = {
     },
   },
   rocket: {
-    seat: [0, 0.62, -0.1], wing: [0, 1.12, -1.6], pipes: [[-0.42, 0.68, -2.2], [0.42, 0.68, -2.2]],
+    seat: [0, 0.88, -0.1], wing: [0, 1.12, -1.6], pipes: [[-0.42, 0.68, -2.2], [0.42, 0.68, -2.2]],
     wheels: { radius: 0.48, wide: 0.44, at: [[-0.98, 1.2], [0.98, 1.2], [-1.04, -1.25], [1.04, -1.25]] },
     deck: { top: 1.082, front: 1.7, back: 0.68, lean: 0.085, half: 0.32 }, side: { x: 0.735, y: 0.72, z: 0.1, tall: 0.2 },
     build(kit, coat, trim) {

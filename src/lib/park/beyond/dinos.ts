@@ -13,7 +13,6 @@ const CLAY = "#b0603c";
 const MOSS = "#5f7f3a";
 const AMBER = "#e0912a";
 const HIDE = "#6f9f7a";
-const BELLY = "#e3dcb0";
 const JEEP = "#c98a2c";
 const VINE = "#4f7a3a";
 made("bark", LOG);
@@ -31,15 +30,7 @@ const sampleJeep = (kit: Kit) => {
 
 export const land: Beyond = {
   wild: {
-    critter: {
-      count: 9, size: 1.05, joy: [AMBER, HIDE, "#ffffff"],
-      build: (kit) => {
-        kit.ball({ color: HIDE, at: [0, 0.38, -0.05], size: [0.2, 0.23, 0.26] }, 12).ball({ color: BELLY, at: [0, 0.35, 0.05], size: [0.15, 0.19, 0.18] }, 10).ball({ color: HIDE, at: [0, 0.73, 0.14], size: [0.2, 0.18, 0.22] }, 12).ball({ color: HIDE, at: [0, 0.67, 0.31], size: [0.13, 0.095, 0.13] }, 10);
-        kit.bar([0, 0.32, -0.2], [0, 0.18, -0.52], 0.08, { color: HIDE }).ball({ color: HIDE, at: [0, 0.17, -0.56], size: [0.07, 0.06, 0.13] }, 8);
-        for (const x of [-1, 1]) kit.ball({ color: "#ffffff", at: [x * 0.12, 0.79, 0.29], size: 0.06 }, 8).ball({ color: "#1c1712", at: [x * 0.125, 0.79, 0.335], size: 0.035 }, 7).ball({ color: HIDE, at: [x * 0.13, 0.08, 0.02], size: [0.08, 0.08, 0.14] }, 8).bar([x * 0.15, 0.47, 0.12], [x * 0.17, 0.38, 0.27], 0.035, { color: HIDE });
-        for (let i = 0; i < 5; i++) kit.cone(0.05, 0.13, { color: AMBER, at: [0, 0.92 - i * 0.14, 0.04 - i * 0.09 - (i > 1 ? 0.06 : 0)], turn: [-0.5 - i * 0.15, 0, 0] }, 6);
-      },
-    },
+    critter: { figure: "wild-hatchling", count: 9, joy: [AMBER, HIDE, "#ffffff"], size: 1.05 },
     ball: { count: 7, size: 1.15, build: (kit) => { kit.add(new IcosahedronGeometry(0.5, 2), { color: ROCK, of: "stone" }); } },
     find: { name: "Amber stone", colors: [AMBER, "#ffd98a", "#ffffff"], build: (kit) => { kit.add(new IcosahedronGeometry(0.24, 1), { color: AMBER, top: "#f5bd5a", of: "glass", size: [0.85, 1.15, 0.7] }).ball({ color: "#3f2a14", at: [0, 0, 0.13], size: [0.05, 0.08, 0.04] }, 8); } },
     rover: {

@@ -258,16 +258,8 @@ export function* build(site: Site): Generator<void> {
   yield;
 
   /* The pond and who lives on it */
-  const duck = (body: string) => {
-    const kit = new Kit();
-    kit.ball({ color: body, at: [0, 0.18, 0], size: [0.36, 0.28, 0.52] }).ball({ color: body, at: [0, 0.32, -0.46], size: [0.16, 0.13, 0.2], turn: [0.5, 0, 0] });
-    kit.ball({ color: body, at: [0, 0.62, 0.34], size: 0.25 }).ball({ color: ORANGE, at: [0, 0.56, 0.6], size: [0.13, 0.05, 0.14] }, 10);
-    for (const x of [-1, 1]) kit.ball({ color: "#17164a", at: [x * 0.15, 0.7, 0.52], size: 0.045 }, 8).ball({ color: body, top: "#fffdf2", at: [x * 0.33, 0.24, -0.04], size: [0.08, 0.18, 0.32] }, 10);
-    const mesh = kit.mesh(paint);
-    site.group.add(mesh);
-    return mesh;
-  };
-  const ducks = [duck("#fffaf0"), duck(LEMON), duck(LEMON), duck(LEMON)];
+  site.here = new Matrix4();
+  const ducks = ["wild-duck", "wild-duckling", "wild-duckling", "wild-duckling"].map((name) => site.beast(name, [0, 0, 0], { size: 1.4, lift: -0.08 }).root);
   ducks.slice(1).forEach((d) => d.scale.setScalar(0.62));
   const boats = [RED, SKY].map((sail) => {
     const kit = new Kit();

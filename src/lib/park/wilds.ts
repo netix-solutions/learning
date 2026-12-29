@@ -1,9 +1,10 @@
-import { Group, type InstancedMesh, Matrix4, type Material, Quaternion, type Ray, Vector3 } from "three";
+import { BufferGeometry, Color, Group, InstancedMesh, Matrix4, type Material, Quaternion, type Ray, Vector3 } from "three";
 import { playSound } from "@/lib/sound";
 import { HIDDEN, type Wild } from "./beyond/parts";
 import { dice, Kit, TAU } from "./kit";
 import { height } from "./land";
 import { PARTY, smooth, sparks, type Play, type Site } from "./site";
+import { herd } from "./toy";
 import { shades } from "./vapor";
 
 /** Where a child can walk: from the edge of the pond to the foot of the hills. */
@@ -82,7 +83,12 @@ export class Wilds {
       const a = ((i + 0.5) / HIDDEN) * TAU + (random() - 0.5) * 0.4;
       this.hidden.push({ at: keepOut(new Vector3(Math.sin(a) * r, 0, Math.cos(a) * r), 0.9, site.solids), gone: 0, found: false });
     });
-    this.animals = mesh(wild.critter.build, wild.critter.count);
+    this.animals = new InstancedMesh(new BufferGeometry(), paint, wild.critter.count);
+    this.animals.frustumCulled = false;
+    this.group.add(this.animals);
+    const { colors } = wild.critter;
+    if (colors) this.critters.forEach((_, i) => this.animals.setColorAt(i, new Color(colors[i % colors.length])));
+    site.arriving.push(herd(wild.critter.figure, this.animals).catch(() => {}));
     this.rolling = mesh(wild.ball.build, wild.ball.count);
     this.gifts = mesh(wild.find.build, HIDDEN);
     this.shadows = shades(wild.critter.count + wild.ball.count + 1, true);

@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, Quaternion,
+  BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, Quaternion, SphereGeometry,
   SRGBColorSpace, Vector3, type Material,
 } from "three";
 import { bunting, fir, hotAirBalloon, puffs, tree } from "../park/build";
@@ -375,13 +375,37 @@ export function* build(paint: Material, leafy: Material, small: boolean): Genera
   group.add(tufts);
   yield;
 
-  /* The crowd: little round people in many colors */
-  const person = new Kit();
-  person.ball({ color: "#d4d4da", top: "#ffffff", tint: true, at: [0, 0.32, 0], size: [0.27, 0.36, 0.2] }, 10).ball({ color: "#d99a6c", at: [0, 0.8, 0], size: 0.19 }, 10).ball({ color: "#d4d4da", top: "#ffffff", tint: true, at: [0, 0.9, -0.02], size: [0.21, 0.13, 0.21] }, 10);
-  for (const x of [-1, 1]) person.bar([x * 0.23, 0.5, 0], [x * 0.36, 0.86, 0.06], 0.06, { color: "#d99a6c" });
-  const crowd = person.many(paint, seats.length);
-  seats.forEach(({ at, yaw }, i) => { crowd.setMatrixAt(i, put.makeRotationY(yaw).setPosition(at)); crowd.setColorAt(i, tone.set([RED, BLUE, YELLOW, "#2ea85a", "#ef6fa8", "#8f5fe0", WHITE, "#f0852d"][Math.floor(random() * 8)])); });
-  group.add(crowd);
+  /* The crowd: bears, foxes, cats and children in shirts of many colors */
+  const fan = (skin: string, light: string, ears: "round" | "point" | "none") => {
+    const k = new Kit();
+    k.ball({ color: "#cfcfd6", top: "#ffffff", tint: true, at: [0, 0.3, 0], size: [0.25, 0.36, 0.2] }, 7);
+    k.ball({ color: skin, at: [0, 0.82, 0], size: [0.23, 0.21, 0.2] }, 10);
+    if (ears === "none") {
+      k.ball({ color: "#cfcfd6", top: "#ffffff", tint: true, at: [0, 0.9, -0.03], size: [0.235, 0.16, 0.215] }, 8);
+      k.rod(0.13, 0.13, 0.025, { color: "#e6e6ec", tint: true, at: [0, 0.945, 0.17], turn: [-0.05, 0, 0] }, 8);
+      k.ring(0.055, 0.011, { color: "#8a3b3b", at: [0, 0.77, 0.188], turn: [0.25, 0, Math.PI] }, Math.PI, 6, 3);
+    } else {
+      k.ball({ color: light, at: [0, 0.76, 0.16], size: [0.11, 0.085, 0.09] }, 7);
+      k.rod(0.03, 0.03, 0.03, { color: "#33262a", at: [0, 0.8, 0.245], turn: [Math.PI / 2, 0, 0] }, 5);
+    }
+    for (const x of [-1, 1]) {
+      if (ears === "round") k.add(new SphereGeometry(1, 6, 4), { color: skin, at: [x * 0.17, 0.99, 0], size: [0.08, 0.08, 0.045] });
+      if (ears === "point") k.cone(0.085, 0.2, { color: skin, at: [x * 0.13, 1.04, 0], turn: [0, 0, -x * 0.2] }, 4);
+      k.rod(0.036, 0.036, 0.02, { color: "#241a1e", at: [x * 0.085, 0.855, 0.178], turn: [Math.PI / 2 - 0.15, 0, 0] }, 6);
+      k.add(new CylinderGeometry(0.06, 0.07, 0.3, 6, 1, true), { color: "#dedee4", tint: true, at: [x * 0.275, 0.6, 0.035], turn: [0.24, 0, -x * 0.56] });
+      k.add(new SphereGeometry(1, 5, 4), { color: skin, at: [x * 0.38, 0.79, 0.09], size: 0.075 });
+    }
+    return k;
+  };
+  const kinds = [fan("#8a5a36", "#d9b48a", "round"), fan("#d96a2b", "#f6e8d8", "point"), fan("#7d8190", "#e9e9ee", "point"), fan("#d99a6c", "", "none"), fan("#8d5a3b", "", "none")];
+  const place = seats.map(() => Math.floor(random() * kinds.length));
+  const crowd = kinds.map((k, kind) => k.many(paint, place.filter((p) => p === kind).length));
+  const spot = seats.map((_, i) => place.slice(0, i).filter((p) => p === place[i]).length);
+  seats.forEach(({ at, yaw }, i) => {
+    crowd[place[i]].setMatrixAt(spot[i], put.makeRotationY(yaw).setPosition(at));
+    crowd[place[i]].setColorAt(spot[i], tone.set([RED, BLUE, YELLOW, "#2ea85a", "#ef6fa8", "#8f5fe0", WHITE, "#f0852d"][Math.floor(random() * 8)]));
+  });
+  group.add(...crowd);
 
   /* Arrows on the road that push a car forward */
   const arrow = new Kit();
@@ -420,9 +444,9 @@ export function* build(paint: Material, leafy: Material, small: boolean): Genera
       for (let i = from; i < Math.min(seats.length, from + part); i++) {
         const { at, yaw, beat } = seats[i];
         const hop = joy > 0 ? Math.abs(Math.sin(time * 6.5 + beat)) * 0.42 : Math.max(0, Math.sin(time * 1.6 + beat)) * 0.05;
-        crowd.setMatrixAt(i, put.makeRotationY(yaw + Math.sin(time * 2 + beat) * 0.12).setPosition(at.x, at.y + hop, at.z));
+        crowd[place[i]].setMatrixAt(spot[i], put.makeRotationY(yaw + Math.sin(time * 2 + beat) * 0.12).setPosition(at.x, at.y + hop, at.z));
       }
-      crowd.instanceMatrix.needsUpdate = true;
+      for (const some of crowd) some.instanceMatrix.needsUpdate = true;
     },
   };
 }

@@ -1,6 +1,7 @@
-import { Color, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Vector2, Vector3 } from "three";
+import { BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Vector2, Vector3 } from "three";
 import { puffs } from "../park/build";
 import { clock, TAU } from "../park/kit";
+import { Beast, herd } from "../park/toy";
 import { playSound } from "../sound";
 import { terrain } from "./ground";
 import { Kit } from "./kit";
@@ -138,23 +139,12 @@ export function* isles(yard: Yard, spot: (id: string, label: string, at: Vector3
 
 /** Wavy the lake dragon: a long neck, a kind face, and four humps that follow it through the water. */
 export function makeWavy(yard: Yard) {
-  const skin = { color: "#2fa8a0", top: "#6fe0c0", of: "gloss" as const };
-  const head = new Kit();
-  // The neck rises from the pivot, which lies at the water.
-  for (let i = 0; i < 9; i++) { const t = i / 8; head.ball({ ...skin, at: [0, -0.5 + t * 3.1, Math.sin(t * 2.6) * 0.5 - 0.15], size: 0.62 - t * 0.2 }, 12); if (i > 1) head.cone(0.13, 0.34, { color: "#ffd23f", of: "gloss", at: [0, -0.4 + t * 3.1, Math.sin(t * 2.6) * 0.5 - 0.68 + t * 0.2], turn: [-1.2, 0, 0], size: [0.5, 1, 1] }, 6); }
-  head.ball({ ...skin, at: [0, 2.85, 0.5], size: [0.62, 0.56, 0.72] }, 18).ball({ ...skin, at: [0, 2.7, 1.1], size: [0.46, 0.34, 0.5] }, 16).ball({ color: "#d8fff0", of: "plain", at: [0, 2.58, 1.06], size: [0.42, 0.26, 0.48] }, 14);
-  for (const s of [-1, 1]) {
-    head.ball({ color: "#ffffff", of: "gloss", at: [s * 0.34, 3.12, 0.82], size: [0.2, 0.24, 0.16] }, 12).ball({ color: "#1f3a5a", of: "gloss", at: [s * 0.35, 3.13, 0.94], size: [0.11, 0.15, 0.08] }, 10).ball({ color: "#ffffff", at: [s * 0.31, 3.2, 1.01], size: 0.035 }, 6);
-    head.ball({ color: "#ffa0c0", of: "plain", at: [s * 0.42, 2.78, 1.12], size: [0.1, 0.1, 0.07] }, 8).ball({ color: "#1f6f6a", at: [s * 0.16, 2.84, 1.55], size: 0.045 }, 6);
-    head.cone(0.13, 0.5, { color: "#ffd23f", of: "gloss", at: [s * 0.3, 3.5, 0.3], turn: [-0.3, 0, s * -0.3] }, 8).cone(0.26, 0.7, { color: "#6fe0c0", of: "gloss", at: [s * 0.68, 2.98, 0.35], turn: [0, 0, s * -1.3], size: [1, 1, 0.3] }, 5);
-  }
-  head.ring(0.2, 0.028, { color: "#14605c", at: [0, 2.68, 1.52], turn: [0.3, 0, Math.PI], size: [1.2, 0.7, 1] }, Math.PI, 12, 4);
   const root = new Group();
-  yard.group.add(root);
-  const neck = yard.piece(head, [0, 0, 0], 0, yard.paint, root);
-  const hump = new Kit();
-  hump.ball({ ...skin, at: [0, -0.35, 0], size: [0.78, 0.95, 1.25] }, 16).cone(0.17, 0.42, { color: "#ffd23f", of: "gloss", at: [0, 0.68, 0.1], size: [0.5, 1, 1] }, 6).cone(0.15, 0.36, { color: "#ffd23f", of: "gloss", at: [0, 0.58, -0.55], turn: [-0.4, 0, 0], size: [0.5, 1, 1] }, 6);
-  const humps = hump.many(yard.paint, 4);
-  yard.group.add(humps);
-  return { root, neck, humps };
+  // The neck rises from the pivot, which lies at the water.
+  const beast = new Beast("wild-wavy", { size: 1.9 });
+  root.add(beast.root);
+  const humps = new InstancedMesh(new BufferGeometry(), yard.paint, 4);
+  humps.frustumCulled = false;
+  yard.group.add(root, humps);
+  return { root, beast, humps, ready: Promise.all([beast.ready, herd("wild-hump", humps).catch(() => {})]) };
 }

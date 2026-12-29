@@ -40,9 +40,9 @@ export const CATALOG = [
 // Shared style so the whole catalog looks like one matched set — and matches
 // the wooden toy avatars in public/images/avatars.
 export const AVATAR_STYLE = [
-  "Studio photograph of a handmade painted wooden toy figure for a children's learning app avatar.",
+  "Close-up 3D render of a lovable character for a children's learning app avatar, like a frame from an animated film.",
   "A single friendly character's head and shoulders, centered, facing forward,",
-  "round turned-wood head, glossy black bead eyes, small smile, satin paint with faint wood grain,",
+  "big moist eyes with colored irises, a warm smile, real fur, feathers, scales, skin or cloth in fine detail,",
   "soft studio light and a gentle shadow on a plain, bright, solid color background that fills the square frame.",
   "Bright cheerful colors. No outlines, no text, no watermark.",
 ].join(" ");

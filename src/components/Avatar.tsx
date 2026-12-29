@@ -1,8 +1,8 @@
 import Image from "next/image";
 
 /**
- * Avatars for kids to pick from: rendered wooden toy figures, one picture per
- * id in public/images/avatars.
+ * Avatars for kids to pick from: one picture per id in
+ * public/images/avatars, made from the same sculpture as its figure in public/figures.
  *
  * An avatar is stored on a profile as its string `id` (e.g. "fox"). Legacy
  * profiles that still hold an emoji render via the `<Avatar>` fallback below,

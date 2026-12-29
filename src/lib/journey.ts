@@ -101,7 +101,7 @@ export type Journey = Progress & {
 };
 export const NEW_JOURNEY: Journey = { ...atStep(0), avatar: "fox", friends: [] };
 
-/** Characters with a 3D figure in public/toys3d. */
+/** Characters with a 3D figure in public/figures. */
 const FIGURES = new Set(
   ("fox panda monkey lion tiger frog octopus unicorn dog cat turtle penguin owl bee dino whale koala bunny bear pig superhero starhero astronaut doctor chef firefighter police scientist artist robot ninja wizard pirate alien knight " +
   "astro-cat dino-rex mermaid-star robo-buddy unicorn-sparkle ninja-frog surf-shark wizard-owl pirate-parrot dragon-ember space-pup queen-bee slither-sam shelly-turtle pete-pelican gecko-splash bella-butterfly flo-flamingo ollie-octopus luna-sloth rascal-raccoon gator-gus dottie-dolphin sunny-seaturtle manny-manatee florida-panther popsicle-yeti sandy-crab snorkel-puppy").split(" "),

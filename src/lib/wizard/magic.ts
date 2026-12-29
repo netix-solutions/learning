@@ -377,7 +377,7 @@ function pose(thing: Thing, lift?: number, spin = 0, tilt = 0, size = 1) {
   root.rotation.set(0, home.yaw + spin, tilt);
   root.scale.setScalar(size);
 }
-/** Gives a thing another color. A wooden character has its own paint, the rest shares one. */
+/** Gives a thing another color. A character has its own paint, the rest shares one. */
 function recolor(root: Object3D, tones: Material[], n: number) {
   root.traverse((o) => {
     const mesh = o as Mesh;

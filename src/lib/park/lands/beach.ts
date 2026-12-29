@@ -58,16 +58,6 @@ function tower(kit: Kit, x: number, z: number, wide: number, tall: number, flag?
   for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; kit.box(wide * 0.36, wide * 0.36, wide * 0.3, { color: SAND_TOP, at: [x + Math.sin(a) * wide * 0.76, tall + wide * 0.14, z + Math.cos(a) * wide * 0.76], turn: [0, a, 0] }, 0.03); }
   if (flag) kit.bar([x, tall, z], [x, tall + 1.1, z], 0.03, { color: CREAM }).box(0.55, 0.36, 0.03, { color: flag, at: [x + 0.29, tall + 0.92, z], sway: 0.03 }, 0.01);
 }
-function crab(shell: string) {
-  const kit = new Kit();
-  kit.ball({ color: shell, top: "#ff9a7a", at: [0, 0.36, 0], size: [0.5, 0.3, 0.36] });
-  for (const x of [-1, 1]) {
-    kit.bar([x * 0.2, 0.55, 0.2], [x * 0.2, 0.8, 0.24], 0.04, { color: shell }).ball({ color: "#ffffff", at: [x * 0.2, 0.86, 0.26], size: 0.11 }, 10).ball({ color: "#17164a", at: [x * 0.2, 0.87, 0.35], size: 0.06 }, 8);
-    kit.bar([x * 0.4, 0.4, 0.15], [x * 0.75, 0.62, 0.3], 0.06, { color: shell }).ball({ color: shell, top: "#ff9a7a", at: [x * 0.8, 0.76, 0.34], size: [0.17, 0.2, 0.11] }, 10);
-    for (const z of [-0.2, 0, 0.2]) kit.bar([x * 0.36, 0.28, z], [x * 0.68, 0, z * 1.4], 0.04, { color: shell });
-  }
-  return kit;
-}
 function shell(kit: Kit, x: number, z: number, size: number, color: string, turn = 0) {
   for (let i = -2; i <= 2; i++) kit.ball({ color, top: CREAM, at: [x + Math.sin(turn + i * 0.35) * size * 0.45, size * 0.12, z + Math.cos(turn + i * 0.35) * size * 0.45], size: [size * 0.17, size * 0.2, size * 0.5], turn: [0, turn + i * 0.35, 0] }, 8);
 }
@@ -123,7 +113,7 @@ export function* build(site: Site): Generator<void> {
   /* 4. Crab dance */
   site.stop(4, 21);
   for (let i = 0; i < 5; i++) shell(kit, -2 + i, -0.9 + (i % 2) * 0.4, 0.5, [PINK, "#b8a2ff", LEMON, TEAL, "#ff9447"][i], i);
-  const crabs = [-1.5, 0, 1.5].map((x, i) => site.piece(crab(["#ff5f57", "#ff7f3f", "#f2467a"][i]), [x, 0, 0.6]));
+  const crabs = [-1.5, 0, 1.5].map((x, i) => site.beast("wild-crab", [x, 0, 0.6], { size: 1.3, color: ["#ffffff", "#ffe08a", "#ffb0e0"][i] }));
   let dance = 0;
   site.play("Crab dance", { hit: [0, 0.7, 0.6], reach: 2.2, stand: [0, 0, 2.5] }, () => { playSound("boing"); dance = 5; return site.bounce([0, 0, 2.5], 5, 0.9); });
 
@@ -196,7 +186,7 @@ export function* build(site: Site): Generator<void> {
   for (const x of [-0.95, 0.95]) for (const z of [2.6, 0, -2.4]) kit.rod(0.12, 0.12, 2, { color: "#a5713f", at: [x, 0.1, z] });
   kit.ring(0.42, 0.13, { color: RED, at: [0.95, 0.95, 2.72] });
   site.play("Jetty jump", { hit: [0, 0.8, 0], reach: 2.2, stand: [0, 0, 3.9] }, () => { playSound("splash");
-    const run = site.along([[0, 0, 3.9], [0, 0.5, 2.6], [0, 0.5, 0], [0, 0.5, -2.2], [0, 2.4, -3.6], [0, -0.6, -5], [0, -0.3, -4], [1.7, -0.3, -1], [1.8, 0.1, 2.6], [0, 0, 3.9]], 7);
+    const run = site.along([[0, 0, 3.9], [0, 0.5, 2.6], [0, 0.5, 0], [0, 0.5, -2.2], [0, 2.4, -3.6], [0, -0.6, -5], [0, -0.3, -4], [1.7, -0.3, -1], [1.8, 0.1, 2.6], [0, 0, 3.9]], 7, 0, 1.1, "sit");
     let wet = false;
     return { ...run, frame: (t, dt, hero) => { run.frame(t, dt, hero); if (t > 0.62 && !wet) { wet = true; site.poke(null, [0, -0.2, -4.9], ["#5fe6e2", "#ffffff", "#8ff0e2"], undefined, 6.5); } } };
   });
@@ -227,12 +217,9 @@ export function* build(site: Site): Generator<void> {
   yield;
 
   /* The whale in the lagoon */
-  const whale = new Kit();
-  whale.ball({ color: "#2f86d6", top: "#6db7f2", at: [0, 0.2, 0], size: [1.35, 1, 2] }, 20).ball({ color: "#e9f6ff", at: [0, -0.15, 0.3], size: [1.2, 0.8, 1.8] }, 16);
-  for (const x of [-1, 1]) whale.ball({ color: "#17164a", at: [x * 1.05, 0.38, 1.25], size: 0.13 }, 10).ball({ color: "#ff9ac2", at: [x * 1.12, 0.1, 1.2], size: [0.1, 0.12, 0.18] }, 8).ball({ color: "#2f86d6", at: [x * 0.7, 0.75, -2.5], size: [0.75, 0.13, 0.42], turn: [0, x * 0.5, x * 0.2] }, 12);
-  whale.ball({ color: "#2f86d6", at: [0, 0.4, -1.9], size: [0.4, 0.4, 0.75] }, 12);
   site.here = new Matrix4();
-  const giant = site.piece(whale);
+  const whale = site.beast("wild-bluewhale", [0, 0, 0], { size: 2.9, lift: -0.6 });
+  const giant = whale.root;
 
   let dipped = 0;
   site.treasure(0, () => {
@@ -246,10 +233,7 @@ export function* build(site: Site): Generator<void> {
   });
   let spout = 0;
   site.treasure(1, () => {
-    const k = site.still;
-    k.ball({ color: "#2f86d6", top: "#7cc4f7", at: [0, 0.75, 0], size: [1.5, 1, 1.25] }, 20).ball({ color: "#e9f6ff", at: [0, 0.4, 0.35], size: [1.25, 0.6, 1.05] }, 16).ball({ color: "#2f86d6", at: [0, 1.1, -1.4], size: [0.8, 0.14, 0.42] }, 12);
-    for (const x of [-1, 1]) k.ball({ color: "#17164a", at: [x * 0.62, 0.95, 1.04], size: 0.12 }, 10).ball({ color: "#ff9ac2", at: [x * 0.85, 0.65, 0.98], size: 0.13 }, 8);
-    k.rod(0.3, 0.3, 0.14, { color: "#1f66b0", at: [0, 1.74, 0] }, 14);
+    site.beast("wild-bluewhale", [0, 0, 0.2], { size: 2.6, lift: 0.05 });
     site.solid(1.5);
     site.play("Whale spout", { hit: [0, 1.2, 0], reach: 1.9, stand: [0, 0, 2.6] }, () => { playSound("splash");
       const lift = site.bounce([0, 1.8, 0], 3, 5.4, () => site.poke(null, [0, 1.8, 0], ["#8fe9ff", "#ffffff", "#5fd6f5"], undefined, 9));
@@ -277,7 +261,7 @@ export function* build(site: Site): Generator<void> {
     bouncer.position.y = Math.abs(Math.sin((toss + glee * t) * 2.6)) * (toss ? 3.2 : glee * 0.8);
     bouncer.rotation.x = t * (0.2 + toss * 2);
     beam.rotation.y += dt * (0.7 + Math.min(1, flash) * 4);
-    crabs.forEach((c, i) => { const go = Math.min(1, dance) + glee * 0.7; c.position.x = Math.sin(t * (1.4 + go * 4) + i * 0.5) * (0.22 + go * 0.25); c.position.y = Math.abs(Math.sin(t * 7 + i)) * 0.35 * go; c.rotation.z = Math.sin(t * 5 + i) * 0.12 * go; });
+    crabs.forEach(({ root: c, joint: { a0, a1 } }, i) => { const go = Math.min(1, dance) + glee * 0.7; c.position.x = Math.sin(t * (1.4 + go * 4) + i * 0.5) * (0.22 + go * 0.25); c.position.y = Math.abs(Math.sin(t * 7 + i)) * 0.35 * go; c.rotation.z = Math.sin(t * 5 + i) * 0.12 * go; if (a0 && a1) { a0.rotation.z = Math.sin(t * 8 + i) * 0.16 * go; a1.rotation.z = Math.sin(t * 8 + i + 1.6) * 0.16 * go; } });
     hammock.rotation.x = Math.sin(t * 1.3) * 0.16;
     tikis.forEach((h, i) => { const go = Math.min(1, drum) + glee * 0.6; h.position.y = Math.abs(Math.sin(t * 6 + i * 2.1)) * 0.4 * go; h.rotation.z = Math.sin(t * 6 + i * 2.1) * 0.1 * go; });
     flyer.position.set(Math.sin(t * 0.8) * 0.7, Math.sin(t * 1.3) * 0.4 + Math.min(1, gust) * 2, 0);
@@ -285,5 +269,6 @@ export function* build(site: Site): Generator<void> {
     const a = t * 0.07;
     giant.position.set(Math.sin(a) * 5.4, -0.85 + 0.45 * Math.sin(t * 0.5), Math.cos(a) * 5.4);
     giant.rotation.set(-0.16 * Math.cos(t * 0.5), a + Math.PI / 2, 0);
+    whale.joint.tail?.rotation.set(Math.sin(t * 0.9) * 0.16, 0, 0);
   });
 }

@@ -164,11 +164,9 @@ export function* build(site: Site): Generator<void> {
   site.stop(7, 19.6);
   drift(kit, [0, 0, -0.3], 3.2, 0.3);
   const birds = [-2, -0.7, 0.7, 2].map((x, i) => {
-    const p = new Kit();
-    p.ball({ color: INK, top: "#46507e", at: [0, 0.62, 0], size: [0.42, 0.62, 0.38] }, 18).ball({ color: "#ffffff", at: [0, 0.55, 0.12], size: [0.31, 0.5, 0.3] }, 16).ball({ color: INK, top: "#46507e", at: [0, 1.22, 0], size: 0.34 }, 16);
-    for (const s of [-1, 1]) p.ball({ color: "#ffffff", at: [s * 0.13, 1.24, 0.22], size: [0.13, 0.15, 0.13] }, 10).ball({ color: "#17164a", at: [s * 0.12, 1.27, 0.33], size: 0.05 }, 8).ball({ color: INK, at: [s * 0.44, 0.66, 0], size: [0.09, 0.36, 0.18], turn: [0, 0, s * 0.3] }, 10).ball({ color: CARROT, at: [s * 0.18, 0.05, 0.18], size: [0.16, 0.06, 0.24] }, 10);
-    p.cone(0.1, 0.24, { color: CARROT, at: [0, 1.15, 0.4], turn: [Math.PI / 2, 0, 0] }, 10).ring(0.29, 0.08, { color: [RED, LEMON, GREEN, BLUE][i], at: [0, 0.98, 0], turn: [Math.PI / 2, 0, 0] });
-    return site.piece(p, [x, 0.2, 0.2]);
+    const bird = site.beast("wild-penguin", [x, 0.12, 0.2], { size: 1.3 });
+    bird.root.add(new Kit().ring(0.255, 0.075, { color: [RED, LEMON, GREEN, BLUE][i], at: [0, 1.01, 0], turn: [Math.PI / 2, 0, 0] }).mesh(site.paint));
+    return bird;
   });
   let party = 0;
   site.solid(0.6, [-2, 0, 0]); site.solid(0.6, [-0.7, 0, 0]); site.solid(0.6, [0.7, 0, 0]); site.solid(0.6, [2, 0, 0]);
@@ -195,13 +193,10 @@ export function* build(site: Site): Generator<void> {
   site.stop(10, 17.8);
   kit.rod(2.8, 2.8, 0.1, { color: ICE, top: "#e8f9ff", at: [0, 0.05, 0] }, 40);
   for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU; kit.ball({ color: SNOW, top: SNOW_TOP, at: [Math.sin(a) * 2.9, 0.1, Math.cos(a) * 2.9], size: [0.5, 0.26, 0.5] }, 9); }
-  const bearKit = new Kit();
-  bearKit.ball({ color: "#e8eef9", top: "#ffffff", at: [0, 0.85, 0], size: [0.58, 0.66, 0.52] }, 18).ball({ color: "#eef3fc", top: "#ffffff", at: [0, 1.65, 0.05], size: 0.44 }, 18).ball({ color: "#ffffff", at: [0, 1.55, 0.42], size: [0.2, 0.15, 0.16] }, 12).ball({ color: INK, at: [0, 1.61, 0.56], size: [0.08, 0.06, 0.05] }, 8);
-  for (const s of [-1, 1]) bearKit.ball({ color: INK, at: [s * 0.16, 1.75, 0.42], size: 0.05 }, 8).ball({ color: "#e8eef9", top: "#ffffff", at: [s * 0.32, 2.02, 0], size: 0.14 }, 10).ball({ color: "#e8eef9", at: [s * 0.62, 1.1, 0.1], size: [0.17, 0.4, 0.19], turn: [0, 0, s * 1.1] }, 10).ball({ color: "#e8eef9", at: [s * 0.24, 0.32, 0], size: [0.21, 0.33, 0.24] }, 10).box(0.1, 0.06, 0.55, { color: STONE, at: [s * 0.24, 0.05, 0.03] }, 0.02, 1);
-  bearKit.ring(0.4, 0.1, { color: RED, at: [0, 1.3, 0], turn: [Math.PI / 2, 0, 0] });
-  const bear = site.piece(bearKit, [0, 0.1, 0]);
+  const skater = site.beast("wild-polar-bear", [0, 0.1, 0], { size: 1.55, lift: 0.1 });
+  const bear = skater.root;
   const skate = site.piece(new Kit().box(0.01, 0.01, 0.01, { color: ICE }), [0, 0.1, 0]);
-  site.play("Skate with the bear", { hit: [0, 1, 0], reach: 2.7, stand: [0, 0, 3.6] }, () => site.ride(skate, [0, 0, 0], Math.PI / 2, 8));
+  site.play("Skate with the bear", { hit: [0, 1, 0], reach: 2.7, stand: [0, 0, 3.6] }, () => site.ride(skate, [0, 0, 0], Math.PI / 2, 8, undefined, "walk"));
 
   /* 11. Northern bell arch */
   site.stop(11, 18.6);
@@ -280,8 +275,10 @@ export function* build(site: Site): Generator<void> {
   site.tick((t, dt, glee) => {
     party = Math.max(0, party - dt); ringing = Math.max(0, ringing - dt);
     turning += dt * (0.45 + glee * 1.8); tubing.rotation.y = turning;
-    birds.forEach((b, i) => { const hop = Math.abs(Math.sin(t * 5 + i * 0.8)) * Math.min(1, party + glee); b.position.y = hop * 0.55; b.rotation.z = Math.sin(t * 2.2 + i) * 0.09; b.rotation.y = Math.sin(t * 0.5 + i) * 0.5; });
+    birds.forEach(({ root: b, joint: { a0, a1 } }, i) => { const hop = Math.abs(Math.sin(t * 5 + i * 0.8)) * Math.min(1, party + glee); b.position.y = hop * 0.55; b.rotation.z = Math.sin(t * 2.2 + i) * 0.09; b.rotation.y = Math.sin(t * 0.5 + i) * 0.5; if (a0 && a1) { a1.rotation.z = 0.1 + Math.min(1, party + glee) * (0.9 + 0.5 * Math.sin(t * 14 + i)); a0.rotation.z = -a1.rotation.z; } });
     const a = t * 0.7; bear.position.set(Math.sin(a) * 1.5, 0, Math.cos(a) * 1.5); bear.rotation.set(0, a + Math.PI / 2, -0.12);
+    const { a0, a1, l0, l1 } = skater.joint;
+    if (a0 && a1 && l0 && l1) { const push = Math.sin(t * 2.6); l0.rotation.x = push * 0.4; l1.rotation.x = -push * 0.4; a0.rotation.set(-push * 0.5, 0, -0.45); a1.rotation.set(push * 0.5, 0, 0.45); }
     skate.position.set(Math.sin(a + Math.PI) * 1.7, 0, Math.cos(a + Math.PI) * 1.7); skate.rotation.y = a + Math.PI;
     bell.rotation.z = Math.sin(t * 6) * (0.5 * Math.min(1, ringing) + 0.25 * glee) + Math.sin(t) * 0.04;
     smoke.run((i, count) => { const s = (t * 0.11 + i / count) % 1; return { at: [1.1 + Math.sin(s * 4 + i) * 0.25 + s * 1.3, 4.8 + s * 4.6, -0.4], size: 0.6 + s * 2, solid: Math.min(1, s * 8) * (1 - s) ** 1.3 }; });

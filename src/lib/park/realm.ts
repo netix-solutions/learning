@@ -165,6 +165,7 @@ export class Realm {
       await new Promise((next) => setTimeout(next, 0));
       since = performance.now();
     }
+    await Promise.all(realm.site.arriving);
     return realm;
   }
 

@@ -2,7 +2,7 @@ import { CatmullRomCurve3, Color, Euler, Group, InstancedMesh, Matrix4, MeshStan
 import { playSound } from "@/lib/sound";
 import { dice, Kit, TAU, type Triple } from "./kit";
 import { facing, height, STOPS, type Look } from "./land";
-import type { Toy } from "./toy";
+import { Beast, type BeastLook, type Pose, type Toy } from "./toy";
 
 export const STEP = TAU / STOPS;
 const UP = new Vector3(0, 1, 0);
@@ -102,6 +102,8 @@ export class Site {
   here = new Matrix4();
   private ticks: ((t: number, dt: number, glee: number, party: number) => void)[] = [];
   private nest: Group = this.group;
+  /** Animals whose bodies are still on their way. */
+  readonly arriving: Promise<unknown>[] = [];
   private chest: number | undefined;
 
   constructor(readonly paint: Material, readonly leafy: Material, readonly look: Look, seed: number) { this.random = dice(seed); }
@@ -118,6 +120,17 @@ export class Site {
     holder.add(part);
     this.nest.add(holder);
     return part as Object3D;
+  }
+  /** An animal that belongs here, facing +z like everything else. The land may move it like any other piece. */
+  beast(name: string, at: Triple = [0, 0, 0], look: BeastLook = {}) {
+    const holder = new Object3D();
+    holder.applyMatrix4(this.here.clone().multiply(new Matrix4().makeTranslation(...at)));
+    const beast = new Beast(name, look, this.arriving.length * 1.7);
+    this.arriving.push(beast.ready);
+    holder.add(beast.root);
+    this.nest.add(holder);
+    this.tick((t) => beast.update(t));
+    return beast;
   }
   settle() {
     const part = this.still.mesh(this.paint);
@@ -172,28 +185,31 @@ export class Site {
 
   /* ---- Ways to play ---- */
   /** Sits on something that moves by itself. `at` is measured from the seat. */
-  ride(seat: Object3D, at: Triple, turn = 0, seconds = 6, also?: (t: number, dt: number) => void): Act {
+  ride(seat: Object3D, at: Triple, turn = 0, seconds = 6, also?: (t: number, dt: number) => void, pose: Pose = "sit"): Act {
     const twist = new Quaternion().setFromAxisAngle(UP, turn);
     playSound("whoosh", 1.1);
     return { seconds, back: 1.15, frame: (t, dt, hero) => {
       also?.(t, dt);
       seat.updateWorldMatrix(true, false);
       seat.matrixWorld.decompose(spotNow, turnNow, scaleNow);
-      hero.carry(spotNow.set(...at).applyMatrix4(seat.matrixWorld), turnNow.multiply(twist));
+      hero.carry(spotNow.set(...at).applyMatrix4(seat.matrixWorld), turnNow.multiply(twist), 1, pose);
     } };
   }
-  /** Follows a line through these places, given from here. */
-  along(points: Triple[], seconds: number, spin = 0, back = 1.1): Act {
+  /** Follows a line through these places, given from here. It walks where the way is level or up, and slides down on its bottom. */
+  along(points: Triple[], seconds: number, spin = 0, back = 1.1, pose?: Pose): Act {
     const line = new CatmullRomCurve3(points.map((p) => this.world(p)), false, "centripetal");
     const next = new Vector3();
+    let slides = false;
     playSound("whoosh", 1.2);
     return { seconds, back, frame: (t, _dt, hero) => {
       const s = t * t * (1.6 - 0.6 * t);
       line.getPointAt(Math.min(1, s), spotNow);
       line.getPointAt(Math.min(1, s + 0.02), next);
       next.sub(spotNow);
+      const steep = next.y / Math.max(1e-4, Math.hypot(next.x, next.z));
+      if (steep < -0.3) slides = true; else if (steep > -0.06) slides = false;
       const yaw = next.lengthSq() > 1e-8 ? Math.atan2(next.x, next.z) : hero.heading;
-      hero.carry(spotNow, turnNow.setFromEuler(new Euler(0, yaw + spin * t * TAU, 0)));
+      hero.carry(spotNow, turnNow.setFromEuler(new Euler(0, yaw + spin * t * TAU, 0)), 1, pose ?? (spin ? "jump" : slides ? "sit" : "walk"));
     } };
   }
   /** Boings up and down on the spot, higher every time. */
@@ -212,7 +228,7 @@ export class Site {
       const flip = n > 0 && n < times - 1 ? part * TAU : 0;
       if (flip) spotNow.y += hero.tall / 2 - (hero.tall / 2) * Math.cos(flip);
       turnNow.setFromEuler(new Euler(-flip, yaw + all * 0.8, 0, "YXZ"));
-      hero.carry(spotNow, turnNow, part < 0.1 ? 0.8 + part * 2 : 1.06);
+      hero.carry(spotNow, turnNow, part < 0.1 ? 0.8 + part * 2 : 1.06, "jump");
     } };
   }
   /** Touches it: it wobbles, something flies out, and the child's character cheers. */

@@ -18,15 +18,7 @@ const WOOL = "#ece6d8";
 
 export const land: Beyond = {
   wild: {
-    critter: {
-      count: 8, size: 1.15, joy: [WOOL, "#ffffff", BRASS],
-      build: (kit) => {
-        kit.ball({ color: WOOL, at: [0, 0.46, -0.05], size: [0.27, 0.25, 0.36] }, 12);
-        for (let i = 0; i < 12; i++) { const a = i * 2.4; const y = 1 - (i + 0.5) / 7; const f = Math.sqrt(Math.max(0, 1 - y * y)); kit.ball({ color: WOOL, top: "#fffaf0", at: [Math.sin(a) * f * 0.21, 0.48 + y * 0.19, -0.05 + Math.cos(a) * f * 0.29], size: 0.13 }, 7); }
-        kit.ball({ color: "#3b3432", at: [0, 0.66, 0.36], size: [0.12, 0.15, 0.17], turn: [0.4, 0, 0] }, 10).ball({ color: WOOL, at: [0, 0.8, 0.28], size: [0.13, 0.08, 0.11] }, 8);
-        for (const x of [-1, 1]) { kit.ball({ color: "#3b3432", at: [x * 0.16, 0.71, 0.29], size: [0.1, 0.04, 0.055], turn: [0, 0, -x * 0.4] }, 7).ball({ color: "#ffffff", at: [x * 0.09, 0.71, 0.45], size: 0.035 }, 7).ball({ color: "#120f0e", at: [x * 0.095, 0.71, 0.475], size: 0.02 }, 6); for (const z of [-0.24, 0.16]) kit.rod(0.045, 0.045, 0.3, { color: "#3b3432", at: [x * 0.13, 0.15, z] }, 7); }
-      },
-    },
+    critter: { figure: "wild-lamb", count: 8, joy: [WOOL, "#ffffff", BRASS], size: 1.2 },
     ball: { count: 7, size: 1, build: (kit) => { kit.add(new CylinderGeometry(0.5, 0.5, 0.92, 16).rotateZ(Math.PI / 2), { color: WOOD_LIGHT, of: "wood" }); for (const x of [-0.32, 0.32]) kit.rod(0.52, 0.52, 0.09, { color: STEEL, at: [x, 0, 0], turn: [0, 0, Math.PI / 2] }, 16); } },
     find: { name: "Golden ticket", colors: [BRASS, "#fff0b8", "#ffffff"], build: (kit) => { kit.box(0.52, 0.28, 0.035, { color: "#f6bd35", of: "enamel" }, 0.012).box(0.36, 0.05, 0.045, { color: RED, at: [0, 0.05, 0] }, 0.01).box(0.26, 0.04, 0.045, { color: RED, at: [0, -0.05, 0] }, 0.01); } },
     rover: {

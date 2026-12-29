@@ -404,7 +404,7 @@ export class Park {
       const over = flip && step === count - 1 ? part * TAU : 0;
       yaw.setFromAxisAngle(UP, heading);
       if (over) { yaw.multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), over)); place.y += (this.hero.tall * this.hero.size * (1 - Math.cos(over))) / 2; }
-      this.hero.carry(place, yaw, 1 + 0.16 * Math.sin(part * Math.PI) - 0.14 * Math.max(0, 1 - part * 7));
+      this.hero.carry(place, yaw, 1 + 0.16 * Math.sin(part * Math.PI) - 0.14 * Math.max(0, 1 - part * 7), "jump");
       this.friends.forEach((f, i) => { const back = angle - trail(i); const r = PATH + (i % 2 ? -0.9 : 0.9); f.goTo(Math.sin(back) * r, Math.cos(back) * r); });
       this.angle = start + (a - start) * lag;
     };

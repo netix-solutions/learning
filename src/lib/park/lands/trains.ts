@@ -534,7 +534,7 @@ export function* build(site: Site): Generator<void> {
   const crane = site.piece(jib, [0, 0.5, -0.4]);
   site.solid(2.5);
   let hoist = 0;
-  site.play("Loading crane", { hit: [0.4, 2, 0], reach: 2.7, stand: [0, 0, 5.5] }, () => { hoist = 8; return site.ride(crane, [2.5, 1.92, 0], 0, 8); });
+  site.play("Loading crane", { hit: [0.4, 2, 0], reach: 2.7, stand: [0, 0, 5.5] }, () => { hoist = 8; return site.ride(crane, [2.5, 1.92, 0], 0, 8, undefined, "jump"); });
 
   /* 6. Tunnel hill: the branch line runs through it */
   site.stop(6, BRANCH);
@@ -658,7 +658,7 @@ export function* build(site: Site): Generator<void> {
     let round = 0;
     site.tick((_t, dt) => { go = Math.max(0, go - dt); round += dt * (0.3 + Math.min(1, go) * 1.6); pairs.forEach((pair) => { pair.rotation.z = (-round * 2) / small; }); cart.position.set(Math.sin(round) * 2, 0, Math.cos(round) * 2); cart.rotation.y = round; pump.rotation.z = Math.sin(round * 6) * 0.38; });
     site.solid(2.2);
-    site.play("Handcar", { hit: [0, 0.8, 0], reach: 2.4, stand: [0, 0, 3] }, () => { go = 9; return site.ride(cart, [-0.42, 0.57, 0], Math.PI / 2, 9); });
+    site.play("Handcar", { hit: [0, 0.8, 0], reach: 2.4, stand: [0, 0, 3] }, () => { go = 9; return site.ride(cart, [-0.42, 0.57, 0], Math.PI / 2, 9, undefined, "stand"); });
   });
   let fast: Train | null = null;
   site.treasure(1, () => {

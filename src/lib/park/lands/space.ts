@@ -172,10 +172,7 @@ export function* build(site: Site): Generator<void> {
     kit.box(0.4 * k, 0.75 * k, 0.1, { color: NAVY, at: [px, 0.4 * k, 0.48 * k] }, 0.14).ball({ color: LEMON, at: [px, 1.12 * k, 0.42 * k], size: [0.13 * k, 0.13 * k, 0.05] }, 10);
   });
   const locals = [-1.15, 1.1].map((x, i) => {
-    const p = new Kit().ball({ color: i ? LIME : VIOLET, top: i ? "#dcffb8" : VIOLET_TOP, at: [0, 0.42, 0], size: [0.34, 0.42, 0.32] }, 16);
-    for (let e = -1; e <= 1; e++) p.bar([e * 0.12, 0.75, 0], [e * 0.24, 1.05, 0], 0.03, { color: i ? LIME : VIOLET }).ball({ color: "#ffffff", at: [e * 0.25, 1.12, 0.02], size: 0.12 }, 10).ball({ color: "#17164a", at: [e * 0.25, 1.13, 0.12], size: 0.055 }, 8);
-    p.ring(0.13, 0.03, { color: NAVY, at: [0, 0.42, 0.31], turn: [0, 0, Math.PI] }, Math.PI);
-    return site.piece(p, [x, 0, 1.3]);
+    return i ? site.beast("wild-alien", [x, 0, 1.3], { size: 1.05 }) : site.beast("wild-martian", [x, 0, 1.3]);
   });
   let hello = 0;
   site.solid(0.9, [-2.2, 0, 0]); site.solid(1.1); site.solid(0.9, [2.2, 0, 0]);
@@ -276,7 +273,7 @@ export function* build(site: Site): Generator<void> {
     robot.rotation.y = Math.sin(t * 5) * 0.4 * beat; robot.position.y = Math.abs(Math.sin(t * 6)) * 0.18 * beat;
     robotArms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * (0.25 + beat * (1.5 + Math.sin(t * 8 + i * 2) * 0.8)); });
     dish.rotation.set(0.55, t * 0.35, 0, "YXZ");
-    locals.forEach((p, i) => { p.position.y = Math.abs(Math.sin(t * 4 + i)) * 0.4 * Math.min(1, hello + glee); p.rotation.y = Math.sin(t * 0.7 + i * 2) * 0.6; });
+    locals.forEach(({ root: p, joint: { a1 } }, i) => { p.position.y = Math.abs(Math.sin(t * 4 + i)) * 0.4 * Math.min(1, hello + glee); p.rotation.y = Math.sin(t * 0.7 + i * 2) * 0.6; if (a1) a1.rotation.z = Math.min(1, hello + glee) * (1.5 + Math.sin(t * 11) * 0.3); });
     rocks.forEach((r, i) => { r.position.y = Math.sin(t * 0.7 + i * 1.3) * 0.6 + (i % 3) * 0.5; r.rotation.set(t * 0.3 + i, t * 0.2, 0); });
     star.rotation.y = t * 1.1;
     bubbles.forEach((b, i) => { const s = (t * 0.12 + i / 9) % 1; b.position.set(Math.sin(i * 2.4) * (3 + (i % 4) * 1.6), -0.6 + s * 2.8, Math.cos(i * 2.4) * (3 + (i % 4) * 1.6)); b.scale.setScalar(Math.sin(s * Math.PI)); });

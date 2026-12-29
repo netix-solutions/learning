@@ -5,39 +5,64 @@ import { figure, type Toy } from "../park/toy";
 import { BEAM, GOLD, OAK, starGeometry, turned } from "./parts";
 import { WEAR, type WizardLook } from "./spells";
 
-/** What a figure measures: how wide it is near the ground, at its shoulders, and how high the top of its head is. */
-type Measure = { foot: number; chest: number; crown: number; hatted: boolean };
-const HATTED = new Set(["wizard", "wizard-owl", "chef", "gator-gus", "firefighter", "pirate-parrot", "knight", "police", "artist"]);
+/** Rows from the hem to the neck, and columns around the back, at which a cape is fitted. */
+const [ROWS, COLUMNS] = [8, 24];
+/** How far a cape leaves the front open, to each side. The arms swing in the gap. */
+const OPEN = 1.62;
+const NECK = 0.77;
+const sweep = (i: number) => OPEN + ((TAU - OPEN * 2) * i) / COLUMNS;
+/** What a figure measures: how far its cape must stand off all around, its neck, its head where a hat sits, and its hand. */
+type Measure = { low: number; back: number[][]; neck: number; crown: number; head: number; hand: Vector3 };
+const JOINT = { body: 0, head: 1, arm: 3, tail: 6 };
 export async function measure(name: string): Promise<Measure> {
-  const { geometry } = await figure(name).catch(() => figure("fox"));
-  const p = geometry.attributes.position;
-  let [foot, chest, crown] = [0, 0, 0];
-  for (let i = 0; i < p.count; i++) {
-    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
-    const r = Math.hypot(x, z);
-    if (y < 0.4) foot = Math.max(foot, r);
-    if (y > 0.4 && y < 0.62) chest = Math.max(chest, r);
-    if (Math.abs(x) < 0.12 && y > crown) crown = y;
-  }
-  return { foot: Math.min(0.66, Math.max(0.42, foot)), chest: Math.min(0.62, Math.max(0.38, chest)), crown, hatted: HATTED.has(name) };
+  const { plain, crown, at, caped } = await figure(name).catch(() => figure("fox"));
+  const p = plain.attributes.position;
+  const joint = plain.attributes.skinIndex;
+  const every = Array.from({ length: p.count }, (_, i) => ({ x: p.getX(i), y: p.getY(i), z: p.getZ(i), of: joint.getX(i) }));
+  // The figure without what it puts away.
+  const kept = new Set<number>();
+  const corners = plain.index!;
+  for (let i = 0; i < Math.min(corners.count, plain.drawRange.count); i++) kept.add(corners.getX(i));
+  const points = every.filter((_, i) => kept.has(i));
+  // A cape ends above a real tail. One that is only cloth goes under it.
+  const tail = points.filter((q) => q.of === JOINT.tail);
+  const low = tail.length && !caped ? 0.4 : 0.15;
+  const solid = points.filter((q) => q.of === JOINT.body || (caped && q.of === JOINT.tail));
+  const step = (NECK - low) / ROWS;
+  const back = Array.from({ length: ROWS + 1 }, (_, j) => Array.from({ length: COLUMNS + 1 }, (_, i) => {
+    let r = 0;
+    for (const q of solid) if (Math.abs(q.y - low - j * step) < step * 1.1 && Math.cos(Math.atan2(q.x, q.z) - sweep(i)) > 0.93) r = Math.max(r, Math.hypot(q.x, q.z));
+    return r;
+  }));
+  const top = crown || Math.max(...points.map((q) => (q.of === JOINT.head && Math.abs(q.x) < 0.1 ? q.y : 0)));
+  const wide = (from: number, to: number, of: number) => points.reduce((most, q) => (q.of === of && q.y > from && q.y < to ? Math.max(most, Math.abs(q.x)) : most), 0);
+  // The hand is what is furthest from the shoulder.
+  const shoulder = at.a1 ?? new Vector3(0.2, 0.7, 0);
+  const arm = points.filter((q) => q.of === JOINT.arm).map((q) => new Vector3(q.x, q.y, q.z));
+  const reach = Math.max(...arm.map((q) => q.distanceTo(shoulder)), 0);
+  const fingers = arm.filter((q) => q.distanceTo(shoulder) > reach * 0.84);
+  const hand = fingers.length ? fingers.reduce((sum, q) => sum.add(q), new Vector3()).divideScalar(fingers.length) : new Vector3(0.3, 0.5, 0.15);
+  return { low, back, neck: Math.min(0.26, Math.max(0.12, wide(NECK - 0.03, NECK + 0.05, JOINT.body))), crown: top, head: Math.min(0.3, Math.max(0.16, wide(top - 0.16, top - 0.08, JOINT.head))), hand };
 }
 
 /** A cape that hangs from the shoulders and stays open at the front, so the character still shows. */
-function cape(color: string, { foot, chest }: Measure, stars: boolean) {
+function cape(color: string, { low, back, neck }: Measure, stars: boolean) {
   const kit = new Kit();
   const geometry = new BufferGeometry();
-  const [around, up] = [30, 7];
-  const open = 0.62;
   const place: number[] = [];
   const index: number[] = [];
-  const low = foot + 0.2;
-  for (let j = 0; j <= up; j++) for (let i = 0; i <= around; i++) {
-    const t = j / up;
-    const a = open + ((TAU - open * 2) * i) / around;
-    const fold = 0.028 * Math.sin(i * 1.7) * (1 - t);
-    const r = (low + (chest + 0.045 - low) * t ** 0.8) + fold - 0.02 * Math.sin(t * Math.PI);
-    place.push(Math.sin(a) * r, 0.05 + t * 0.66, Math.cos(a) * r);
-    if (i && j) { const n = j * (around + 1) + i; const b = n - around - 1; index.push(b - 1, b, n - 1, b, n, n - 1); }
+  // It falls straight from the widest place above, and hangs in folds.
+  const at = (i: number, j: number) => {
+    const t = 1 - j / ROWS;
+    const near = [i - 2, i - 1, i, i + 1, i + 2].filter((k) => k >= 0 && k <= COLUMNS);
+    const over = Math.max(...near.flatMap((k) => back.slice(j).map((row) => row[k])));
+    const free = neck + 0.03 + (0.2 + 0.1 * (0.77 - low)) * t ** 0.75;
+    return j === ROWS ? neck + 0.02 : Math.max(free, over + 0.035) + 0.02 * Math.sin(i * 1.7) * t;
+  };
+  const line = (i: number, j: number, out = 0): Triple => { const [a, r] = [sweep(i), at(i, j) + out]; return [Math.sin(a) * r, low + ((NECK - low) * j) / ROWS, Math.cos(a) * r]; };
+  for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLUMNS; i++) {
+    place.push(...line(i, j));
+    if (i && j) { const n = j * (COLUMNS + 1) + i; const b = n - COLUMNS - 1; index.push(b - 1, b, n - 1, b, n, n - 1); }
   }
   // The inside too, a hair further in.
   const count = place.length / 3;
@@ -48,14 +73,12 @@ function cape(color: string, { foot, chest }: Measure, stars: boolean) {
   geometry.computeVertexNormals();
   kit.add(geometry, { color, of: "plain" });
   // A collar that stands up, a golden hem and a clasp.
-  kit.ring(chest + 0.03, 0.06, { color, of: "plain", at: [0, 0.71, 0], turn: [Math.PI / 2, 0, 0] }, TAU, 26, 6);
-  for (let i = 0; i < 22; i++) { const [a, b] = [i, i + 1].map((k) => open + ((TAU - open * 2) * k) / 22); kit.bar([Math.sin(a) * low, 0.07, Math.cos(a) * low], [Math.sin(b) * low, 0.07, Math.cos(b) * low], 0.026, { color: GOLD }); }
-  kit.add(starGeometry(0.12, 0.05), { color: GOLD, at: [0, 0.7, chest + 0.1] });
-  for (let i = 0; i < (stars ? 16 : 1); i++) {
-    const a = stars ? 1.1 + (i * 2.4) % (TAU - 2.2) : Math.PI;
-    const t = stars ? 0.12 + ((i * 0.37) % 0.7) : 0.42;
-    const r = low + (chest + 0.045 - low) * t ** 0.8 + 0.035;
-    kit.add(starGeometry(stars ? 0.055 + (i % 3) * 0.02 : 0.17, 0.02), { color: stars ? "#ffe07a" : GOLD, of: stars ? "gloss" : undefined, at: [Math.sin(a) * r, 0.05 + t * 0.66, Math.cos(a) * r], turn: [-0.28, a, 0] });
+  kit.ring(neck + 0.012, 0.03, { color, of: "plain", at: [0, NECK, 0], turn: [Math.PI / 2, 0, 0] }, TAU, 22, 6);
+  for (let i = 0; i < COLUMNS; i++) kit.bar(line(i, 0), line(i + 1, 0), 0.013, { color: GOLD });
+  kit.add(starGeometry(0.055, 0.025), { color: GOLD, at: [0, NECK - 0.015, neck + 0.045] });
+  for (let i = 0; i < (stars ? 14 : 1); i++) {
+    const [column, row] = stars ? [2 + ((i * 7) % (COLUMNS - 3)), 1 + ((i * 3) % (ROWS - 2))] : [COLUMNS / 2, Math.round(ROWS * 0.45)];
+    kit.add(starGeometry(stars ? 0.028 + (i % 3) * 0.01 : 0.085, 0.012), { color: stars ? "#ffe07a" : GOLD, of: stars ? "gloss" : undefined, at: line(column, row, stars ? 0.018 : 0.03), turn: [-0.28, sweep(column), 0] });
   }
   return kit;
 }
@@ -116,7 +139,8 @@ export function broomKit(id: string) {
 
 /** Clothes, a wand and a broom for one character. */
 export class Outfit {
-  private worn = new Group();
+  private back = new Group();
+  private top = new Group();
   private hand = new Group();
   readonly broom = new Group();
   private look: WizardLook | null = null;
@@ -125,7 +149,9 @@ export class Outfit {
   private orb = new Mesh(new SphereGeometry(0.06, 10, 8), new MeshBasicMaterial({ color: "#fff2b0", toneMapped: false }));
 
   constructor(private toy: Toy, private paint: Material) {
-    toy.wear(this.worn);
+    toy.wear(this.back, "body");
+    toy.wear(this.top, "head");
+    toy.wear(this.hand, "a1");
     this.broom.visible = false;
     toy.root.add(this.broom);
   }
@@ -134,32 +160,35 @@ export class Outfit {
     const { size, look: was } = this;
     if (!size || (was && Object.entries(look).every(([slot, id]) => was[slot as keyof WizardLook] === id))) return;
     this.look = look;
-    for (const group of [this.worn, this.broom]) { group.traverse((o) => { if (o !== this.orb) (o as Mesh).geometry?.dispose(); }); group.clear(); }
-    this.hand.clear();
+    for (const group of [this.back, this.top, this.hand, this.broom]) { group.traverse((o) => { if (o !== this.orb) (o as Mesh).geometry?.dispose(); }); group.clear(); }
     const color = WEAR.robe.find(({ id }) => id === look.robe)?.color ?? "#2f5fd0";
-    const add = (kit: Kit) => { const mesh = kit.mesh(this.paint); this.worn.add(mesh); return mesh; };
-    add(cape(color, size, look.robe === "stars"));
+    this.back.add(cape(color, size, look.robe === "stars").mesh(this.paint));
+    this.toy.bare(look.hat !== "none");
     if (look.hat !== "none") {
-      const mesh = add(hat(look.hat, color));
-      // A character who came with a hat gets the new one pulled down over it.
-      const over = size.hatted && look.hat !== "crown";
-      mesh.position.set(0, over ? Math.min(1.16, size.crown - 0.3) : size.crown - (look.hat === "crown" ? 0.13 : 0.12), 0);
-      mesh.scale.setScalar(over ? 1.12 : 0.95);
+      const mesh = hat(look.hat, color).mesh(this.paint);
+      // The inside of a hat is 0.37 wide, and a crown 0.33.
+      const fit = (size.head + 0.025) / (look.hat === "crown" ? 0.36 : 0.37);
+      mesh.position.set(0, size.crown - 0.13, 0);
+      mesh.scale.set(fit, Math.max(fit, 0.62), fit);
       mesh.rotation.x = -0.09;
+      this.top.add(mesh);
     }
     this.hand.add(wandKit(look.wand).mesh(this.paint), this.orb);
     this.orb.position.y = (TIP[look.wand] ?? 0.66) + 0.02;
-    this.hand.position.set(size.chest + 0.18, 0.5, 0.2);
-    this.worn.add(this.hand);
+    this.hand.position.copy(size.hand);
+    this.hand.scale.setScalar(0.72);
     this.broom.add(broomKit(look.broom).mesh(this.paint));
   }
   /** A swing of the wand. */
   cast(color: string) { this.flick = 1; (this.orb.material as MeshBasicMaterial).color.set(color); }
   tip(to: Vector3) { return this.orb.getWorldPosition(to); }
-  update(dt: number, time: number) {
+  update(dt: number) {
     this.flick = Math.max(0, this.flick - dt * 2.6);
     const swing = Math.sin(this.flick * Math.PI);
-    this.hand.rotation.set(0.32 + swing * 1.15, 0, -0.34 + swing * 0.3 + Math.sin(time * 1.4) * 0.03);
+this.toy.reach = swing;
+    // The wand points up and ahead whatever the arm does.
+    const arm = this.toy.arm;
+    this.hand.rotation.set(0.45 + swing * 0.75 - (arm?.x ?? 0), 0, -0.22 - (arm?.z ?? 0));
     this.orb.scale.setScalar(0.7 + swing * 2.4);
   }
 }
