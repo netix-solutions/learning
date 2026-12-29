@@ -13,8 +13,8 @@ import numpy as np
 
 SOURCE = Path(sys.argv[1])
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
-SOUNDS = ["bell", "boing", "chest", "chug", "correct", "gate", "hop", "pop", "ready", "roar", "rocket", "sparkle", "splash", "tap", "whistle", "whoosh", "win", "wrong"]
-MUSIC = ["home", "park", "trains", "beach", "dinos", "candy", "snow", "space"]
+SOUNDS = ["bell", "boing", "bubbles", "cast", "chest", "chug", "correct", "firework", "frog", "frost", "gate", "hop", "poof", "pop", "ready", "roar", "rocket", "sparkle", "splash", "tap", "unlock", "whistle", "whoosh", "win", "wrong"]
+MUSIC = ["home", "park", "trains", "beach", "dinos", "candy", "snow", "space", "wizard"]
 
 
 def load(path, rate, channels):
