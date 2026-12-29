@@ -100,7 +100,7 @@ export class Stage {
     if (!flies) {
       const wet = shore(p.x, p.z);
       if (wet < 0.5) {
-        const bridge = BRIDGES.find((b) => p.x > b.x1 - 0.9 && p.x < b.x2 + 0.9 && p.z > b.z1 && p.z < b.z2);
+        const bridge = BRIDGES.find((b) => p.x > b.x1 && p.x < b.x2 && p.z > b.z1 && p.z < b.z2);
         if (bridge) p.x = Math.min(bridge.x2 - body - 0.15, Math.max(bridge.x1 + body + 0.15, p.x));
         else for (let i = 0; i < 4 && shore(p.x, p.z) < 0.5; i++) {
           const [gx, gz] = [shore(p.x + 0.2, p.z) - shore(p.x - 0.2, p.z), shore(p.x, p.z + 0.2) - shore(p.x, p.z - 0.2)];
@@ -134,7 +134,7 @@ export class Stage {
     const [dx, dy, dz] = [b.x - a.x, b.y - a.y, b.z - a.z];
     const long = dx * dx + dz * dz || 0.001;
     for (const { x, z, r, top } of this.solids) {
-      if (r < 1.1) continue;
+      if (r < 1.7) continue;
       const [ox, oz] = [a.x - x, a.z - z];
       const room = r + 0.35;
       const half = (ox * dx + oz * dz) / long;
@@ -185,6 +185,7 @@ export const WAYS: { line: Way; wide: number }[] = [
 ];
 /** More ways that nobody has trodden. The firefly that shows children where to go knows them. */
 export const TRAILS: Way[] = [
+  [[0, -36], [-3, -37]], [[32, -17], [34, -18]],
   [[0, 40], [-8, 41.5], [-17, 40], [-21, 50]], [[0, 28], [-6, 26], [-17.5, 38]], [[46, 40], [54, 47], [60, 56]], [[19, -40], [22, -44]],
   [[0, 60], [-8, 63]], [[62, -18], [72, -14], [82, -14]], [[52, 30], [66, 27], [80, 26]], [[-60, 50], [-65, 43], [-73, 44]], [[0, -54], [0, -67]],
   [[-70.7, -37], [-70.7, -39], [-75.4, -39], [-75.4, -53], [-66, -53], [-66, -48.4], [-70.7, -48.4], [-70.7, -43.7], [-66, -43.7]],

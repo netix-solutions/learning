@@ -25,7 +25,7 @@ export function SpellShop({ book, first, look, onTab, onTry, onWear, onShow, onB
   /** Missing when it could not be read: then only the free things are here. */
   book: WizardBook | null;
   first: ShopTab; look: WizardLook;
-  onTab?: (tab: ShopTab) => void;
+  onTab: (tab: ShopTab) => void;
   onTry: (look: WizardLook) => void;
   onWear: (look: WizardLook) => void;
   /** Lets the wand glow in the color of a spell. */
@@ -56,7 +56,7 @@ export function SpellShop({ book, first, look, onTab, onTry, onWear, onShow, onB
     onShow(spell.id);
     setWanted(knowsSpell(owned, book?.opened ?? [], spell) ? null : { thing: `spell-${spell.id}`, name: spell.name, price: spell.price });
   }
-  function change(next: ShopTab) { setTab(next); onTab?.(next); setError(""); setSpell(null); if (wanted?.slot) onTry(paid()); setWanted(null); }
+  function change(next: ShopTab) { setTab(next); onTab(next); setError(""); setSpell(null); if (wanted?.slot) onTry(paid()); setWanted(null); }
   async function buy() {
     if (busy || !wanted) return;
     setBusy(true); setError("");

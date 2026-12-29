@@ -249,14 +249,16 @@
   .spell-more { margin-top: 4px; min-height: 44px; }
   .dial { grid-template: auto / minmax(0, 1fr); padding: 6px; }
   .dial-wheel button { height: 44px; }
-  .path-hand { gap: 5px; }
+  .path-hand { grid-template: 'plan arrows' auto 'acts arrows' auto / auto auto; gap: 8px 16px; }
+  .path-plan { grid-area: plan; } .path-arrows { grid-area: arrows; } .path-hand .lock-actions { grid-area: acts; }
   .path-plan li { width: 25px; height: 25px; border-radius: 8px; }
   .path-plan svg { width: 17px; }
-  .path-plan { max-width: 210px; }
+  .path-plan { max-width: 176px; }
   .path-hand .lock-actions { gap: 6px; }
   .path-arrows { gap: 4px; }
   .path-arrows > button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 14px; }
 }
+@media (orientation: landscape) and (max-height: 350px) { .puzzle-ask { font-size: 16px; line-height: 1.05; } .word-tiles > button { height: 44px; } .word-alphabet span { height: 17px; font-size: 13px; } .word-code { gap: 2px; } }
 @media (prefers-reduced-motion: no-preference) {
   .wizard-use { animation: wizard-use-in .4s var(--spring) backwards; }
   .wizard-cast[data-new] { animation: wizard-cast-me 1.5s ease-in-out infinite; }

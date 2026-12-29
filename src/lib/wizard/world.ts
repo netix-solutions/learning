@@ -321,7 +321,9 @@ export class World {
   dress(look: WizardLook) { this.outfit.dress(look); this.broomTop = BROOM_SPEED[look.broom] ?? 11; }
   private broomTop = 11;
   /** Shows the child from the front, to try things on. */
-  mirror(on: boolean) { this.dressing = on; this.faceFrom = null; this.outfit.broom.visible = on || this.me.flying; this.fresh = true; if (on) { this.goal = null; if (this.me.flying) this.land(true); } }
+  mirror(on: boolean) { this.dressing = on; this.faceFrom = null; this.fresh = true; if (on) { this.goal = null; if (this.me.flying) this.land(true); } this.lean(false); }
+  /** Stands the broom beside the child, to look at. */
+  lean(on: boolean) { const { broom } = this.outfit; broom.visible = on; broom.position.set(-0.92, 1.42, 0.05); broom.rotation.set(-1.45, 0, 0); }
   flourish(id: SpellId) { const { color, light } = spellOf(id); this.outfit.cast(light); this.magic.dust.burst(this.outfit.tip(new Vector3()), [color, light, "#ffffff"], 40, 2.6, 0.09, 1.1); playSound("cast"); }
   /** Holds the view steady for a child who asked for less motion. */
   steady(on: boolean) { this.still = on; this.calm = on ? 0.6 : 1; }
@@ -341,6 +343,7 @@ export class World {
     me.up = 5;
     this.goal = this.after = null;
     this.outfit.broom.visible = true;
+    this.outfit.broom.rotation.set(0, 0, 0);
     playSound("whoosh", 1.2);
     this.magic.dust.burst(me.at.clone().setY(me.at.y + 0.5), ["#ffe9a8", "#ffffff"], 24, 4);
     if (!this.flown) { this.flown = true; this.onEvent({ type: "fly" }); }
@@ -353,7 +356,7 @@ export class World {
     me.flying = false;
     me.air = true;
     me.up = Math.min(0, me.up);
-    this.outfit.broom.visible = this.dressing;
+    this.outfit.broom.visible = false;
     this.hero.letGo(me.at.x, me.at.z, me.yaw);
     playSound("whoosh", 0.9);
   }
@@ -916,7 +919,12 @@ export class World {
       this.onEvent({ type: "note", text: id === WANDERER.id || TREASURES.some((t) => t.id === id && (!t.y || this.me.at.y > 20)) ? "Here it is!" : "Step into the ring of light!" });
       return;
     }
-    while (guide.path.length > 1 && Math.hypot(guide.path[0].x - me.at.x, guide.path[0].z - me.at.z) < 5.5) guide.path.shift();
+    // On to the next place once the child could walk there in a straight line.
+    while (guide.path.length > 1) {
+      const near = Math.hypot(guide.path[0].x - me.at.x, guide.path[0].z - me.at.z);
+      if (near > 1.3 && !(near < 9 && (me.flying || this.straight(me.at, guide.path[1])))) break;
+      guide.path.shift();
+    }
     const next = guide.path[0];
     const [dx, dz] = [next.x - me.at.x, next.z - me.at.z];
     const long = Math.hypot(dx, dz) || 1;
@@ -930,6 +938,18 @@ export class World {
     if (Math.random() < 0.7) this.magic.dust.add(guide.at, Math.random() < 0.5 ? "#d8ff7a" : "#fffbd0", 0.08, 1.1, 0.5, 0.3);
     // Wandered off: a new way from here.
     if (long > 34) guide.path = route(me.at, guide.goal);
+  }
+  private straight(a: Vector3, b: Vector3) {
+    const long = Math.hypot(b.x - a.x, b.z - a.z);
+    let y = a.y;
+    for (let d = 0.8; d < long; d += 0.8) {
+      const p = { x: a.x + ((b.x - a.x) / long) * d, z: a.z + ((b.z - a.z) / long) * d };
+      const was = { ...p };
+      this.stage.keep(p, 0.6, y);
+      if (Math.hypot(p.x - was.x, p.z - was.z) > 0.02) return false;
+      y = this.stage.floor(p.x, p.z, y + 0.6);
+    }
+    return true;
   }
   /** Finds what the next spell would hit, and what could be used here. */
   private aim(dt: number, time: number) {
@@ -986,6 +1006,8 @@ export class World {
     this.fog.color.set(EVENING.fog).lerp(tone.set(NIGHT.fog), n);
   }
 
+  private wide = 1;
+  private glide = 0;
   private faceFrom: { yaw: number; clear: number } | null = null;
   /** The side of the child with the most room for a look in the mirror. */
   private openSide(far: number) {
@@ -1043,13 +1065,16 @@ export class World {
     }
     this.spin = damp(this.spin, want, 5, dt);
     this.yaw += this.spin * dt;
-    const quick = fresh ? 1e6 : this.act ? 7 : 11;
+    // After a ride the view glides over to where the child stands.
+    this.glide = this.act ? 0.8 : Math.max(0, this.glide - dt);
+    const quick = fresh ? 1e6 : this.act ? 7 : 11 - 8 * Math.min(1, this.glide / 0.6);
     const { look } = this;
     look.x = damp(look.x, me.at.x, quick, dt);
     look.y = damp(look.y, me.at.y, fresh ? 1e6 : me.flying || this.act ? 8 : me.air ? 4 : 6, dt);
     look.z = damp(look.z, me.at.z, quick, dt);
     const s = 0.45 + 0.55 * this.size;
-    const wide = (this.act?.far || (me.flying ? 1.12 : 1)) * s;
+    this.wide = fresh ? 1 : damp(this.wide, this.act?.far || (me.flying ? 1.12 : 1), 2.6, dt);
+    const wide = this.wide * s;
     const far = (portrait ? 9.8 : 8.4) * wide;
     const tall = (portrait ? 4 : 3.3) * (0.7 + 0.3 * wide) * s + this.tilt * far * 0.8;
     const [sin, cos] = [Math.sin(this.yaw), Math.cos(this.yaw)];
@@ -1057,7 +1082,7 @@ export class World {
     const back = mid.set(look.x + sin * far, look.y + tall, look.z + cos * far);
     // Comes closer rather than hiding behind a wall.
     const open = this.act ? 1 : Math.max(0.06, this.stage.clear(head, back));
-    this.pulled = fresh ? open : damp(this.pulled, open, open < this.pulled ? 12 : 2.4, dt);
+    this.pulled = fresh ? open : damp(this.pulled, open, open < this.pulled ? 15 : 2.4, dt);
     this.eye.lerpVectors(head, back, this.pulled);
     this.eye.y = Math.max(this.eye.y, Math.max(WATER, terrain(this.eye.x, this.eye.z)) + 0.8);
     // With a wall right behind, the child sees through the wizard's own eyes.

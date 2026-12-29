@@ -104,7 +104,7 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
           if (event.type === "note") tell(event.text, listens);
           if (event.type === "say") tell(event.text, listens, event.who);
           if (event.type === "ring") tell(event.count === RINGS ? `All ${RINGS} gold rings in ${Math.round(event.seconds)} seconds!` : `Gold ring ${event.count} of ${RINGS}`);
-          if (event.type === "shop") { setShop(event.tab); world.current?.mirror(true); }
+          if (event.type === "shop") { setShop(event.tab); world.current?.mirror(true); world.current?.lean(event.tab === "wand"); }
           if (event.type === "treasure") {
             const treasure = TREASURES.find(({ id }) => id === event.id) ?? { id: event.id, kind: "chest" as const, name: "Wandering chest", locks: [KINDS[Math.floor(Math.random() * KINDS.length)]] };
             world.current?.hold(true);
@@ -161,7 +161,7 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
 
   /* ---- The shop ---- */
   const tryOn = (next: WizardLook) => { setLook(next); world.current?.dress(next); };
-  function openShop(tab: ShopTab) { setPanel(null); setShop(tab); world.current?.mirror(true); playSound("gate"); }
+  function openShop(tab: ShopTab) { setPanel(null); setShop(tab); world.current?.mirror(true); world.current?.lean(tab === "wand"); playSound("gate"); }
   /** Anything only tried on goes back on its shelf. */
   function leaveShop() {
     const last = book?.look ?? FIRST_LOOK;
@@ -257,7 +257,7 @@ export function WizardScreen({ studentId, avatar, grade, book: first, time: atFi
       </div>
     </>}
     {over && <TimeUp time={time} listens={listens} silent={preview} />}
-    {shop && works && !over && <SpellShop key={shop} book={book} first={shop} look={look} onTry={tryOn} onWear={wear} onShow={(id) => world.current?.flourish(id)} onBuy={buy} onClose={leaveShop} />}
+    {shop && works && !over && <SpellShop key={shop} book={book} first={shop} look={look} onTab={(tab) => world.current?.lean(tab === "wand")} onTry={tryOn} onWear={wear} onShow={(id) => world.current?.flourish(id)} onBuy={buy} onClose={leaveShop} />}
     {panel === "spells" && <SpellPicker known={spells} spell={spell} onPick={choose} onShop={() => openShop("spell")} onMap={() => setPanel("map")} onClose={() => setPanel(null)} />}
     {panel === "map" && <MagicMap opened={opened} onShow={(id) => { setPanel(null); world.current?.show(id); tell("Follow the firefly!", listens); }} onClose={() => setPanel(null)} />}
     {lock && <PuzzleDialog treasure={lock} grade={grade} solved={progress.current[lock.id] ?? 0} preview={preview} onLock={(n) => { progress.current[lock.id] = n; }} onOpen={openTreasure} onClose={leaveLock} />}
