@@ -1,5 +1,5 @@
 import {
-  BackSide, BufferAttribute, BufferGeometry, Color, ConeGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, ShaderMaterial, SphereGeometry, Vector3,
+  BackSide, BufferAttribute, BufferGeometry, Color, ConeGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, Vector3,
 } from "three";
 import { fir, puffs, tree } from "../park/build";
 import { BUMP, clock, dice, Kit, matte, TAU } from "../park/kit";
@@ -149,20 +149,31 @@ export function water() {
 
 /** Blue mountains far behind the hills, with snow on top. */
 export function mountains(yard: Yard) {
-  const random = dice(5);
   const kit = new Kit();
-  for (let i = 0; i < 15; i++) {
-    const a = (i / 15) * TAU + random() * 0.2;
-    const far = 205 + random() * 40;
-    const [r, high] = [44 + random() * 26, 48 + random() * 46];
-    const cone = new ConeGeometry(r, high, 11, 6);
-    const p = cone.attributes.position;
-    for (let k = 0; k < p.count; k++) { const n = Math.sin(p.getX(k) * 0.33 + i) * Math.cos(p.getZ(k) * 0.29) * 5; p.setXYZ(k, p.getX(k) + n, p.getY(k) + (p.getY(k) < high / 2 - 1 ? n * 0.7 : 0), p.getZ(k) + n * 0.6); }
-    cone.computeVertexNormals();
-    kit.add(cone, { color: "#6a5fa8", top: "#f6f0ff", at: [Math.sin(a) * far, high / 2 - 6, Math.cos(a) * far], of: "snow" });
+  // Two rings of ridges, the far one higher and paler.
+  for (const [from, deep, high, seed, foot, tip] of [[168, 62, 52, 3.1, "#6d62ad", "#d9cdf6"], [232, 80, 104, 7.7, "#8d80c9", "#fffaff"]] as const) {
+    const [around, rows] = [190, 9];
+    const ring = new PlaneGeometry(1, 1, around, rows);
+    const p = ring.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const [u, v] = [(k % (around + 1)) / around, Math.floor(k / (around + 1)) / rows];
+      const a = u * TAU;
+      // Ridges that meet where the ring closes.
+      const fold = (n: number, s: number) => 1 - Math.abs(Math.sin(a * n + s * seed + Math.sin(a * 3 + s) * 0.7));
+      const peak = fold(4.5 * 2, 1) ** 1.5 * 0.55 + fold(7 * 2, 2) ** 1.3 * 0.25 + fold(16, 3 + v) * 0.16;
+      const slope = Math.sin(Math.min(1, v * 1.25) * Math.PI * 0.5) - Math.max(0, v - 0.8) * 1.4;
+      const rough = (fold(31, v * 5) - 0.5) * 7 * v * (1 - v) * 4;
+      const far = from + deep * v + (fold(9, 4) - 0.5) * 14 * (1 - v);
+      p.setXYZ(k, Math.sin(a) * far, -8 + high * (0.16 + peak) * slope + rough * peak * 1.6, Math.cos(a) * far);
+    }
+    const index = ring.getIndex()!;
+    // Seen from inside the ring.
+    for (let i = 0; i < index.count; i += 3) { const swap = index.getX(i); index.setX(i, index.getX(i + 1)); index.setX(i + 1, swap); }
+    ring.computeVertexNormals();
+    if (new Vector3().fromBufferAttribute(ring.attributes.normal, 400).y < 0) { for (let i = 0; i < index.count; i += 3) { const swap = index.getX(i); index.setX(i, index.getX(i + 1)); index.setX(i + 1, swap); } ring.computeVertexNormals(); }
+    kit.add(ring, { color: foot, top: tip, of: "snow" });
   }
-  const mesh = kit.mesh(yard.paint);
-  yard.group.add(mesh);
+  yard.group.add(kit.mesh(yard.paint));
 }
 
 /** Trees where there is room, the deep forest, bushes, woods on the hills and grass along the paths. */

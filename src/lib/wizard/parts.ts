@@ -12,7 +12,7 @@ export const TRIM = "#f3e2bd";
 export const FOOT = "#a98d68";
 export const VIOLET = "#6245b5";
 export const TEAL = "#1b8694";
-export const GOLD = "#eaaf30";
+export const GOLD = "#f5b52a";
 export const OAK = "#8f5e36";
 export const BEAM = "#5d3c25";
 export const GLOW = "#ffd27a";
@@ -20,7 +20,7 @@ export const ROCK = "#9a92a0";
 made("brick", HONEY);
 made("stone", TRIM, FOOT, ROCK);
 made("slate", VIOLET, TEAL);
-made("brass", GOLD);
+made("gloss", GOLD);
 made("wood", OAK, BEAM);
 
 export const facing = (x: number, y: number, z: number, yaw = 0, size = 1) => new Matrix4().makeRotationY(yaw).scale(new Vector3(size, size, size)).setPosition(x, y, z);

@@ -21,6 +21,8 @@ export type Wizardry = {
   use(): void;
   dress(look: WizardLook): void;
   mirror(on: boolean): void;
+  /** The wand glows in the color of a spell, for a look in the shop. */
+  flourish(spell: SpellId): void;
   know(opened: string[]): void;
   reveal(id: string): void;
   refuse(id: string): void;
@@ -165,6 +167,7 @@ export function openWizardWorld(host: HTMLElement, { avatar, look, opened, onRea
     use: () => world?.use(),
     dress: (next) => ask((w) => w.dress(next)),
     mirror: (on) => ask((w) => w.mirror(on)),
+    flourish: (spell) => world?.flourish(spell),
     know: (next) => ask((w) => w.know(next)),
     reveal: (id) => ask((w) => w.reveal(id)),
     refuse: (id) => ask((w) => w.refuse(id)),

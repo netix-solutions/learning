@@ -321,7 +321,8 @@ export class World {
   dress(look: WizardLook) { this.outfit.dress(look); this.broomTop = BROOM_SPEED[look.broom] ?? 11; }
   private broomTop = 11;
   /** Shows the child from the front, to try things on. */
-  mirror(on: boolean) { this.dressing = on; this.outfit.broom.visible = on || this.me.flying; this.fresh = true; if (on) { this.goal = null; if (this.me.flying) this.land(true); } }
+  mirror(on: boolean) { this.dressing = on; this.faceFrom = null; this.outfit.broom.visible = on || this.me.flying; this.fresh = true; if (on) { this.goal = null; if (this.me.flying) this.land(true); } }
+  flourish(id: SpellId) { const { color, light } = spellOf(id); this.outfit.cast(light); this.magic.dust.burst(this.outfit.tip(new Vector3()), [color, light, "#ffffff"], 40, 2.6, 0.09, 1.1); playSound("cast"); }
   /** Holds the view steady for a child who asked for less motion. */
   steady(on: boolean) { this.still = on; this.calm = on ? 0.6 : 1; }
   /** Thins the grass for a device that is falling behind. */
@@ -985,21 +986,48 @@ export class World {
     this.fog.color.set(EVENING.fog).lerp(tone.set(NIGHT.fog), n);
   }
 
+  private faceFrom: { yaw: number; clear: number } | null = null;
+  /** The side of the child with the most room for a look in the mirror. */
+  private openSide(far: number) {
+    const { me, stage, places } = this;
+    const head = new Vector3(me.at.x, me.at.y + 1.1, me.at.z);
+    const near = [...places.things.filter((t) => t.root.visible).map((t) => base(t)), ...places.spots.map((s) => s.at), ...stage.solids.filter((s) => s.r < 1.1 && s.top > me.at.y).map((s) => new Vector3(s.x, me.at.y, s.z))].filter((p) => p.distanceTo(me.at) < far + 2);
+    let best = { yaw: me.yaw, clear: 0, score: -Infinity };
+    for (let i = 0; i < 24; i++) {
+      const yaw = me.yaw + (i / 24) * TAU;
+      const eye = new Vector3(me.at.x + Math.sin(yaw) * far, head.y + far * 0.12, me.at.z + Math.cos(yaw) * far);
+      const clear = Math.min(1, Math.min(...[-0.3, 0, 0.3].map((a) => stage.clear(head, new Vector3(me.at.x + Math.sin(yaw + a) * far, eye.y, me.at.z + Math.cos(yaw + a) * far)))));
+      const way = eye.clone().sub(head).normalize();
+      const crowd = near.filter((p) => { const along = put3.copy(p).sub(head).dot(way); return along > 0.5 && along < far + 1 && put3.addScaledVector(way, -along).setY(0).length() < 1.5; }).length;
+      // The low sun is best behind the camera.
+      const score = clear * 3 - crowd * 0.8 + Math.sin(yaw) * SUNWARD.x * 0.4 + Math.cos(yaw) * SUNWARD.z * 0.4;
+      if (score > best.score) best = { yaw, clear, score };
+    }
+    return best;
+  }
+
   private view(dt: number) {
     const { me, camera, frame, fresh } = this;
     const portrait = frame.width < frame.height;
     let fov = portrait ? 64 : 56;
     if (this.dressing) {
+      this.hero.root.visible = true;
       // The child from the front, in the part of the screen the shelves leave free.
       const { left, right, top, bottom } = frame.free;
-      const turn = me.yaw + Math.sin(this.time * 0.5) * 0.7;
-      const room = Math.min((right - left) / frame.height, ((bottom - top) / frame.height) * 0.9);
-      const far = 2.55 / Math.max(0.24, room);
-      this.eye.set(me.at.x + Math.sin(turn) * far, me.at.y + 1.15 + far * 0.13, me.at.z + Math.cos(turn) * far);
+      const room = Math.min((right - left) / frame.height * 1.25, (bottom - top) / frame.height);
+      const far = 4.1 / Math.max(0.24, room);
+      if (this.faceFrom === null) this.faceFrom = this.openSide(far);
+      const { yaw, clear } = this.faceFrom;
+      const turn = yaw + Math.sin(this.time * 0.5) * (clear < 0.8 ? 0.1 : 0.3);
+      // The wizard turns to the child. Where a wall is close, a wider view makes up for it.
+      me.yaw += turnTo(me.yaw, yaw + Math.sin(this.time * 0.37) * 0.35) * (1 - Math.exp(-6 * dt));
+      this.hero.snap(me.at.x, me.at.z, me.yaw);
+      const near = Math.max(2.3, far * clear);
+      this.eye.set(me.at.x + Math.sin(turn) * near, me.at.y + 1.2 + near * 0.12, me.at.z + Math.cos(turn) * near);
       camera.position.copy(this.eye);
-      camera.lookAt(me.at.x, me.at.y + 1.08, me.at.z);
+      camera.lookAt(me.at.x, me.at.y + 1.18, me.at.z);
       camera.setViewOffset(frame.width, frame.height, frame.width / 2 - (left + right) / 2, frame.height / 2 - (top + bottom) / 2, frame.width, frame.height);
-      camera.fov = 40;
+      camera.fov = (Math.atan((Math.tan(Math.PI / 9) * far) / near) * 360) / Math.PI;
       camera.updateProjectionMatrix();
       return;
     }
@@ -1028,10 +1056,12 @@ export class World {
     const head = put3.set(look.x, look.y + 1.5 * this.size, look.z);
     const back = mid.set(look.x + sin * far, look.y + tall, look.z + cos * far);
     // Comes closer rather than hiding behind a wall.
-    const open = this.act ? 1 : Math.max(0.24, this.stage.clear(head, back));
+    const open = this.act ? 1 : Math.max(0.06, this.stage.clear(head, back));
     this.pulled = fresh ? open : damp(this.pulled, open, open < this.pulled ? 12 : 2.4, dt);
     this.eye.lerpVectors(head, back, this.pulled);
     this.eye.y = Math.max(this.eye.y, Math.max(WATER, terrain(this.eye.x, this.eye.z)) + 0.8);
+    // With a wall right behind, the child sees through the wizard's own eyes.
+    this.hero.root.visible = this.pulled > 0.2 || this.zoom > 0;
     camera.position.copy(this.eye);
     const ahead = portrait ? 3.4 : 4.2;
     camera.lookAt(look.x - sin * ahead, look.y + (portrait ? 1.35 : 1.75) * s + (me.flying ? 0.1 : 0.25) - this.tilt * 1.5, look.z - cos * ahead);

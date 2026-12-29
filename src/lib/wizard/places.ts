@@ -205,7 +205,7 @@ export function* places(yard: Yard): Generator<void, Places> {
   for (const [x, z] of [[-4.4, 8], [4.4, 8], [-4.6, -4], [4.6, -4], [-4.6, -14], [4.6, -14], [30, 33], [-26, 32], [54, 4]]) yard.lamp(x, z);
   // Flags across the lane.
   yard.at(0, 0, 0, 0);
-  for (const z of [53, 41.6]) for (let k = 0; k < 11; k++) { const t = (k + 0.5) / 11; const x = -4.6 + t * 9.2; yard.still.add(new ConeGeometry(0.24, 0.55, 3), { color: COLORS[k % 7], at: [x, terrain(x, z) + 3.35 - Math.sin(t * Math.PI) * 0.7, z], turn: [Math.PI, 0, 0], size: [1, 1, 0.25], sway: 0.05 }); }
+  for (const z of [53, 41.6]) for (let k = 0; k < 17; k++) { const t = (k + 0.5) / 17; const x = -7.2 + t * 14.4; const up = (n: number) => terrain(0, z) + 6.1 - Math.sin(n * Math.PI) * 1.1; yard.still.bar([x - 0.43, up(t - 0.03) + 0.28, z], [x + 0.43, up(t + 0.03) + 0.28, z], 0.02, { color: "#fff6e0" }).add(new ConeGeometry(0.24, 0.55, 3), { color: COLORS[k % 7], at: [x, up(t), z], turn: [Math.PI, 0, 0], size: [1, 1, 0.25], sway: 0.05 }); }
   // A wishing well where the lanes meet.
   yard.at(-6.2, 24.6);
   yard.still.add(turned([[1.3, -0.2], [1.3, 0.9], [1.05, 0.95], [1, 0.1]], 24), { color: ROCK });
