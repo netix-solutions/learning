@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { buyRacePart, saveRaceLook, winRaceCup } from "@/app/actions/race";
+import { buyRacePart, getMyRaceCar, saveRaceLook, winRaceCup } from "@/app/actions/race";
 import { ActivityTracker } from "@/components/ActivityTracker";
 import { AudioControls } from "@/components/AudioControls";
 import { MusicSwitch } from "@/components/MusicSwitch";
@@ -15,7 +15,7 @@ import { TimeUp } from "@/components/world/TimeUp";
 import { useWorldTime } from "@/components/world/useWorldTime";
 import { WalkPad } from "@/components/world/WalkPad";
 import { cannons } from "@/lib/particles";
-import { CUPS, FIRST_LOOK, LAPS, ordinal, owns, priceOf, RACERS, readLook, type RaceGarage, type RaceLook, type Slot } from "@/lib/race/parts";
+import { CUPS, FIRST_LOOK, LAPS, ordinal, paidLook, priceOf, RACERS, readLook, type RaceGarage, type RaceLook } from "@/lib/race/parts";
 import type { Race } from "@/lib/race/run";
 import type { RaceMode, RaceStatus } from "@/lib/race/speedway";
 import { playSound } from "@/lib/sound";
@@ -151,22 +151,32 @@ export function RaceScreen({ studentId, avatar, grade, garage: first, time: atFi
   function openGarage() { setResult(null); setMode("garage"); race.current?.garage(); playSound("gate"); }
   /** Anything only tried on goes back on its shelf. */
   function leaveGarage() {
-    const own = garage?.owned ?? [];
-    const last = garage?.look ?? FIRST_LOOK;
-    show(Object.fromEntries((Object.keys(look) as Slot[]).map((slot) => [slot, owns(own, slot, look[slot]) ? look[slot] : last[slot]])) as RaceLook);
+    show(paidLook(look, garage?.owned ?? [], garage?.look));
     drive();
   }
   function drive() { setResult(null); setCount(null); setMode("drive"); race.current?.free(); }
+  /** Keeps the look. When that is refused, the car goes back to what the garage really holds. */
+  async function save(next: RaceLook) {
+    if (preview) return;
+    try { await saveRaceLook(next); } catch {
+      const real = await getMyRaceCar().catch(() => null);
+      if (!real) return;
+      setGarage(real);
+      show(real.look);
+      race.current?.tune(real.owned);
+      keep(`sunsharp-race-look-${studentId}`, real.look);
+    }
+  }
   async function wear(next: RaceLook) {
     keep(`sunsharp-race-look-${studentId}`, next);
     if (!garage) return;
     setGarage({ ...garage, look: next });
-    if (!preview) await saveRaceLook(next).catch(() => {});
+    await save(next);
   }
   async function buy(part: string, next: RaceLook | null) {
     if (!garage) return;
     let after: RaceGarage = preview ? { ...garage, balance: garage.balance - priceOf(part), owned: [...garage.owned, part] } : await buyRacePart(part);
-    if (next) { after = { ...after, look: next }; keep(`sunsharp-race-look-${studentId}`, next); if (!preview) void saveRaceLook(next).catch(() => {}); }
+    if (next) { next = paidLook(next, after.owned, after.look); after = { ...after, look: next }; show(next); keep(`sunsharp-race-look-${studentId}`, next); void save(next); }
     setGarage(after);
     race.current?.tune(after.owned);
     playSound("chest");
