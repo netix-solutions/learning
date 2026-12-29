@@ -124,7 +124,7 @@ class Frame {
     const spot = (joint: Joint) => made.at[joint] ?? new Vector3();
     for (const name of JOINTS) {
       const bone = (this.joint[name] = new Bone());
-      const above = HANGS[name];
+      const above = made.wings && (name === "e0" || name === "e1") ? "body" : HANGS[name];
       bone.position.copy(spot(name));
       if (above) { bone.position.sub(spot(above)); this.joint[above].add(bone); } else this.mesh.add(bone);
     }

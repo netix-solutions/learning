@@ -6,7 +6,7 @@ import { breeze, clock, paint, TAU } from "../park/kit";
 import { Kit } from "./kit";
 import { PARTY, smooth, sparks } from "../park/site";
 import { pictures, surfaces } from "../park/surface";
-import { Toy } from "../park/toy";
+import { Beast, Toy } from "../park/toy";
 import { playSound } from "../sound";
 import { castle, LANTERN } from "./castle";
 import { BLOWER, BubbleGame, StarHunt } from "./fun";
@@ -75,7 +75,7 @@ const FOLK: { name: string; who: string; look: WizardLook; x: number; z: number;
 ];
 
 type Folk = { toy: Toy; outfit: Outfit; thing: Thing; who: string; says: string[]; said: number; home: Vector3; r: number; wait: number; held: boolean };
-type Critter = { root: Group; thing: Thing; home: Vector3; from: Vector3; to: Vector3; t: number; wait: number };
+type Critter = { root: Group; beast: Beast; thing: Thing; home: Vector3; from: Vector3; to: Vector3; t: number; wait: number };
 type Act = { t: number; seconds: number; run: (t: number, dt: number) => void; end: () => void; far: number };
 
 /** Wizard World itself. It listens to nobody: a screen tells it what the thumbs do and when time passes. */
@@ -104,6 +104,8 @@ export class World {
   private fog = new Fog(EVENING.fog, 95, 360);
   private meadow!: Meadow;
   private critters: Critter[] = [];
+  /** Animals whose bodies are still on their way. */
+  private arriving: Promise<unknown>[] = [];
   private input = { x: 0, y: 0, up: 0 };
   private frame: WizardFrame = { width: 1, height: 1, free: { left: 0, top: 0, right: 1, bottom: 1 } };
   private time = 0;
@@ -196,6 +198,7 @@ export class World {
       world.magic = new Magic(world.stage, world.paints, small);
       await world.magic.ready((x, z) => world.stage.floor(x, z, terrain(x, z) + 0.5));
       world.furnish(opened);
+      await Promise.all([...world.arriving, world.places.dragon.beast.ready, world.places.wavy.ready]);
       world.advance(0.016);
       await world.renderer.compileAsync(world.scene, world.camera);
       return world;
@@ -279,14 +282,16 @@ export class World {
 
     /* Little round creatures who hop about */
     for (const [i, [x, z, color]] of ([[44, 40, "#ff9ec8"], [54, 40, "#9adf5f"], [48, 50, "#ffd75a"], [12.4, -32, "#8fd0ff"], [68, -22, "#c79bff"], [-30, 40, "#ffb27a"]] as const).entries()) {
-      const kit = new Kit();
-      kit.ball({ color, of: "snow", at: [0, 0.48, 0], size: [0.52, 0.48, 0.5] }, 18).ball({ color: "#fff6ea", of: "plain", at: [0, 0.4, 0.14], size: [0.38, 0.33, 0.4] }, 14);
-      for (const s of [-1, 1]) kit.ball({ color: "#ffffff", of: "gloss", at: [s * 0.17, 0.64, 0.42], size: [0.12, 0.14, 0.08] }, 12).ball({ color: "#2a2038", of: "gloss", at: [s * 0.16, 0.64, 0.49], size: [0.06, 0.08, 0.04] }, 10).ball({ color, of: "snow", at: [s * 0.26, 0.06, 0.12], size: [0.17, 0.1, 0.23] }, 10).add(starGeometry(0.1, 0.04), { color: GOLD, at: [s * 0.24, 1.18, -0.05] }).bar([s * 0.14, 0.86, 0], [s * 0.24, 1.12, -0.05], 0.022, { color });
-      kit.ring(0.1, 0.02, { color: "#2a2038", at: [0, 0.5, 0.51], turn: [0, 0, Math.PI] }, Math.PI, 10, 5);
-      const root = this.yard.piece(kit, [x, terrain(x, z), z], i);
+      const beast = new Beast("wild-puff", { color }, i * 1.3);
+      const root = new Group();
+      root.position.set(x, terrain(x, z), z);
+      root.rotation.y = i;
+      root.add(beast.root);
+      this.yard.group.add(root);
+      this.arriving.push(beast.ready);
       const thing: Thing = { root, r: 0.55, tall: 1.1, kind: "creature", hit: () => playSound("hop", 1.4) };
       this.places.things.push(thing);
-      this.critters.push({ root, thing, home: new Vector3(x, 0, z), from: root.position.clone(), to: root.position.clone(), t: 1, wait: i });
+      this.critters.push({ root, beast, thing, home: new Vector3(x, 0, z), from: root.position.clone(), to: root.position.clone(), t: 1, wait: i });
     }
     this.folk.forEach(({ thing }) => this.places.things.push(thing));
     const { wavy } = this.places;
@@ -658,7 +663,8 @@ export class World {
       if (high !== this.wet) { this.wet = high; playSound(high ? "whoosh" : "splash"); for (let i = 0; i < 40; i++) this.magic.dust.add(mid.copy(wavy.root.position).setY(WATER + 0.2), "#e2f8ff", 0.2, 1.1, 5, 9, SPOUT); }
     }
     wavy.humps.instanceMatrix.needsUpdate = true;
-    wavy.neck.rotation.set(Math.sin(time * 1.1) * 0.05, Math.sin(time * 0.7) * 0.14, 0);
+    wavy.beast.update(time);
+    wavy.beast.joint.head?.rotation.set(Math.sin(time * 1.1) * 0.05, Math.sin(time * 0.7) * 0.14, 0);
     // Now and then, and for everybody who says hello with a spell, a fountain.
     if (this.squirt > 0) {
       this.squirt -= dt;
@@ -990,7 +996,7 @@ export class World {
     const { me } = this;
     for (const folk of this.folk) {
       const { toy, home } = folk;
-      folk.outfit.update(dt, time + home.x);
+      folk.outfit.update(dt);
       const near = toy.at.distanceToSquared(me.at);
       if (folk.held || near > 5200) continue;
       folk.wait -= dt;
@@ -1015,6 +1021,7 @@ export class World {
   }
   private hop(dt: number, time: number) {
     for (const c of this.critters) {
+      c.beast.update(time);
       if (this.magic.touched(c.thing)) { c.t = 1; c.from.copy(base(c.thing)); c.to.copy(c.from); c.wait = 0.8; continue; }
       if (c.t >= 1) {
         c.root.scale.y = 1 + Math.sin(time * 3 + c.home.x) * 0.03;
@@ -1042,10 +1049,13 @@ export class World {
     const { dragon } = this.places;
     const flap = this.beat;
     const rate = Math.sin(time * (flap > 0.3 ? 5 : 1.1));
-    dragon.wings.forEach((wing, i) => { const s = i ? 1 : -1; wing.rotation.z = s * (flap > 0.02 ? rate * 0.75 * flap + 0.12 : 0.55 + rate * 0.05); wing.rotation.y = s * (1 - flap) * 0.75; });
-    dragon.head.rotation.set(Math.sin(time * 0.9) * 0.06 + flap * 0.35, Math.sin(time * 0.45) * 0.3 * (1 - flap), 0);
-    dragon.tail.rotation.set(-0.02, Math.sin(time * 0.8) * 0.28, 0);
-    dragon.body.scale.y = 1 + Math.sin(time * 1.3) * 0.015;
+    dragon.beast.update(time);
+    const { e0, e1, head, tail } = dragon.beast.joint;
+    if (!e0 || !e1 || !head || !tail) return;
+    [e0, e1].forEach((wing, i) => { const s = i ? 1 : -1; wing.rotation.z = s * (flap > 0.02 ? rate * 0.75 * flap + 0.12 : 0.55 + rate * 0.05); wing.rotation.y = s * (1 - flap) * 0.75; });
+    head.rotation.set(Math.sin(time * 0.9) * 0.06 + flap * 0.35, Math.sin(time * 0.45) * 0.3 * (1 - flap), 0);
+    tail.rotation.set(-0.02, Math.sin(time * 0.8) * 0.28, 0);
+    dragon.beast.root.scale.y = 1 + Math.sin(time * 1.3) * 0.015;
   }
   /** The rings in the sky show themselves to whoever flies. */
   private stars(dt: number, time: number) {

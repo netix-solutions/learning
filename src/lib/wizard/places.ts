@@ -1,6 +1,7 @@
 import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OctahedronGeometry, SphereGeometry, TorusGeometry, Vector3, type Object3D } from "three";
 import { puffs } from "../park/build";
 import { TAU, type Triple } from "../park/kit";
+import { Beast } from "../park/toy";
 import { Kit } from "./kit";
 import { playSound } from "../sound";
 import { BELL, FOUNTAIN, LANTERN, library, SCOPE, STONES } from "./castle";
@@ -26,7 +27,7 @@ export type Places = {
   /** Round places that throw a walker into the air, or make a sound. */
   pads: Pad[];
   treasures: Map<string, { info: Treasure; root: Group; open(on: boolean, now?: boolean): void; shake(): void }>;
-  dragon: { root: Group; body: Group; wings: Group[]; head: Group; tail: Group };
+  dragon: { root: Group; beast: Beast };
   wavy: ReturnType<typeof makeWavy>;
   /** Lights this many of the crystals around the fountain. */
   crystals(count: number): void;
@@ -610,63 +611,17 @@ export const WANDERER: Treasure = { id: "chest-wander", kind: "chest", name: "My
 /** Where it goes, one place after the other. */
 export const WANDER = [[8.2, 26.6, -0.7], [22.6, -26, -0.5], [37, 30.6, 0.3], [-18.6, 26, 0.8], [-22, -52, 1.2], [58, 8.4, -1.4], [-6.6, 64, 2.4], [70, -24.6, -0.6]] as const;
 
-/** Marigold the dragon: big, round, and as gentle as a cat. Her body is built around her middle, with her nose on +z. */
+/** Marigold the dragon: big, round, and as gentle as a cat. Her nose is on +z. */
 function makeDragon(yard: Yard) {
-  const [skin, belly, wing] = ["#f2913a", "#ffe0a0", "#ffc04a"];
-  const scale = { color: skin, top: "#ffb35c", of: "gloss" as const };
   const root = new Group();
   yard.group.add(root);
   const [x, z] = [-66, 51];
   root.position.set(x, terrain(x, z), z);
   root.rotation.y = 2.35;
-  const body = new Group();
-  root.add(body);
-  const trunk = new Kit();
-  trunk.ball({ ...scale, at: [0, 1.7, 0], size: [1.45, 1.35, 2.1] }, 26).ball({ color: belly, of: "plain", at: [0, 1.35, 0.35], size: [1.2, 1.15, 1.85] }, 22);
-  for (const s of [-1, 1]) {
-    trunk.ball({ ...scale, at: [s * 1.15, 0.85, -0.95], size: [0.62, 0.95, 0.95] }, 16).ball({ ...scale, at: [s * 1.25, 0.28, -0.35], size: [0.45, 0.3, 0.75] }, 14).bar([s * 0.95, 1.2, 1.15], [s * 1.05, 0.25, 1.5], 0.34, scale).ball({ ...scale, at: [s * 1.05, 0.25, 1.65], size: [0.42, 0.27, 0.58] }, 14);
-    for (let i = -1; i <= 1; i++) trunk.cone(0.09, 0.26, { color: "#fff6e0", at: [s * 1.05 + i * 0.2, 0.2, 2.2], turn: [Math.PI / 2, 0, 0] }, 8);
-  }
-  for (let i = 0; i < 6; i++) trunk.cone(0.26 - Math.abs(i - 2) * 0.03, 0.55, { color: "#d9508f", of: "gloss", at: [0, 2.95 - Math.abs(i - 2.2) ** 2 * 0.1, 1.2 - i * 0.55], turn: [-0.25, 0, 0], size: [0.5, 1, 1] }, 8);
-  // A saddle for visitors.
-  trunk.ball({ color: "#7a3fb0", of: "plain", at: [0, 2.82, 0.55], size: [0.75, 0.24, 0.62] }, 16).ring(1.46, 0.09, { color: "#7a3fb0", at: [0, 1.7, 0.55], size: [1, 0.93, 1] }, TAU, 34, 6);
-  yard.piece(trunk, [0, 0, 0], 0, yard.paint, body);
-  const head = new Kit();
-  // The neck rises from the pivot, the head sits on top.
-  for (let i = 0; i < 6; i++) { const t = i / 5; head.ball({ ...scale, at: [0, t * 1.7, Math.sin(t * 2) * 0.75], size: 0.78 - t * 0.22 }, 16); if (i % 2) head.cone(0.16, 0.4, { color: "#d9508f", of: "gloss", at: [0, t * 1.7 + 0.4, Math.sin(t * 2) * 0.75 - 0.6 + t * 0.14], turn: [-0.9, 0, 0] }, 7); }
-  head.ball({ ...scale, at: [0, 2.35, 1.05], size: [0.88, 0.78, 0.92] }, 22).ball({ ...scale, at: [0, 2.1, 1.85], size: [0.66, 0.46, 0.68] }, 18).ball({ color: belly, of: "plain", at: [0, 1.95, 1.8], size: [0.6, 0.36, 0.66] }, 16);
-  for (const s of [-1, 1]) {
-    head.ball({ color: "#ffffff", of: "gloss", at: [s * 0.47, 2.72, 1.55], size: [0.27, 0.32, 0.2] }, 16).ball({ color: "#3a2a5a", of: "gloss", at: [s * 0.47, 2.74, 1.7], size: [0.15, 0.2, 0.1] }, 12).ball({ color: "#ffffff", at: [s * 0.43, 2.83, 1.79], size: 0.05 }, 8);
-    head.ball({ color: "#6a3a20", at: [s * 0.24, 2.3, 2.42], size: [0.08, 0.06, 0.05] }, 8).cone(0.17, 0.75, { color: "#fff0c8", at: [s * 0.45, 3.2, 0.7], turn: [-0.5, 0, s * -0.25] }, 10).ball({ color: "#ffa0b0", at: [s * 0.62, 2.28, 1.85], size: [0.12, 0.12, 0.09] }, 10);
-    head.add(new ConeGeometry(0.3, 0.8, 6), { color: wing, at: [s * 0.95, 2.6, 0.8], turn: [0, 0, s * -1.15], size: [1, 1, 0.3] });
-  }
-  head.ring(0.26, 0.035, { color: "#8a3a20", at: [0, 2.05, 2.36], turn: [0.25, 0, Math.PI], size: [1.2, 0.7, 1] }, Math.PI, 14, 5);
-  const neck = yard.piece(head, [0, 2.1, 1.6], 0, yard.paint, body);
-  const wings = [-1, 1].map((s) => {
-    const kit = new Kit();
-    // Four long fingers with skin between them.
-    const tips: Triple[] = [[s * 3.9, 1.7, 0.4], [s * 4.3, 0.5, -0.9], [s * 3.6, -0.1, -2.1], [s * 2.2, -0.3, -2.7]];
-    kit.bar([0, 0, 0], [s * 1.7, 1.25, 0.35], 0.16, scale);
-    tips.forEach((tip, i) => { kit.bar([s * 1.7, 1.25, 0.35], tip, 0.075, scale); const next = tips[i + 1] ?? [0, -0.2, -1.4]; kit.add(triangle([s * 1.7, 1.25, 0.35], tip, next as Triple, s), { color: i % 2 ? wing : "#ffd27a", of: "plain" }); });
-    kit.add(triangle([s * 1.7, 1.25, 0.35], [0, -0.2, -1.4], [0, 0, 0], s), { color: wing, of: "plain" });
-    return yard.piece(kit, [s * 0.95, 2.4, 0.1], 0, yard.paint, body);
-  });
-  const tailKit = new Kit();
-  for (let i = 0; i < 11; i++) { const t = i / 10; tailKit.ball({ ...scale, at: [Math.sin(t * 2.6) * 1.1, -t * 0.75, -t * 4.4], size: 0.85 * (1 - t) + 0.17 }, 13); if (i % 2 && i < 10) tailKit.cone(0.15 * (1.2 - t), 0.45 * (1.2 - t), { color: "#d9508f", of: "gloss", at: [Math.sin(t * 2.6) * 1.1, -t * 0.75 + 0.9 * (1 - t) + 0.12, -t * 4.4] }, 7); }
-  tailKit.add(starGeometry(0.6, 0.25), { color: "#d9508f", at: [Math.sin(2.6) * 1.1, -0.6, -4.8], of: "gloss" });
-  const tail = yard.piece(tailKit, [0, 1.35, -1.7], 0, yard.paint, body);
+  const beast = new Beast("wild-marigold", { size: 2.6 });
+  root.add(beast.root);
   yard.stage.solids.push({ x, z, r: 2.6, top: root.position.y + 3.4 });
-  return { root, body, wings, head: neck, tail };
-}
-function triangle(a: Triple, b: Triple, c: Triple, side: number) {
-  // Two sides, a hair apart, so that light falls on both.
-  const geometry = new BoxGeometry(1, 1, 1);
-  const lift = 0.03 * side;
-  const p = geometry.attributes.position;
-  const corners = [a, b, c, c];
-  for (let i = 0; i < p.count; i++) { const k = (p.getX(i) > 0 ? 1 : 0) + (p.getZ(i) > 0 ? 2 : 0); const [x, y, z] = corners[[0, 1, 3, 2][k]]; p.setXYZ(i, x, y + (p.getY(i) > 0 ? lift : -lift), z); }
-  geometry.computeVertexNormals();
-  return geometry;
+  return { root, beast };
 }
 const put = new Matrix4();
 const tone = new Color();
