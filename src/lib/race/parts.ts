@@ -1,7 +1,7 @@
 /**
- * The race car a child builds. Some parts are free, and the rest are bought once with the
+ * The race car a child builds. Two colors and the first car are free, and the rest is bought once with the
  * tokens a child gets for right answers. Names and prices are repeated in the database
- * (supabase/migrations/20261229030000_race_car.sql), and the database has the last word.
+ * (supabase/migrations/20261229050000_race_shop.sql), and the database has the last word.
  */
 export type Slot = "body" | "paint" | "stripe" | "wheels" | "wing";
 export type Boost = "engine" | "tires" | "turbo";
@@ -12,43 +12,43 @@ export const PARTS: Record<Slot, RacePart[]> = {
   paint: [
     { id: "red", name: "Red", price: 0, color: "#e5322d" },
     { id: "blue", name: "Blue", price: 0, color: "#1f62e6" },
-    { id: "yellow", name: "Yellow", price: 0, color: "#ffcb05" },
-    { id: "green", name: "Green", price: 0, color: "#21a34d" },
-    { id: "pink", name: "Pink", price: 0, color: "#f0569b" },
-    { id: "purple", name: "Purple", price: 0, color: "#7a45d6" },
-    { id: "orange", name: "Orange", price: 0, color: "#f47a1c" },
-    { id: "white", name: "White", price: 0, color: "#eef1f6" },
-    { id: "black", name: "Midnight", price: 10, color: "#1d2130" },
-    { id: "silver", name: "Silver", price: 20, color: "#b9c2cd" },
-    { id: "gold", name: "Gold", price: 25, color: "#f2b632" },
+    { id: "yellow", name: "Yellow", price: 10, color: "#ffcb05" },
+    { id: "green", name: "Green", price: 10, color: "#21a34d" },
+    { id: "pink", name: "Pink", price: 10, color: "#f0569b" },
+    { id: "purple", name: "Purple", price: 10, color: "#7a45d6" },
+    { id: "orange", name: "Orange", price: 10, color: "#f47a1c" },
+    { id: "white", name: "White", price: 10, color: "#eef1f6" },
+    { id: "black", name: "Midnight", price: 20, color: "#1d2130" },
+    { id: "silver", name: "Silver", price: 30, color: "#b9c2cd" },
+    { id: "gold", name: "Gold", price: 40, color: "#f2b632" },
   ],
   stripe: [
     { id: "none", name: "Plain", price: 0 },
-    { id: "lines", name: "Racing stripes", price: 5 },
-    { id: "star", name: "Stars", price: 10 },
-    { id: "bolt", name: "Lightning", price: 10 },
-    { id: "flames", name: "Flames", price: 15 },
+    { id: "lines", name: "Racing stripes", price: 15 },
+    { id: "star", name: "Stars", price: 20 },
+    { id: "bolt", name: "Lightning", price: 20 },
+    { id: "flames", name: "Flames", price: 25 },
   ],
   wheels: [
     { id: "steel", name: "Steel wheels", price: 0 },
-    { id: "red", name: "Red wheels", price: 5 },
-    { id: "gold", name: "Gold wheels", price: 10 },
-    { id: "glow", name: "Glow wheels", price: 15 },
+    { id: "red", name: "Red wheels", price: 10 },
+    { id: "gold", name: "Gold wheels", price: 20 },
+    { id: "glow", name: "Glow wheels", price: 30 },
   ],
   wing: [
     { id: "none", name: "No wing", price: 0 },
-    { id: "small", name: "Small wing", price: 10 },
-    { id: "big", name: "Big wing", price: 15 },
+    { id: "small", name: "Small wing", price: 15 },
+    { id: "big", name: "Big wing", price: 25 },
   ],
   body: [
     { id: "roadster", name: "Roadster", price: 0 },
-    { id: "formula", name: "Formula car", price: 30 },
-    { id: "rocket", name: "Rocket car", price: 40 },
+    { id: "formula", name: "Formula car", price: 60 },
+    { id: "rocket", name: "Rocket car", price: 90 },
   ],
 };
 /** Three steps each, one after the other. */
 export const LEVELS = 3;
-export const LEVEL_PRICES = [10, 20, 30];
+export const LEVEL_PRICES = [15, 30, 45];
 export const BOOSTS: { id: Boost; name: string; does: string }[] = [
   { id: "engine", name: "Engine", does: "Go faster" },
   { id: "tires", name: "Tires", does: "Zoom through turns" },
