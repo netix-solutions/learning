@@ -1,9 +1,11 @@
-import { AdditiveBlending, Color, ConeGeometry, ExtrudeGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Shape, SphereGeometry, Vector3, type Material } from "three";
+import { AdditiveBlending, Color, ConeGeometry, ExtrudeGeometry, Group, type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Shape, Vector3, type Material } from "three";
 import { Kit, TAU, type Triple } from "../park/kit";
 import type { Surface } from "../park/surface";
 import { PARTS, type RaceLook } from "./parts";
 
-const TIRE = "#23252b";
+const TIRE = "#2b2e35";
+/** The ribs across a tire, light enough to be seen rolling on a dark road. */
+const TREAD = "#565b66";
 const DARK = "#2a2d36";
 const CHROME = "#c9ced4";
 const CREAM = "#fff6e3";
@@ -32,15 +34,18 @@ const flame = (() => {
 })();
 const cut = (shape: Shape) => new ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: false, curveSegments: 6 });
 
+/** A thin fender that follows the top of a wheel and leaves the rest of the wheel in sight, also from behind. */
+const fender = (kit: Kit, coat: { color: string; of: Surface }, [x, z]: [number, number], radius: number, wide: number) =>
+  kit.ring(radius + 0.11, 0.07, { ...coat, at: [x, radius, z], turn: [0, Math.PI / 2, Math.PI * 0.16], size: [1, 1, (wide * 0.56) / 0.07] }, Math.PI * 0.68, 20, 8);
+
 const SHELLS: Record<string, Shell> = {
   roadster: {
     seat: [0, 0.5, -0.42], wing: [0, 0.98, -1.68], pipes: [[-0.45, 0.4, -1.98], [0.45, 0.4, -1.98]],
-    wheels: { radius: 0.42, wide: 0.34, at: [[-0.88, 1.18], [0.88, 1.18], [-0.88, -1.2], [0.88, -1.2]] },
+    wheels: { radius: 0.46, wide: 0.42, at: [[-1, 1.16], [1, 1.16], [-1.02, -1.18], [1.02, -1.18]] },
     deck: { top: 0.983, front: 1.74, back: 0.5, lean: 0.1, half: 0.62 }, side: { x: 0.885, y: 0.62, z: -0.05, tall: 0.2 },
     build(kit, coat, trim) {
       kit.box(1.74, 0.42, 3.7, { ...coat, at: [0, 0.55, 0] }, 0.2, 4).box(1.42, 0.24, 1.5, { ...coat, at: [0, 0.8, 1.06], turn: [0.1, 0, 0] }, 0.11, 4).box(1.5, 0.3, 0.92, { ...coat, at: [0, 0.83, -1.34], turn: [-0.05, 0, 0] }, 0.13, 4);
-      // Round arches over the wheels.
-      for (const x of [-0.8, 0.8]) for (const z of [1.18, -1.2]) kit.add(new SphereGeometry(1, 18, 10), { ...coat, at: [x, 0.62, z], size: [0.24, 0.38, 0.62] });
+      for (const at of this.wheels.at) fender(kit, coat, at, 0.46, 0.42);
       kit.box(1.2, 0.1, 1.05, { color: DARK, at: [0, 0.75, -0.36] }, 0.04).box(1.06, 0.62, 0.18, { color: trim, at: [0, 0.98, -0.88], turn: [-0.2, 0, 0], of: "plain" }, 0.08);
       kit.box(1.3, 0.36, 0.05, { color: "#bfe3f2", at: [0, 1.06, 0.34], turn: [-0.62, 0, 0], of: "glass" }, 0.03);
       for (const x of [-0.66, 0.66]) kit.bar([x, 0.9, 0.5], [x * 0.98, 1.24, 0.22], 0.03, { color: CHROME, of: "steel" });
@@ -71,16 +76,18 @@ const SHELLS: Record<string, Shell> = {
   },
   rocket: {
     seat: [0, 0.62, -0.1], wing: [0, 1.12, -1.6], pipes: [[-0.42, 0.68, -2.2], [0.42, 0.68, -2.2]],
-    wheels: { radius: 0.44, wide: 0.36, at: [[-0.86, 1.2], [0.86, 1.2], [-0.95, -1.25], [0.95, -1.25]] },
+    wheels: { radius: 0.48, wide: 0.44, at: [[-0.98, 1.2], [0.98, 1.2], [-1.04, -1.25], [1.04, -1.25]] },
     deck: { top: 1.082, front: 1.7, back: 0.68, lean: 0.085, half: 0.32 }, side: { x: 0.735, y: 0.72, z: 0.1, tall: 0.2 },
     build(kit, coat, trim) {
       kit.ball({ ...coat, at: [0, 0.66, 0.1], size: [0.72, 0.42, 2.3] }, 28).box(1.42, 0.46, 1.9, { ...coat, at: [0, 0.62, -0.7] }, 0.2, 4).cone(0.2, 0.62, { color: trim, of: "gloss", at: [0, 0.66, 2.5], turn: [Math.PI / 2, 0, 0] }, 18);
       for (const s of [-1, 1]) {
         // Jet engines at both sides, open at the back.
         kit.rod(0.3, 0.27, 1.5, { ...coat, at: [s * 0.42, 0.68, -1.34], turn: [Math.PI / 2, 0, 0] }, 20).rod(0.33, 0.29, 0.26, { color: CHROME, of: "steel", at: [s * 0.42, 0.68, -2.06], turn: [Math.PI / 2, 0, 0] }, 20).rod(0.24, 0.24, 0.04, { color: "#ffb347", at: [s * 0.42, 0.68, -2.19], turn: [Math.PI / 2, 0, 0] }, 18);
-        kit.box(0.07, 0.72, 0.72, { color: trim, of: "gloss", at: [s * 0.78, 1.05, -1.62], turn: [-0.42, 0, -s * 0.3] }, 0.03).ball({ ...coat, at: [s * 0.8, 0.62, 1.2], size: [0.22, 0.34, 0.6] }, 16).ball({ ...coat, at: [s * 0.88, 0.62, -1.25], size: [0.22, 0.36, 0.64] }, 16);
+        kit.box(0.07, 0.72, 0.72, { color: trim, of: "gloss", at: [s * 0.78, 1.05, -1.62], turn: [-0.42, 0, -s * 0.3] }, 0.03);
+        for (const z of [1.2, -1.25]) kit.bar([s * 0.3, 0.5, z], [s * 0.9, 0.48, z], 0.07, { color: DARK });
         kit.ball({ color: "#fff6d2", of: "glass", at: [s * 0.42, 0.74, 1.72], size: [0.13, 0.1, 0.16] }, 12);
       }
+      for (const at of this.wheels.at) fender(kit, coat, at, 0.48, 0.44);
       kit.box(0.94, 0.1, 1, { color: DARK, at: [0, 0.95, -0.2] }, 0.04).box(0.86, 0.56, 0.18, { color: trim, at: [0, 1.12, -0.68], turn: [-0.2, 0, 0] }, 0.08).box(0.92, 0.32, 0.05, { color: "#bfe3f2", of: "glass", at: [0, 1.14, 0.42], turn: [-0.75, 0, 0] }, 0.02).ring(0.17, 0.03, { color: DARK, at: [0, 1.1, 0.16], turn: [-0.7, 0, 0] }, TAU, 18, 6);
     },
   },
@@ -155,6 +162,7 @@ export class Car {
     const wheel = new Kit();
     const rim = RIMS[look.wheels] ?? RIMS.steel;
     wheel.ring(radius * 0.72, radius * 0.28, { color: TIRE, turn: [0, Math.PI / 2, 0], size: [1, 1, (wide / radius) * 1.75] }, TAU, 26, 8);
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; wheel.box(wide * 0.62, radius * 0.05, radius * 0.14, { color: TREAD, of: "plain", at: [0, Math.sin(a) * radius * 0.985, Math.cos(a) * radius * 0.985], turn: [Math.PI / 2 - a, 0, 0] }, 0.01, 1); }
     wheel.rod(radius * 0.62, radius * 0.62, wide * 0.62, { ...rim, color: DARK, of: "plain", turn: [0, 0, Math.PI / 2] }, 22);
     for (const s of [-1, 1]) {
       for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; wheel.bar([s * wide * 0.36, 0, 0], [s * wide * 0.36, Math.sin(a) * radius * 0.6, Math.cos(a) * radius * 0.6], radius * 0.1, rim); }

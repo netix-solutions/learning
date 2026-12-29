@@ -4,17 +4,17 @@ insert into auth.users(id,email,raw_user_meta_data) values
 ('00000000-0000-4000-8000-000000007001','race-test@example.invalid','{"role":"student","grade":"K","display_name":"Race Test","avatar":"fox"}'),
 ('00000000-0000-4000-8000-000000007002','race-other@example.invalid','{"role":"student","grade":"5","display_name":"Other Child"}');
 insert into attempts(student_id,question_id,subject_id,selected_index,is_correct,xp_earned)
-select '00000000-0000-4000-8000-000000007001',q.id,q.subject_id,0,true,0 from (select * from questions where grade='K' limit 1) q cross join generate_series(1,40);
+select '00000000-0000-4000-8000-000000007001',q.id,q.subject_id,0,true,0 from (select * from questions where grade='K' limit 1) q cross join generate_series(1,65);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000007001',true);
 do $$declare s jsonb; start int; plain jsonb:='{"body":"roadster","paint":"blue","stripe":"none","wheels":"steel","wing":"none"}';begin
  s:=get_my_race_car(); start:=(s->>'balance')::int;
- if start<>40 or s->'owned'<>'[]' or s->>'cup'<>'0' or s->'look'<>'null' then raise exception 'Starting state wrong: %',s;end if;
+ if start<>65 or s->'owned'<>'[]' or s->>'cup'<>'0' or s->'look'<>'null' then raise exception 'Starting state wrong: %',s;end if;
  begin perform buy_race_part('engine-2');raise exception 'TEST FAIL: skipped a step';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end;
  s:=buy_race_part('engine-1'); s:=buy_race_part('engine-1');
- if (s->>'balance')::int<>start-10 or s->'owned'<>'["engine-1"]' then raise exception 'Engine wrong or charged twice: %',s;end if;
+ if (s->>'balance')::int<>start-15 or s->'owned'<>'["engine-1"]' then raise exception 'Engine wrong or charged twice: %',s;end if;
  s:=buy_race_part('engine-2');
- if (s->>'balance')::int<>start-30 then raise exception 'Second step wrong: %',s;end if;
+ if (s->>'balance')::int<>start-45 then raise exception 'Second step wrong: %',s;end if;
  begin perform buy_race_part('engine-3');raise exception 'TEST FAIL: overspend';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end;
  begin perform buy_race_part('nothing');raise exception 'TEST FAIL: no such part';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end;
  begin perform buy_race_part(null);raise exception 'TEST FAIL: null part';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end;
@@ -23,6 +23,7 @@ do $$declare s jsonb; start int; plain jsonb:='{"body":"roadster","paint":"blue"
  begin perform set_race_look(plain||'{"stripe":"star"}');raise exception 'TEST FAIL: wore an unpaid part';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end;
  begin perform set_race_look('{"paint":"blue"}');raise exception 'TEST FAIL: half a car';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end;
  begin perform set_race_look(null);raise exception 'TEST FAIL: null look';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end;
+ begin perform set_race_look(plain||'{"paint":"green"}');raise exception 'TEST FAIL: wore an unpaid color';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end;
  s:=buy_race_part('stripe-star'); s:=set_race_look(plain||'{"stripe":"star","extra":"x"}');
  if s->'look'<>plain||'{"stripe":"star"}' or (s->>'balance')::int<>0 then raise exception 'Bought part not worn: %',s;end if;
  begin perform win_race_cup(2);raise exception 'TEST FAIL: skipped a cup';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end;

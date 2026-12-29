@@ -14,7 +14,7 @@ import { playSound } from "../sound";
 import { Car } from "./car";
 import { carPower, CUPS, LAPS, RACERS, type CarPower, type RaceLook } from "./parts";
 import { build, gridSpot, PADS, PIT, type Scenery } from "./scenery";
-import { beside, CURB, EDGE, floor, HALF, isBridge, LENGTH, nearest, roadAt, terrain, turnTo, type Near } from "./track";
+import { beside, COUNT, CURB, EDGE, floor, HALF, isBridge, LENGTH, nearest, roadAt, terrain, turnTo, UNDER, wallAt, type Near } from "./track";
 
 const damp = (from: number, to: number, speed: number, dt: number) => to + (from - to) * Math.exp(-speed * dt);
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -56,7 +56,7 @@ const RIVAL_LOOKS: RaceLook[] = [
   { body: "formula", paint: "orange", stripe: "lines", wheels: "steel", wing: "big" },
 ];
 /** Drives along the road by itself, `s` meters from the start and `lat` beside the middle. */
-type Rival = { car: Car; toy: Toy; s: number; lat: number; lane: number; v: number; top: number; grip: number; gone: number; bump: number; out: boolean; beat: number };
+type Rival = { car: Car; toy: Toy; s: number; lat: number; lane: number; v: number; top: number; grip: number; gone: number; bump: number; out: boolean; beat: number; aside: number };
 
 /**
  * The speedway: a 3D world of its own, with one car to drive and others to race. It listens
@@ -73,7 +73,9 @@ export class Speedway {
   onEvent: (event: RaceEvent) => void = () => {};
   power: CarPower = carPower([]);
   /** Where the child's car is and how it moves. */
-  readonly me = { at: new Vector3(), yaw: 0, v: 0, up: 0, air: 0, near: nearest(0, 65) as Near, s: 0, gone: 0, steer: 0, turbo: 0, push: 0, charge: 1, pitch: 0, roll: 0, bumped: 0 };
+  readonly me = { at: new Vector3(), yaw: 0, v: 0, up: 0, air: 0, near: nearest(0, 65) as Near, s: 0, gone: 0, steer: 0, turbo: 0, push: 0, charge: 1, pitch: 0, roll: 0, bumped: 0, side: 0, slid: 0, still: 0 };
+  /** Where the car was when it last got anywhere. */
+  private moved = new Vector3();
   readonly rivals: Rival[] = [];
   scenery!: Scenery;
 
@@ -145,7 +147,7 @@ export class Speedway {
     await toy.become(name);
     const car = new Car(this.paints);
     car.dress(RIVAL_LOOKS[i]);
-    this.rivals[i] = { car, toy, s: 0, lat: 0, lane: 0, v: 0, top: 13, grip: 12, gone: 0, bump: 0, out: true, beat: i * 1.9 };
+    this.rivals[i] = { car, toy, s: 0, lat: 0, lane: 0, v: 0, top: 13, grip: 12, gone: 0, bump: 0, out: true, beat: i * 1.9, aside: 0 };
     this.scene.add(car.root, toy.root);
   }
   private furnish() {
@@ -307,7 +309,7 @@ export class Speedway {
     }
 
     /* Direction */
-    const rate = me.steer * 1.9 * Math.min(1, Math.abs(me.v) / 6) * (1 - Math.min(0.42, Math.abs(me.v) / 70)) * Math.sign(me.v || 1);
+    const rate = me.steer * 1.9 * Math.max(race || done ? 0 : 0.4 * long, Math.min(1, Math.abs(me.v) / 6)) * (1 - Math.min(0.42, Math.abs(me.v) / 70)) * Math.sign(me.v || 1);
     let turned = -rate * dt;
     if (me.near.far < HALF + CURB + 4 && me.v > 1 && !me.air) {
       const road = roadAt(me.s);
@@ -333,20 +335,24 @@ export class Speedway {
     const from = { x: me.at.x, z: me.at.z, y: me.at.y };
     me.at.x += Math.sin(me.yaw) * me.v * dt;
     me.at.z += Math.cos(me.yaw) * me.v * dt;
-    const high = isBridge(me.near.index) && Math.abs(me.at.y - beside(me.s, 0)[1]) < 2;
-    me.near = race || done || high || me.near.far < HALF + CURB + 2 ? nearest(me.at.x, me.at.z, me.near.index) : nearest(me.at.x, me.at.z, undefined, me.at.y);
-    const wall = isBridge(me.near.index) && me.near.far < HALF + CURB + 3 && me.at.y > 1.2 ? HALF - 0.45 : race || done ? HALF + 6.5 : Infinity;
+    const above = me.at.y - beside(me.s, 0)[1];
+    const high = isBridge(me.near.index) && above > -UNDER && above < 2;
+    me.near = race || done || high || (me.near.far < HALF + CURB + 2 && above > -UNDER) ? nearest(me.at.x, me.at.z, me.near.index) : nearest(me.at.x, me.at.z, undefined, me.at.y);
+    const wall = race || done || high || me.near.far < HALF + CURB + 0.5 ? wallAt(me.near.index, race || done) : Infinity;
     if (Math.abs(me.near.lat) > wall) {
-      const [x, , z] = beside(me.near.s, Math.sign(me.near.lat) * wall);
+      const side = Math.sign(me.near.lat);
+      // Never farther out than before, and back in without a jump.
+      const [x, , z] = beside(me.near.s, side * Math.max(wall, Math.min(Math.abs(me.near.lat), Math.abs(lat)) - 6 * dt));
       me.at.x = x;
       me.at.z = z;
       me.near = nearest(x, z, me.near.index);
-      me.v *= Math.exp(-1.3 * dt);
+      me.v *= Math.exp(-0.5 * dt);
       const road = roadAt(me.near.s);
       const way = Math.cos(me.yaw - road.yaw) > 0 ? road.yaw : road.yaw + Math.PI;
-      me.yaw += turnTo(me.yaw, way) * (1 - Math.exp(-6 * dt));
+      me.yaw += turnTo(me.yaw, way) * (1 - Math.exp(-7 * dt));
     }
     me.bumped = Math.max(0, me.bumped - dt);
+    me.slid = Math.max(0, me.slid - dt);
     if (!high) for (const { x, z, r } of this.scenery.solids) {
       const [dx, dz] = [me.at.x - x, me.at.z - z];
       const keep = r + REACH;
@@ -354,19 +360,15 @@ export class Speedway {
       if (d >= keep) continue;
       me.at.x = x + (dx / d) * keep;
       me.at.z = z + (dz / d) * keep;
-      // Head on it stops, and along the side it only rubs.
-      const into = Math.max(0, -(dx * Math.sin(me.yaw) + dz * Math.cos(me.yaw)) / d) * Math.sign(me.v || 1);
-      this.bump(Math.abs(me.v) * Math.abs(into));
-      me.v *= 1 - 0.75 * Math.abs(into);
-      if (me.v > 0) me.yaw += turnTo(me.yaw, Math.atan2(dx, dz)) * Math.min(1, 3 * dt);
+      this.slide(dx / d, dz / d, dt);
     }
     const r = Math.hypot(me.at.x, me.at.z);
-    if (r > EDGE) { me.at.x *= EDGE / r; me.at.z *= EDGE / r; me.v *= Math.exp(-3 * dt); }
+    if (r > EDGE) { me.at.x *= EDGE / r; me.at.z *= EDGE / r; this.slide(-me.at.x / EDGE, -me.at.z / EDGE, dt); }
     for (const other of this.rivals) if (other.out) this.touch(other);
 
     /* Ground, ramps and flying */
     let ground = floor(me.at.x, me.at.z, me.near);
-    if (!me.air && ground - from.y > 0.9) {
+    if (!me.air && ground - from.y > 1.1) {
       // The high end of a ramp is a wall.
       this.bump(Math.abs(me.v));
       me.at.x = from.x;
@@ -375,7 +377,7 @@ export class Speedway {
       me.near = nearest(from.x, from.z, me.near.index);
       ground = from.y;
     }
-    if (!me.air && me.at.y - ground > 0.35 && me.v > 5) { me.air = 0.001; playSound("whoosh", 1.25); }
+    if (!me.air && me.at.y - ground > 0.7 && me.v > 5) { me.air = 0.001; playSound("whoosh", 1.25); }
     if (me.air) {
       me.air += dt;
       me.up -= GRAVITY * dt;
@@ -391,8 +393,26 @@ export class Speedway {
         me.air = me.up = 0;
       }
     } else {
-      me.up = dt > 0 ? clamp((ground - me.at.y) / dt, -4, 8.5) : 0;
-      me.at.y = ground;
+      // The springs soften every small step in the ground.
+      const next = this.fresh ? ground : damp(me.at.y, ground, 20, dt);
+      me.up = dt > 0 ? clamp((next - me.at.y) / dt, -4, 8.5) : 0;
+      me.at.y = next;
+    }
+
+    /* Whoever pushes and gets nowhere is put back on the road */
+    if (me.air || (!push && !back) || Math.hypot(me.at.x - this.moved.x, me.at.z - this.moved.z) > 1.5) { this.moved.copy(me.at); me.still = 0; }
+    else if ((me.still += dt) > 1.6) {
+      const spot = race || high ? me.near : nearest(me.at.x, me.at.z);
+      const road = roadAt(spot.s);
+      const [x, , z] = beside((spot.index / COUNT) * LENGTH, 0);
+      const { gone, s, charge } = me;
+      this.put(x, z, Math.cos(me.yaw - road.yaw) > 0 || race ? road.yaw : road.yaw + Math.PI, 4);
+      if (race || high) { me.near = spot; me.s = spot.s; me.at.y = floor(x, z, spot); }
+      Object.assign(me, { gone: gone + between(s, me.s), charge });
+      this.moved.copy(me.at);
+      me.still = 0;
+      playSound("whoosh", 1.1);
+      return;
     }
 
     /* Arrows on the road, and how far the race has come */
@@ -404,6 +424,22 @@ export class Speedway {
 
     this.dust -= dt;
     if (grass && Math.abs(me.v) > 5 && this.dust < 0) { this.dust = 0.08; sparks.burst(me.at.clone().add(tmp.set(-Math.sin(me.yaw) * 1.5, 0.15, -Math.cos(me.yaw) * 1.5)), ["#8bbf57", "#b9a679", "#6ea043"], 2, 2, 0.11, true); }
+  }
+  /** Against something solid the car turns along it and keeps going, so nobody gets stuck. x and z point away from it. */
+  private slide(x: number, z: number, dt: number) {
+    const { me } = this;
+    const into = -(x * Math.sin(me.yaw) + z * Math.cos(me.yaw)) * Math.sign(me.v || 1);
+    if (into <= 0) return;
+    if (!me.bumped) { this.bump(Math.abs(me.v) * into); me.v *= 1 - 0.6 * into; }
+    if (me.v < 0) { me.v = 0; return; }
+    const along = Math.atan2(x, z);
+    // To the side the car already leans to, or the side the child steers to.
+    const lean = turnTo(along + Math.PI, me.yaw) - me.steer * 0.8;
+    // It keeps to that side for a moment, or it would swing to and fro between two trees.
+    if (!me.slid) me.side = lean < 0 ? 1 : -1;
+    me.slid = 0.7;
+    me.yaw += turnTo(me.yaw, along + (me.side * Math.PI) / 2) * (1 - Math.exp(-5 * me.push * dt));
+    me.v = Math.min(me.v, 4 + 14 * (1 - into));
   }
   private bump(hard: number) {
     const { me } = this;
@@ -460,18 +496,18 @@ export class Speedway {
       r.gone += went;
       const across = clamp((r.lane - r.lat) * 1.5, -3.2, 3.2);
       r.lat += across * dt * Math.min(1, r.v / 6);
-      this.pose(r, Math.atan2(across, Math.max(6, r.v)), dt);
-      r.car.roll(went, clamp(across * 0.12 - roadAt(r.s).bend * 9, -1, 1));
-    } else this.pose(r, 0, dt);
+      r.aside = damp(r.aside, Math.atan2(across, Math.max(6, r.v)), 6, dt);
+      this.pose(r);
+      r.car.roll(went, clamp(r.aside * 2 - roadAt(r.s).bend * 9, -1, 1));
+    } else { r.aside = 0; this.pose(r); }
   }
-  private pose(r: Rival, aside: number, dt: number) {
+  private pose(r: Rival) {
     const road = roadAt(r.s);
     const { root } = r.car;
     root.position.set(...beside(r.s, r.lat));
     const slope = Math.atan2(roadAt(r.s + 1.4).y - roadAt(r.s - 1.4).y, 2.8);
-    root.rotation.set(-slope, road.yaw - aside, -Math.atan(road.bank) + (r.bump > 0 ? Math.sin(r.bump * 22) * 0.05 : 0), "YXZ");
+    root.rotation.set(-slope, road.yaw - r.aside, -Math.atan(road.bank) + (r.bump > 0 ? Math.sin(r.bump * 22) * 0.05 : 0), "YXZ");
     r.toy.carry(r.car.seat(tmp), root.quaternion, 1 + Math.sin(this.time * 9 + r.beat) * 0.012 * Math.min(1, r.v / 8));
-    void dt;
   }
 
   private rank() {

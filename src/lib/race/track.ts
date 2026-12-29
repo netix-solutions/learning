@@ -29,7 +29,13 @@ const banks = soften(bends.map((bend) => Math.max(-0.13, Math.min(0.13, bend * 3
 const heights = soften(spots.map((p) => Math.max(0, p.y)), 5);
 /** The road stands on pillars here, between walls. */
 const HIGH = 1.9;
+/** Whoever is this far below the road drives under it. */
+export const UNDER = 1;
 export const isBridge = (i: number) => heights[wrapIndex(i)] > HIGH;
+
+/** How far from the middle a car can go: up to the walls of the bridge, and in a race up to the curb. Close to the bridge it narrows bit by bit. */
+const narrow = [false, true].map((race) => spots.map((_, i) => { let room = race ? HALF + 0.9 : Infinity; for (let k = -16; k <= 16; k++) if (isBridge(i + k)) room = Math.min(room, HALF - 0.45 + Math.abs(k) * 0.12); return room; }));
+export const wallAt = (i: number, race: boolean) => narrow[race ? 1 : 0][wrapIndex(i)];
 
 export type RoadPoint = { x: number; y: number; z: number; yaw: number; bend: number; bank: number };
 /** The middle of the road, any number of meters from the start. */
@@ -54,7 +60,7 @@ export function nearest(x: number, z: number, from?: number, y?: number): Near {
   let best = Infinity;
   const look = (i: number) => { const p = spots[i]; const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < best) { best = d; index = i; } };
   if (from !== undefined) for (let k = -9; k <= 9; k++) look(wrapIndex(from + k));
-  else for (let i = 0; i < COUNT; i++) if (y === undefined ? !isBridge(i) : Math.abs(heights[i] - y) < 2.4) look(i);
+  else for (let i = 0; i < COUNT; i++) if (y === undefined ? !isBridge(i) : heights[i] - y < UNDER && y - heights[i] < 2.4) look(i);
   const p = spots[index];
   const yaw = yaws[index];
   const dx = x - p.x;
@@ -118,5 +124,10 @@ export function terrain(x: number, z: number) {
 export function floor(x: number, z: number, near: Near) {
   if (Math.abs(near.lat) <= HALF + CURB && near.far <= HALF + CURB + 1) return beside(near.s, near.lat)[1];
   const ramp = rampAt(x, z);
-  return terrain(x, z) + (ramp ? ramp.rise : 0);
+  const land = terrain(x, z) + (ramp ? ramp.rise : 0);
+  // From the curb down to the grass, or up to it, over the width of a car.
+  const out = Math.min(Math.abs(near.lat), near.far + 0.2) - HALF - CURB;
+  if (out >= 2.2 || isBridge(near.index)) return land;
+  const curb = beside(near.s, Math.sign(near.lat) * (HALF + CURB))[1];
+  return Math.abs(curb - land) > 1.2 ? land : land + (curb - land) * (1 - smooth(0, 2.2, Math.max(0, out)));
 }

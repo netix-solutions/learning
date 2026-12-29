@@ -101,7 +101,9 @@ export function openRace(host: HTMLElement, { avatar, look, owned, onReady, onEv
     strikes = 0;
     level = pace > HOPELESS_MS ? levels.length - 1 : level + 1;
     if (level === levels.length - 1) way.thin();
+    // A new size empties the picture, so it is drawn again before anyone sees it.
     arrange();
+    way.draw();
   };
   const hide = () => { if (document.hidden) motor.hush(); };
   document.addEventListener("visibilitychange", hide);
