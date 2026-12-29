@@ -6,13 +6,15 @@ import { RacePicture } from "@/components/race/RacePicture";
 import { Icon } from "@/components/ui/Icon";
 import { LandPicture } from "@/components/world/LandPicture";
 import { WorldDialog } from "@/components/world/WorldDialog";
+import { WizardPicture } from "@/components/wizard/WizardArt";
 import { answersTo, chestsOpen, LAND_STEPS, LANDS, landsOpen, moreAnswers, type Progress } from "@/lib/journey";
+import { WORLD_NAME } from "@/lib/wizard/spells";
 
-/** Every land on the trail, and the race track. Open ones can be visited any time. */
-export function LandMap({ progress, here, track, onVisit, onClose }: { progress: Progress; /** Where the race track is. */ track: string; here: number; onVisit: (land: number) => void; onClose: () => void }) {
+/** Every land on the trail, the race track and Wizard World. Open ones can be visited any time. */
+export function LandMap({ progress, here, track, wizards, onVisit, onClose }: { progress: Progress; /** Where the race track is. */ track: string; /** Where Wizard World is. */ wizards: string; here: number; onVisit: (land: number) => void; onClose: () => void }) {
   const { steps, gate } = progress;
   const open = landsOpen(steps);
-  return <WorldDialog title="My map" say={`This is your map. ${open === 1 ? "One land is" : `${open} lands are`} open. Tap a picture to go there and stay as long as you like. The race track is always open.`} onClose={onClose}>
+  return <WorldDialog title="My map" say={`This is your map. ${open === 1 ? "One land is" : `${open} lands are`} open. Tap a picture to go there and stay as long as you like. ${WORLD_NAME} and the race track are always open.`} onClose={onClose}>
     <GridPager
       label="Lands"
       minWidth={138}
@@ -22,6 +24,13 @@ export function LandMap({ progress, here, track, onVisit, onClose }: { progress:
       gap={10}
       aspect={1.15}
       items={[{
+        key: "wizard",
+        node: <Link href={wizards} className="map-land map-race" aria-label={`${WORLD_NAME}, magic spells`}>
+          <span className="map-land-picture"><WizardPicture id="castle" sizes="260px" /></span>
+          <strong>{WORLD_NAME}</strong>
+          <span className="map-land-left">Magic spells</span>
+        </Link>,
+      }, {
         key: "race",
         node: <Link href={track} className="map-land map-race" aria-label="Sunny Speedway, race cars">
           <span className="map-land-picture"><RacePicture id="track" sizes="260px" /></span>
