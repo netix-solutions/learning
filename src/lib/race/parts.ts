@@ -60,6 +60,8 @@ export const FIRST_LOOK: RaceLook = { body: "roadster", paint: "red", stripe: "n
 export type RaceGarage = { balance: number; owned: string[]; look: RaceLook; cup: number };
 export const levelOf = (owned: string[], boost: Boost) => { let level = 0; while (level < LEVELS && owned.includes(`${boost}-${level + 1}`)) level++; return level; };
 export const owns = (owned: string[], slot: Slot, id: string) => PARTS[slot].some((part) => part.id === id && (!part.price || owned.includes(`${slot}-${id}`)));
+/** The look with every part the child does not own put back to the one in `last`, or to the free one. */
+export const paidLook = (look: RaceLook, owned: string[], last = FIRST_LOOK) => Object.fromEntries((Object.keys(look) as Slot[]).map((slot) => [slot, [look, last, FIRST_LOOK].find((from) => owns(owned, slot, from[slot]))![slot]])) as RaceLook;
 /** Keeps only what exists, so an old or broken look still gives a car. */
 export function readLook(data: unknown): RaceLook {
   const given = (data ?? {}) as Partial<RaceLook>;
