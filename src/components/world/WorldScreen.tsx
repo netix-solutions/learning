@@ -172,7 +172,7 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
       <button type="button" onClick={() => setPanel("toys")} className="world-door"><span className="world-door-picture"><Avatar id={me} /></span><span>Toys</span></button>
       {book && <button type="button" onClick={() => setPanel("friends")} className="world-door"><span className="world-door-picture">{along.length ? <Avatar id={along[along.length - 1].image} /> : <Icon name="plus" size={30} />}</span><span>Friends</span></button>}
     </nav>}
-    {panel === "map" && <LandMap progress={progress} here={here} onVisit={visit} onClose={() => setPanel(null)} />}
+    {panel === "map" && <LandMap progress={progress} here={here} track={preview ? "/world-preview/race" : "/world/race"} onVisit={visit} onClose={() => setPanel(null)} />}
     {panel === "toys" && <ToyShop avatar={me} book={book} preview={preview} onBook={keep} onBecome={become} onClose={() => setPanel(null)} />}
     {panel === "friends" && book && <FriendShop avatar={me} book={book} preview={preview} onBook={keep} onMeet={(friend) => meet(friend.name)} onClose={() => setPanel(null)} />}
   </main>;

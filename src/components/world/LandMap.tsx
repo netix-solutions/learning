@@ -1,16 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { GridPager } from "@/components/app/GridPager";
+import { RacePicture } from "@/components/race/RacePicture";
 import { Icon } from "@/components/ui/Icon";
 import { LandPicture } from "@/components/world/LandPicture";
 import { WorldDialog } from "@/components/world/WorldDialog";
 import { answersTo, chestsOpen, LAND_STEPS, LANDS, landsOpen, moreAnswers, type Progress } from "@/lib/journey";
 
-/** Every land on the trail. Open ones can be visited any time. */
-export function LandMap({ progress, here, onVisit, onClose }: { progress: Progress; here: number; onVisit: (land: number) => void; onClose: () => void }) {
+/** Every land on the trail, and the race track. Open ones can be visited any time. */
+export function LandMap({ progress, here, track, onVisit, onClose }: { progress: Progress; /** Where the race track is. */ track: string; here: number; onVisit: (land: number) => void; onClose: () => void }) {
   const { steps, gate } = progress;
   const open = landsOpen(steps);
-  return <WorldDialog title="My map" say={`This is your map. ${open === 1 ? "One land is" : `${open} lands are`} open. Tap a picture to go there and stay as long as you like.`} onClose={onClose}>
+  return <WorldDialog title="My map" say={`This is your map. ${open === 1 ? "One land is" : `${open} lands are`} open. Tap a picture to go there and stay as long as you like. The race track is always open.`} onClose={onClose}>
     <GridPager
       label="Lands"
       minWidth={138}
@@ -19,7 +21,14 @@ export function LandMap({ progress, here, onVisit, onClose }: { progress: Progre
       maxCols={4}
       gap={10}
       aspect={1.15}
-      items={LANDS.map((land, i) => {
+      items={[{
+        key: "race",
+        node: <Link href={track} className="map-land map-race" aria-label="Sunny Speedway, race cars">
+          <span className="map-land-picture"><RacePicture id="track" sizes="260px" /></span>
+          <strong>Sunny Speedway</strong>
+          <span className="map-land-left">Race cars</span>
+        </Link>,
+      }, ...LANDS.map((land, i) => {
         const locked = i >= open;
         const left = answersTo(progress, i * LAND_STEPS);
         const atGate = gate && i === open;
@@ -34,7 +43,7 @@ export function LandMap({ progress, here, onVisit, onClose }: { progress: Progre
             {locked ? <span className="map-land-left">{atGate ? `${gate.right} of ${gate.need} first try` : `${left} to go`}</span> : <span className="map-land-chests" aria-hidden="true">{[0, 1, 2].map((n) => <i key={n} data-on={n < chests}><Icon name="gift" size={15} /></i>)}</span>}
           </button>,
         };
-      })}
+      })]}
     />
   </WorldDialog>;
 }

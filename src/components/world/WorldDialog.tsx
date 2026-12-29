@@ -5,7 +5,7 @@ import { SpeakButton } from "@/components/SpeakButton";
 import { Icon } from "@/components/ui/Icon";
 import { stop } from "@/lib/speech";
 
-export function WorldDialog({ title, say, extra, children, onClose }: { title: string; say: string; extra?: ReactNode; children: ReactNode; onClose: () => void }) {
+export function WorldDialog({ title, say, extra, className = "", children, onClose }: { title: string; say: string; extra?: ReactNode; className?: string; children: ReactNode; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -13,7 +13,7 @@ export function WorldDialog({ title, say, extra, children, onClose }: { title: s
     element?.showModal();
     return () => { stop(); element?.close(); };
   }, []);
-  return <dialog ref={dialog} onCancel={onClose} onClick={(event) => { if (event.target === dialog.current) onClose(); }} aria-labelledby={id} className="app-dialog picture-dialog world-dialog">
+  return <dialog ref={dialog} onCancel={onClose} onClick={(event) => { if (event.target === dialog.current) onClose(); }} aria-labelledby={id} className={`app-dialog picture-dialog world-dialog ${className}`}>
     <header>
       <h2 id={id}>{title}</h2>
       {extra}
