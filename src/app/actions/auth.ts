@@ -8,6 +8,7 @@ import { childEmail, childPassword } from "@/lib/auth";
 import { kidCodeUrl } from "@/lib/kid-code";
 import { createCheckoutUrl } from "@/lib/checkout";
 import { applyCode, checkCode } from "@/lib/codes";
+import { familyDeviceParent, forgetFamilyDevice, rememberFamilyDevice } from "@/lib/family-device";
 import { isNativeRequest } from "@/lib/native-request";
 import { isBillingOn } from "@/lib/settings";
 import { sendEmail } from "@/lib/email";
@@ -252,6 +253,7 @@ export async function signInChild(
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  await forgetFamilyDevice();
   redirect((await isNativeRequest()) ? "/welcome" : "/");
 }
 
@@ -310,6 +312,35 @@ export async function confirmPasswordReset(
   redirect("/parent");
 }
 
+/** Makes this device the child's. The caller has already checked that it may. */
+async function openChildHere(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  childId: string,
+): Promise<{ error: string } | undefined> {
+  const admin = createAdminClient();
+  const { data: childUser, error: childErr } =
+    await admin.auth.admin.getUserById(childId);
+  const childAuthEmail = childUser?.user?.email;
+  if (childErr || !childAuthEmail)
+    return { error: "Could not open that account." };
+
+  // Admin-generate a one-time login token for the child, then consume it on the
+  // current (cookie-bound) client so this device becomes the child's session.
+  const { data: linkData, error: genErr } =
+    await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email: childAuthEmail,
+    });
+  const tokenHash = linkData?.properties?.hashed_token;
+  if (genErr || !tokenHash) return { error: "Could not open that account." };
+
+  const { error: verifyErr } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: "magiclink",
+  });
+  if (verifyErr) return { error: "Could not open that account." };
+}
+
 /**
  * Parent → kid: open one of the parent's own children's accounts on this device
  * without the child typing their username/PIN. The parent is already
@@ -344,29 +375,68 @@ export async function switchToChild(
     .maybeSingle();
   if (!link) return { error: "That child isn't on your account." };
 
-  const { data: childUser, error: childErr } =
-    await admin.auth.admin.getUserById(childId);
-  const childAuthEmail = childUser?.user?.email;
-  if (childErr || !childAuthEmail)
-    return { error: "Could not open that account." };
+  const failed = await openChildHere(supabase, childId);
+  if (failed) return failed;
 
-  // Admin-generate a one-time login token for the child, then consume it on the
-  // current (cookie-bound) client so this device becomes the child's session.
-  const { data: linkData, error: genErr } =
-    await admin.auth.admin.generateLink({
-      type: "magiclink",
-      email: childAuthEmail,
-    });
-  const tokenHash = linkData?.properties?.hashed_token;
-  if (genErr || !tokenHash) return { error: "Could not open that account." };
-
-  const { error: verifyErr } = await supabase.auth.verifyOtp({
-    token_hash: tokenHash,
-    type: "magiclink",
-  });
-  if (verifyErr) return { error: "Could not open that account." };
-
+  await rememberFamilyDevice(user.id);
   redirect("/home");
+}
+
+export type Player = { id: string; name: string; avatar: string };
+
+/** The signed-in child, and the parent whose children may take turns on this device. */
+async function familyHere() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const parentId = user ? await familyDeviceParent() : null;
+  if (!user || !parentId) return null;
+
+  const { data: links } = await createAdminClient()
+    .from("parent_child")
+    .select("child_id")
+    .eq("parent_id", parentId);
+  const childIds = (links ?? []).map((l) => l.child_id as string);
+  // Only while one of that parent's children is the one playing.
+  return childIds.includes(user.id) ? { supabase, parentId, childId: user.id, childIds } : null;
+}
+
+/** Who can take the next turn on this device. Null when it takes a PIN, a code or a grown-up. */
+export async function getPlayers(): Promise<{ me: string; players: Player[] } | null> {
+  const family = await familyHere();
+  if (!family) return null;
+  const { data } = await createAdminClient()
+    .from("profiles")
+    .select("id, display_name, avatar")
+    .in("id", family.childIds)
+    .order("created_at");
+  return {
+    me: family.childId,
+    players: (data ?? []).map((p) => ({ id: p.id, name: p.display_name, avatar: p.avatar })),
+  };
+}
+
+/**
+ * Kid → brother or sister, on a device their parent handed over. The screen then
+ * loads /home afresh, so nothing of the last child stays in memory.
+ */
+export async function switchToSibling(childId: string): Promise<{ error: string | null }> {
+  const family = await familyHere();
+  if (!family) return { error: "Ask a grown-up to switch for you." };
+  if (!family.childIds.includes(childId)) return { error: "That child isn't on your account." };
+
+  const failed = await openChildHere(family.supabase, childId);
+  if (failed) return failed;
+  await rememberFamilyDevice(family.parentId);
+  return { error: null };
+}
+
+/** Clears the way for another child to log in here with a PIN or a code. Their other devices stay signed in. */
+export async function leaveForNextKid() {
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  await forgetFamilyDevice();
 }
 
 /**

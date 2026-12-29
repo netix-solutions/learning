@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { BrandLogo } from '@/components/BrandLogo';
 import { SignOutButton } from '@/components/SignOutButton';
-import { SwitchToParentButton } from '@/components/SwitchToParentButton';
+import { SwitchPlayerButton } from '@/components/SwitchPlayer';
 import { isStudentRoute, studentTab } from '@/lib/student-routes';
 
 const TABS: { id: string; label: string; href: string; icon: IconName }[] = [
@@ -27,7 +27,7 @@ export function StudentNavigation() {
         <span className="tab-pill" aria-hidden="true" />
         {TABS.map(tab => <Link key={tab.id} href={tab.href} aria-current={current === tab.id ? 'page' : undefined}><Icon name={tab.icon} size={26} /><span>{tab.label}</span></Link>)}
       </nav>
-      <div className="student-tools"><AudioControls label="Sound and account"><SwitchToParentButton /><SignOutButton /></AudioControls><div className="student-grown-up"><SwitchToParentButton /></div><SignOutButton /></div>
+      <div className="student-tools"><SwitchPlayerButton /><AudioControls label="Sound and account"><SignOutButton /></AudioControls><SignOutButton /></div>
     </div>
   </header>;
 }

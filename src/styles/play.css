@@ -82,7 +82,7 @@ body:has(.app-screen) .btn-pop:active:not(:disabled),
 .drift-shapes { position: absolute; z-index: 0; inset: 0; overflow: hidden; overflow: clip; pointer-events: none; color: #fff; }
 /* `clip`, not `hidden`: a hidden box can still be scrolled by focus, and the big rays would drag the screen off its top bar. */
 .practice-screen, .practice-state, .round-complete { position: relative; isolation: isolate; overflow: hidden; overflow: clip; }
-:is(.practice-screen, .practice-state, .round-complete) > :not(.drift-shapes, .sun-rays-spin, .quiz-dock) { position: relative; z-index: 1; }
+:is(.practice-screen, .practice-state, .round-complete) > :not(.drift-shapes, .sun-rays-spin, .quiz-dock, .switch-player) { position: relative; z-index: 1; }
 .drift-shapes > span { position: absolute; top: calc(var(--start) * 100%); display: grid; place-items: center; width: var(--size); height: var(--size); opacity: .3; font-size: var(--size); font-weight: 800; line-height: 1; }
 .drift-shapes > [data-shape=ring] { border: calc(var(--size) * .16) solid; border-radius: 50%; }
 .drift-shapes > [data-shape=dot] { border-radius: 50%; background: currentColor; }

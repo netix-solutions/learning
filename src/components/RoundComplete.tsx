@@ -8,6 +8,7 @@ import { FitBox } from "@/components/app/FitBox";
 import { Icon } from "@/components/ui/Icon";
 import { Token } from "@/components/ui/Art";
 import { DriftShapes } from "@/components/app/DriftShapes";
+import { SwitchPlayerButton } from "@/components/SwitchPlayer";
 import { SunBuddy } from "@/components/ui/SunBuddy";
 import { LandOffer, openedBetween } from "@/components/world/LandOffer";
 import { LandPicture } from "@/components/world/LandPicture";
@@ -86,6 +87,7 @@ function Results({ grade, total, correct, fixed = 0, from, preview, onAgain }: P
           </div>
         </div>
       </FitBox>
+      <SwitchPlayerButton />
     </main>
   );
 }

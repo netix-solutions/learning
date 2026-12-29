@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { DriftShapes } from "@/components/app/DriftShapes";
 import { FitBox } from "@/components/app/FitBox";
 import { Icon } from "@/components/ui/Icon";
+import { SwitchPlayerButton } from "@/components/SwitchPlayer";
 import { SunBuddy } from "@/components/ui/SunBuddy";
 import { LandOffer, offerWords, openedBetween } from "@/components/world/LandOffer";
 import { LandPicture } from "@/components/world/LandPicture";
@@ -45,5 +46,6 @@ export function PreKRoundComplete({ from, total, preview, onAgain }: { from: num
         </div>
       </div>
     </FitBox>
+    <SwitchPlayerButton />
   </main>;
 }
