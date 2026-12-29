@@ -150,6 +150,35 @@ body:has(.world-screen) .student-navigation { display: none; }
   .find-banner { padding-block: 7px 9px; }
   .find-banner-mark { width: 46px; height: 46px; border-radius: 16px; }
 }
+/* Sideways phones, folding phones too: the pad in one corner, the doors in the other, and nothing in front of the child between them. */
+@media (orientation: landscape) and (max-height: 700px) {
+  .world-screen { --edge: max(16px, env(safe-area-inset-bottom)); --door: 72px; }
+  .walk-pad { position: absolute; left: 0; bottom: var(--edge); --pad: 148px; margin: 0 0 0 calc(16px + env(safe-area-inset-left)); }
+  .world-dock { display: grid; grid-template-columns: repeat(3, var(--door)); align-self: flex-end; gap: 8px; width: auto; padding: 0 calc(16px + env(safe-area-inset-right)) var(--edge) 0; }
+  .world-dock:not(:has(> :nth-child(4))) { grid-template-columns: repeat(2, minmax(var(--door), 1fr)); }
+  .world-door { width: auto; padding: 5px 5px 4px; border-radius: 22px; font-size: 14px; }
+  .world-door-picture { height: 42px; border-radius: 16px; }
+  .world-door-picture > img:not([data-nimg=fill]) { width: 42px; height: 42px; }
+  .world-go { grid-row: 2; grid-column: 1 / -1; min-width: 0; min-height: 62px; padding: 4px 10px 9px; border-radius: 22px; }
+  .world-go strong { font-size: 20px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .world-screen { --edge: max(8px, env(safe-area-inset-bottom)); --door: 60px; }
+  .walk-pad { --pad: 120px; }
+  .world-dock { gap: 6px; }
+  .world-door { padding: 4px 4px 3px; border-radius: 19px; font-size: 13px; }
+  .world-door-picture { height: 34px; border-radius: 15px; }
+  .world-door-picture > img:not([data-nimg=fill]) { width: 34px; height: 34px; }
+  .world-go { grid-auto-flow: column; justify-content: center; align-items: center; gap: 10px; min-height: 48px; padding: 2px 8px 7px; border-radius: 19px; }
+  .world-go strong { gap: 4px; font-size: 17px; }
+  .world-go .trail-pips { gap: 4px; }
+  .world-go .trail-pips i { width: 11px; height: 11px; border-width: 2px; }
+}
+
+/* Out of the way while a child walks, and back once they stop. */
+.world-dock { transition: opacity .25s ease .5s, translate .35s var(--glide) .5s; }
+.world-screen[data-walking] .world-dock:not(:has(:focus-visible)) { opacity: 0; translate: 0 26px; transition-delay: 0s; }
+.world-screen[data-walking] .world-dock:not(:has(:focus-visible)) > * { pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   .world-note { animation: world-note-in .45s var(--glide) backwards; }
   .world-over-card { animation: spring-in .5s var(--glide) backwards; }
@@ -163,6 +192,7 @@ body:has(.world-screen) .student-navigation { display: none; }
   @keyframes find-wave { 25% { transform: rotate(-14deg) scale(1.12); } 60% { transform: rotate(11deg); } }
 }
 @media (prefers-reduced-motion: reduce) {
+  .world-screen[data-walking] .world-dock { translate: none; }
   .world-dock > *, .map-land, .home-world > a { transition: none; }
   .picture-choice[aria-busy=true] { animation: none; }
 }

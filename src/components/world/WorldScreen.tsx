@@ -57,7 +57,9 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
   if (!over && !entered) setEntered(true);
   const lastMinute = works === true && !!time && time.left > 0 && time.left <= 60;
   const [walked, setWalked] = useState(false);
-  const drive = useCallback((x: number, y: number) => world.current?.drive(x, y), []);
+  /** While the pad is pushed, the doors step out of the way. */
+  const [walking, setWalking] = useState(false);
+  const drive = useCallback((x: number, y: number) => { world.current?.drive(x, y); setWalking(x !== 0 || y !== 0); }, []);
   const listens = grade === "PK" || grade === "K";
 
   const tell = useCallback((text: string, aloud = false) => {
@@ -142,7 +144,7 @@ export function WorldScreen({ studentId = "preview", progress, avatar, grade, to
 
   const along = book?.along.flatMap((id) => book.catalog.find((friend) => friend.id === id) ?? []) ?? [];
   const land = LANDS[here];
-  return <main data-grade={grade} className="app-screen world-screen" data-works={works ?? undefined} data-over={over || undefined}>
+  return <main data-grade={grade} className="app-screen world-screen" data-works={works ?? undefined} data-over={over || undefined} data-walking={walking || undefined}>
     {!preview && !over && <ActivityTracker />}
     <h1 className="sr-only">My world: {land.name}</h1>
     {works !== true && <div className="world-still" aria-hidden="true"><LandPicture id={land.id} sizes="100vw" /></div>}

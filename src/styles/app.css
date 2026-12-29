@@ -63,15 +63,15 @@ body:has(.app-screen) > :is(.connection-notice, .speech-notice) { position: fixe
 .view-tabs button[aria-pressed=true] { background: #fff; }
 @media (max-width: 420px) { .view-tabs button { padding-inline: 6px; font-size: 14px; } }
 
-/* ---- Short, wide displays: a phone held sideways --------------------------------- */
-@media (max-height: 520px) and (min-width: 560px) {
+/* ---- Short, wide displays: a phone held sideways, or a folding phone opened out --- */
+@media (max-height: 520px) and (min-width: 560px), (orientation: landscape) and (max-height: 700px) and (max-width: 1024px) {
   body:has(.student-navigation):not(:has(.practice-screen, .practice-state, .round-complete, .book-reader, .world-screen)) { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) calc(76px + env(safe-area-inset-left)); }
   .student-navigation { position: fixed; inset: 0 auto 0 0; width: calc(76px + env(safe-area-inset-left)); padding-left: env(safe-area-inset-left); }
   .student-navigation-inner { flex-direction: column; align-items: stretch; gap: 4px; height: 100%; min-height: 0; padding: 8px 6px; overflow: visible; }
   .student-navigation .brand-link { display: none; }
-  .student-navigation nav { position: static; display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 0; border: 0; }
+  .student-navigation nav { position: static; display: flex; flex: 0 1 380px; flex-direction: column; gap: 4px; padding: 0; border: 0; }
   .student-navigation nav a { flex: 1; min-height: 44px; gap: 2px; padding: 2px; border-radius: 14px; font-size: 11px; }
-  .student-tools { flex-direction: column; margin: 0; }
+  .student-tools { flex-direction: column; margin: auto 0 0; }
   .student-tools > form, .student-tools > .student-grown-up { display: none; }
   .student-navigation .audio-panel { inset: auto auto 0 60px; }
 }
