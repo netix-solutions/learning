@@ -106,4 +106,24 @@ assert.equal(audios.length,1,'One audio element is reused, so an iPad keeps it u
 assert.equal(forSpeech('3 × 4 = 12'), '3 times 4 equals 12');
 assert.equal(forSpeech('7 ___ 17'), '7 blank 17');
 assert.equal(forSpeech('1/2 ≠ 1/3'), '1 over 2 is not equal to 1 over 3');
-console.log('Speech checks passed: recorded playback, cache/retry, errors, autoplay, cancellation, stale events, math normalization, and no system voice fallback.');
+// Shortened units must reach the voice as whole words.
+for (const [written, said] of [
+  ['A rectangle is 6 cm by 10 cm. What is its perimeter?', 'A rectangle is 6 centimeters by 10 centimeters. What is its perimeter?'],
+  ['In the sun: Time to melt, 15 min. In the shade: Time to melt, 1 min.', 'In the sun: Time to melt, 15 minutes. In the shade: Time to melt, 1 minute.'],
+  ['A, 63 sq cm. B, 1 sq cm. C, 24 cubic cm. D, 5 × 5 = 25 square cm', 'A, 63 square centimeters. B, 1 square centimeter. C, 24 cubic centimeters. D, 5 times 5 equals 25 square centimeters'],
+  ['May: Rain, 3 in. June: Rain, 7 in.', 'May: Rain, 3 inches. June: Rain, 7 inches.'],
+  ['What is the value of the 1 in 104? There are 2 in one room and 3 in another. $25 in costs.', 'What is the value of the 1 in 104? There are 2 in one room and 3 in another. 25 dollars in costs.'],
+  ['Water left, 65 mL. Time, 110 sec. Before, 52 g; After, 52 g.', 'Water left, 65 milliliters. Time, 110 seconds. Before, 52 grams; After, 52 grams.'],
+  ['January, 75°F; Start, 50°C; After 10 min, 44°C.', 'January, 75 degrees Fahrenheit; Start, 50 degrees Celsius; After 10 minutes, 44 degrees Celsius.'],
+  ['28° N, 81° W. The equator is 0° latitude.', '28 degrees north, 81 degrees west. The equator is 0 degrees latitude.'],
+  ['A quarter (25¢) beats 1¢.', 'A quarter (25 cents) beats 1 cent.'],
+  ['The line is 0.5 cm, 1/2 cm, 2 1/2 cm, or a 5-cm line. Measure in cm.', 'The line is 0.5 centimeters, 1 over 2 centimeter, 2 1 over 2 centimeters, or a 5-centimeter line. Measure in centimeters.'],
+  ['It is 5 min. long. He said "10 min."', 'It is 5 minutes long. He said "10 minutes."'],
+  ['Empty cart: Speed, 100 cm/s. You push a 5 kg box.', 'Empty cart: Speed, 100 centimeters per second. You push a 5 kilogram box.'],
+  ["Count by 10s. I'm 5. Dinner is at 6:10 p.m. in the 1800s, Washington, D.C.", "Count by 10s. I'm 5. Dinner is at 6:10 p.m. in the 1800s, Washington, D.C."],
+  ['Which word starts with the /m/ sound? The letters m and g.', 'Which word starts with the /m/ sound? The letters m and g.'],
+]) {
+  assert.equal(forSpeech(written), said);
+  assert.equal(forSpeech(said), said, 'The browser and the server both clean the text, so a second pass must change nothing');
+}
+console.log('Speech checks passed: recorded playback, cache/retry, errors, autoplay, cancellation, stale events, math normalization, whole-word units, and no system voice fallback.');

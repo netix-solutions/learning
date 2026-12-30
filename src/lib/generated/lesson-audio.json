@@ -38,27 +38,27 @@
     },
     "observation:3-ramps": {
       "id": "observation:3-ramps",
-      "text": "A toy car investigation. These sample results use the same car and floor. The car was released without a push from ramps of three heights. Low ramp: Distance traveled, 40 cm. Middle ramp: Distance traveled, 65 cm. High ramp: Distance traveled, 90 cm.",
-      "fingerprint": "00956b12674076eb66a00af1846feb34d535833ece16909c07f2fb3f94628876",
-      "url": "/audio/lessons/00956b12674076eb66a00af1846feb34d535833ece16909c07f2fb3f94628876.mp3",
-      "bytes": 350293,
-      "sha256": "1a08b663cb4fc71623a4f9405b89a630845c657213d1eee8980299223d158090"
+      "text": "A toy car investigation. These sample results use the same car and floor. The car was released without a push from ramps of three heights. Low ramp: Distance traveled, 40 centimeters. Middle ramp: Distance traveled, 65 centimeters. High ramp: Distance traveled, 90 centimeters.",
+      "fingerprint": "03e80f1de79f70278d4babc2926035e3ccb3143e54e8036f39b05e569b270fe2",
+      "url": "/audio/lessons/03e80f1de79f70278d4babc2926035e3ccb3143e54e8036f39b05e569b270fe2.mp3",
+      "bytes": 377031,
+      "sha256": "1e33a35060166280b6d3e7b0f352ee4d603fca9a8012ddf1a06e9b5fa302a2ab"
     },
     "observation:4-cups": {
       "id": "observation:4-cups",
-      "text": "Comparing cup covers. An adult prepared equal amounts of warm water in identical cups. Each started at 50°C. The cups stayed in the same room for 10 minutes. Only the wrapping material changed. These are sample results. Paper wrap: Start, 50°C; After 10 min, 40°C. Cloth wrap: Start, 50°C; After 10 min, 44°C. Foam wrap: Start, 50°C; After 10 min, 47°C.",
-      "fingerprint": "ea53dbb9a42d918e020160a57bfc28e21f2a40b9d0edb5198788ee44d1835336",
-      "url": "/audio/lessons/ea53dbb9a42d918e020160a57bfc28e21f2a40b9d0edb5198788ee44d1835336.mp3",
-      "bytes": 596053,
-      "sha256": "7fa28eaf341b9d19363a892579440f50c04c814a86d36bd67b74428cf93e870e"
+      "text": "Comparing cup covers. An adult prepared equal amounts of warm water in identical cups. Each started at 50 degrees Celsius. The cups stayed in the same room for 10 minutes. Only the wrapping material changed. These are sample results. Paper wrap: Start, 50 degrees Celsius; After 10 minutes, 40 degrees Celsius. Cloth wrap: Start, 50 degrees Celsius; After 10 minutes, 44 degrees Celsius. Foam wrap: Start, 50 degrees Celsius; After 10 minutes, 47 degrees Celsius.",
+      "fingerprint": "8bc743b3bece27153568f013bbc4682fad6f64229a52a77bbbe4bfae3ba57528",
+      "url": "/audio/lessons/8bc743b3bece27153568f013bbc4682fad6f64229a52a77bbbe4bfae3ba57528.mp3",
+      "bytes": 700950,
+      "sha256": "224f9a84661e16d1e8eacb5b59fdded7102e2b00d8a2b3fc557baee18f4fedf3"
     },
     "observation:5-surfaces": {
       "id": "observation:5-surfaces",
-      "text": "Does the surface matter?. A team released the same toy car from the same ramp height without pushing it. They measured the distance after the car reached each surface. Each surface was tested three times. These are sample results. Carpet: Trial 1, 31 cm; Trial 2, 33 cm; Trial 3, 32 cm. Cardboard: Trial 1, 54 cm; Trial 2, 57 cm; Trial 3, 55 cm. Tile: Trial 1, 92 cm; Trial 2, 96 cm; Trial 3, 94 cm.",
-      "fingerprint": "04a34b4333cbeffd0aea4278393856ffd6142c51bb7042065c6576eb16c15c49",
-      "url": "/audio/lessons/04a34b4333cbeffd0aea4278393856ffd6142c51bb7042065c6576eb16c15c49.mp3",
-      "bytes": 602323,
-      "sha256": "6c679065e5fa3db193af799723d13d25f6eb0c3994dcf783faaae6f899ac9a31"
+      "text": "Does the surface matter?. A team released the same toy car from the same ramp height without pushing it. They measured the distance after the car reached each surface. Each surface was tested three times. These are sample results. Carpet: Trial 1, 31 centimeters; Trial 2, 33 centimeters; Trial 3, 32 centimeters. Cardboard: Trial 1, 54 centimeters; Trial 2, 57 centimeters; Trial 3, 55 centimeters. Tile: Trial 1, 92 centimeters; Trial 2, 96 centimeters; Trial 3, 94 centimeters.",
+      "fingerprint": "86c153fad4e8595ca428a38c10a4525c0910468d937aeda32fabd7040d54b571",
+      "url": "/audio/lessons/86c153fad4e8595ca428a38c10a4525c0910468d937aeda32fabd7040d54b571.mp3",
+      "bytes": 868133,
+      "sha256": "d3820bc397723e5e225d600d0d28b9c1960d099bf25e23fc66f448a61f3fbca4"
     },
     "reading:k-hat:passage": {
       "id": "reading:k-hat:passage",
