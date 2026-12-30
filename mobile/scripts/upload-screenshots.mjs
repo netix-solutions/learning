@@ -73,9 +73,11 @@ async function upload(name, bytes, library) {
 const { data: [app] } = await api("GET", `/v1/apps?filter[bundleId]=${BUNDLE_ID}`);
 if (!app) throw new Error(`No app with the bundle ID ${BUNDLE_ID}.`);
 const { data: versions } = await api("GET", `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`);
+// A version Apple sent back can be edited just like a new one.
+const EDITABLE = ["PREPARE_FOR_SUBMISSION", "REJECTED", "METADATA_REJECTED", "DEVELOPER_REJECTED"];
 const version = versions.find(({ attributes }) =>
-  [attributes.appVersionState, attributes.appStoreState].includes("PREPARE_FOR_SUBMISSION"));
-if (!version) throw new Error("No version is being prepared for submission.");
+  EDITABLE.includes(attributes.appVersionState ?? attributes.appStoreState));
+if (!version) throw new Error("No version can be edited right now.");
 const { data: localizations } = await api("GET", `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations`);
 const localization = localizations.find(({ attributes }) => attributes.locale === LOCALE);
 if (!localization) throw new Error(`The version has no ${LOCALE} page.`);
