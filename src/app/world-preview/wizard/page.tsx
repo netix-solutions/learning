@@ -12,5 +12,5 @@ export default async function WizardPreview({ searchParams }: { searchParams: Pr
     balance: Number(tokens ?? 60), owned: owned?.split(",").filter(Boolean) ?? [], opened: readOpened(opened?.split(",")),
     look: readLook(Object.fromEntries((look ?? "").split(",").map((pair) => pair.split(":")))),
   };
-  return <WizardScreen studentId="preview" avatar={avatar ?? "fox"} grade={(grade ?? "3") as Grade} book={book} time={time ? { left: Number(time), perRound: 300, need: 7, round: 7 } : null} preview />;
+  return <WizardScreen studentId="preview" avatar={avatar ?? "fox"} grade={(grade ?? "3") as Grade} book={book} time={time ? { left: Number(time), perRound: 600, need: 7, round: 7 } : null} preview />;
 }

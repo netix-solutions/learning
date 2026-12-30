@@ -17,5 +17,5 @@ export default async function WorldPreview({ searchParams }: { searchParams: Pro
     ...AVATAR_DEFS.map(({ id, name }, i) => ({ id, name, image: `/images/avatars/${id}.webp`, price: i < 20 ? 30 : 40, owned: along.includes(id) })),
     ...characterCatalog.map((c) => ({ ...c, owned: c.id === "dino-rex" || along.includes(c.id) })),
   ].sort((a, b) => a.price - b.price);
-  return <WorldScreen progress={{ ...atStep(number(steps, 0)), part: number(part, 0), gate: gate ? { right: number(gate, 0), need: 8 } : null }} avatar={avatar ?? "fox"} grade={(grade ?? "3") as Grade} toys={{ balance: number(tokens, 14), catalog, along }} time={time ? { left: number(time, 300), perRound: 300, need: number(need, 7), round: 7 } : null} preview />;
+  return <WorldScreen progress={{ ...atStep(number(steps, 0)), part: number(part, 0), gate: gate ? { right: number(gate, 0), need: 8 } : null }} avatar={avatar ?? "fox"} grade={(grade ?? "3") as Grade} toys={{ balance: number(tokens, 14), catalog, along }} time={time ? { left: number(time, 300), perRound: 600, need: number(need, 7), round: 7 } : null} preview />;
 }

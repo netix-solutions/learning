@@ -18,38 +18,38 @@ declare t jsonb:=world_time(p_step); begin
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000007001',true);
 do $$declare c uuid:=auth.uid(); begin
- perform pg_temp.expect(null,300,5,'A new child has one round of time');
- perform pg_temp.expect('start',300,5,'Starting costs nothing');
- perform pg_temp.ago(10); perform pg_temp.expect(null,300,5,'Looking costs nothing');
- perform pg_temp.expect('play',290,5,'Ten seconds of play');
- perform pg_temp.ago(9); perform pg_temp.expect('start',281,5,'Reloading saves nothing');
- perform pg_temp.ago(4000); perform pg_temp.expect('start',281,5,'Being away is free');
- perform pg_temp.ago(4000); perform pg_temp.expect('play',251,5,'A long gap costs 30 seconds at most');
- perform pg_temp.ago(6); perform pg_temp.expect('stop',245,5,'Stopping charges the rest');
- perform pg_temp.expect('play',245,5,'After a stop nothing is owed');
+ perform pg_temp.expect(null,600,5,'A new child has one round of time');
+ perform pg_temp.expect('start',600,5,'Starting costs nothing');
+ perform pg_temp.ago(10); perform pg_temp.expect(null,600,5,'Looking costs nothing');
+ perform pg_temp.expect('play',590,5,'Ten seconds of play');
+ perform pg_temp.ago(9); perform pg_temp.expect('start',581,5,'Reloading saves nothing');
+ perform pg_temp.ago(4000); perform pg_temp.expect('start',581,5,'Being away is free');
+ perform pg_temp.ago(4000); perform pg_temp.expect('play',551,5,'A long gap costs 30 seconds at most');
+ perform pg_temp.ago(6); perform pg_temp.expect('stop',545,5,'Stopping charges the rest');
+ perform pg_temp.expect('play',545,5,'After a stop nothing is owed');
  update world_time set seconds_left=8 where student_id=c;
  perform pg_temp.ago(5); perform pg_temp.expect('play',0,5,'The last moments round down');
  perform pg_temp.expect('start',0,5,'Out of time stays out of time');
  perform pg_temp.answers(c,'rrwf'); perform pg_temp.expect(null,0,1,'Most of a round');
- perform pg_temp.answers(c,'r'); perform pg_temp.expect(null,300,5,'A round gives time');
- perform pg_temp.expect(null,300,5,'A round is paid once');
+ perform pg_temp.answers(c,'r'); perform pg_temp.expect(null,600,5,'A round gives time');
+ perform pg_temp.expect(null,600,5,'A round is paid once');
  -- Tapping anything: ten answers with two right are not a round.
- perform pg_temp.answers(c,'wwwrwwwwrw'); perform pg_temp.expect(null,300,1,'Guessing');
- perform pg_temp.answers(c,'r'); perform pg_temp.expect(null,600,5,'Getting them right');
- perform pg_temp.answers(c,repeat('r',12)); perform pg_temp.expect(null,900,3,'The most to save, with two answers kept');
+ perform pg_temp.answers(c,'wwwrwwwwrw'); perform pg_temp.expect(null,600,1,'Guessing');
+ perform pg_temp.answers(c,'r'); perform pg_temp.expect(null,1200,5,'Getting them right');
+ perform pg_temp.answers(c,repeat('r',12)); perform pg_temp.expect(null,1800,3,'The most to save, with two answers kept');
  begin perform world_time('more');raise exception 'TEST FAIL: unknown step';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000007002',true);
 do $$begin
- perform pg_temp.expect(null,300,4,'Another child has their own clock');
- perform pg_temp.answers(auth.uid(),'wwww'); perform pg_temp.expect(null,600,4,'In Pre-K every try counts');
+ perform pg_temp.expect(null,600,4,'Another child has their own clock');
+ perform pg_temp.answers(auth.uid(),'wwww'); perform pg_temp.expect(null,1200,4,'In Pre-K every try counts');
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000007003',true);
 do $$begin perform world_time();raise exception 'TEST FAIL: parent';exception when raise_exception then if SQLERRM like 'TEST FAIL:%' then raise;end if;end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000007001',true);
 do $$begin
- if (world_time()->>'left')::int<>900 then raise exception 'A signed-in child can not read the clock';end if;
+ if (world_time()->>'left')::int<>1800 then raise exception 'A signed-in child can not read the clock';end if;
  begin update world_time set seconds_left=9999;raise exception 'TEST FAIL: browser wrote time';exception when insufficient_privilege then null;end;
 end $$;
 reset role;

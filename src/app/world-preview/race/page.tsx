@@ -12,5 +12,5 @@ export default async function RacePreview({ searchParams }: { searchParams: Prom
     balance: Number(tokens ?? 60), owned: owned?.split(",").filter(Boolean) ?? [], cup: Number(cup ?? 0),
     look: readLook(Object.fromEntries((look ?? "").split(",").map((pair) => pair.split(":")))),
   };
-  return <RaceScreen studentId="preview" avatar={avatar ?? "fox"} grade={(grade ?? "3") as Grade} garage={garage} time={time ? { left: Number(time), perRound: 300, need: 7, round: 7 } : null} preview />;
+  return <RaceScreen studentId="preview" avatar={avatar ?? "fox"} grade={(grade ?? "3") as Grade} garage={garage} time={time ? { left: Number(time), perRound: 600, need: 7, round: 7 } : null} preview />;
 }
