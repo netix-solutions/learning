@@ -46,4 +46,4 @@ Without a Mac, the "iPhone and iPad app" check on GitHub builds the app and runs
 5. Run "Send the App Store pictures" from the Actions tab, on `main`. It adds the pictures in `app-store/` to the version being prepared. To change a picture later, remove the old ones in App Store Connect first; sizes that already have pictures are left alone.
 6. The store page: words, age rating, privacy answers, and a demo parent and child login for Apple's reviewer.
 
-Privacy answers must match `ios/App/App/PrivacyInfo.xcprivacy`: name, email, phone number, user ID and product interaction, all linked to the account, used only to run the app, never for tracking.
+Privacy answers must match `ios/App/App/PrivacyInfo.xcprivacy`: name, email, phone number, user ID and product interaction, all linked to the account, used only to run the app (product interaction also picks what to practice), never for tracking.
