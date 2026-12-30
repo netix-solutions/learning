@@ -83,7 +83,7 @@ final class DrawingCheck {
                 self.latest += 1
                 return
             }
-            self.settle(check, drawing: drawing, because: "stopped drawing")
+            self.settle(check, drawing: drawing && !Self.pretendStall(), because: "stopped drawing")
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) { [weak self] in
             self?.settle(check, drawing: false, because: "stopped answering")
@@ -103,6 +103,18 @@ final class DrawingCheck {
             onStall()
         }
     }
+
+    /// Lets the simulator tests see the app recover. Not in the App Store build.
+    private static func pretendStall() -> Bool {
+        #if DEBUG
+        guard !pretended, ProcessInfo.processInfo.arguments.contains("-PretendStall") else { return false }
+        pretended = true
+        return true
+        #else
+        return false
+        #endif
+    }
+    private static var pretended = false
 
     private var isActive: Bool { UIApplication.shared.applicationState == .active }
 }
