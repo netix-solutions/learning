@@ -90,6 +90,8 @@ jobs:
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path pictures/tests || true
           cat website.log || true
           cat machine.log || true
+          # Each time the app had to replace a web view that stopped drawing.
+          xcrun simctl spawn "$ID" log show --last 20m --style compact --predicate 'process == "App" AND eventMessage CONTAINS "SunSharp:"' | tail -20 || true
           # Anything that crashed, and where.
           for report in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -12); do
             echo "crash: $(basename "$report")"

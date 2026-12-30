@@ -5,6 +5,7 @@ The app is a native shell (Capacitor 9) around the website at sunsharp.app, plus
 - **Offline practice.** 1,085 questions, with art and sounds, ship inside the app (`offline/`). It opens when the website can't be reached, and from "Just practice" without an account. Offline stars stay on the device; they never become tokens.
 - **Touch feedback** on right answers, and a **daily practice reminder** a parent sets under Account.
 - **Camera** for the kids' QR sign-in.
+- **A check that pages are drawing.** If a web view loads a page but stops drawing it, the app opens a new one (`DrawingCheck` in `SunSharpViewController.swift`).
 
 Website changes reach the app as soon as they are live. Only changes in this folder need a new App Store version.
 
