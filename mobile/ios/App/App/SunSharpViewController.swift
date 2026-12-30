@@ -48,37 +48,63 @@ final class DrawingCheck {
     private static let mostRestarts = 2
     private static var restarts = 0
 
+    /// A page that is running answers within the script's own five seconds.
+    private static let patience: TimeInterval = 9
+
     private weak var webView: WKWebView?
     private let onStall: () -> Void
-    private var checking = false
+    private var latest = 0
+    private var waitingToBeActive = false
 
     init(webView: WKWebView, onStall: @escaping () -> Void) {
         self.webView = webView
         self.onStall = onStall
+        NotificationCenter.default.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    @objc private func becameActive() {
+        if waitingToBeActive { start() }
     }
 
     func start() {
+        guard let webView, webView.window != nil else { return }
         // Nothing is drawn while the app is in the background or behind a system question.
-        guard !checking, let webView, isInFront else { return }
-        checking = true
+        waitingToBeActive = !isActive
+        guard isActive else {
+            NSLog("SunSharp: page loaded while the app was not active (%d)", UIApplication.shared.applicationState.rawValue)
+            return
+        }
+        latest += 1
+        let check = latest
         webView.callAsyncJavaScript(Self.script, in: nil, in: .defaultClient) { [weak self] result in
-            guard let self else { return }
-            self.checking = false
+            guard let self, check == self.latest else { return }
             // An error means the page changed meanwhile, and the next one gets its own check.
-            guard case .success(let value) = result, let drawing = value as? Bool else { return }
-            if drawing {
-                Self.restarts = 0
-            } else if self.isInFront, Self.restarts < Self.mostRestarts {
-                Self.restarts += 1
-                NSLog("SunSharp: the page stopped drawing, opening it again (%d)", Self.restarts)
-                self.onStall()
+            guard case .success(let value) = result, let drawing = value as? Bool else {
+                self.latest += 1
+                return
             }
+            self.settle(check, drawing: drawing, because: "stopped drawing")
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) { [weak self] in
+            self?.settle(check, drawing: false, because: "stopped answering")
         }
     }
 
-    private var isInFront: Bool {
-        UIApplication.shared.applicationState == .active && webView?.window != nil
+    private func settle(_ check: Int, drawing: Bool, because reason: String) {
+        guard check == latest else { return }
+        latest += 1
+        if drawing {
+            Self.restarts = 0
+        } else if !isActive {
+            waitingToBeActive = true
+        } else if Self.restarts < Self.mostRestarts {
+            Self.restarts += 1
+            NSLog("SunSharp: the page %@, opening it again (%d)", reason, Self.restarts)
+            onStall()
+        }
     }
+
+    private var isActive: Bool { UIApplication.shared.applicationState == .active }
 }
 
 /// Sits in front of Capacitor's own navigation delegate and passes everything on,
