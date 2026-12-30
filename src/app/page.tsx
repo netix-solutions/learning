@@ -54,7 +54,7 @@ const lesson = [
   { picture: fixed, alt: 'The same question answered 22, with the message “You fixed it!”', title: 'They fix it, and move on.', copy: 'Then comes the same question again. That skill returns a few questions later, to see if it stuck.' },
 ];
 const play = [
-  { picture: playTime, alt: 'The 3D park with a clock showing 5 minutes to play', title: 'Playtime runs out. Practice brings it back.', copy: 'Each practice round adds five minutes in the 3D world. When the time is up, another round is the way back in.' },
+  { picture: playTime, alt: 'The 3D park with a clock showing 10 minutes to play', title: 'Playtime runs out. Practice brings it back.', copy: 'Each practice round adds ten minutes in the 3D world. When the time is up, another round is the way back in.' },
   { picture: playGate, alt: 'The map of seven lands, three open and the next one waiting for “6 of 8 first try”', title: 'New lands wait until they’re ready.', copy: 'From kindergarten up, the next land asks for right answers on the first try. If your child gets stuck, more practice opens it too.' },
   { picture: playShop, alt: 'The toy shop, with characters priced in tokens', title: 'Toys are earned.', copy: 'Tokens come from working through questions and lessons. Kids save them for new characters, and for friends to bring along.' },
 ];
