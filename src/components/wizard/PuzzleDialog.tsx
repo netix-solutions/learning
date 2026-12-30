@@ -1,17 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { SpeakButton } from "@/components/SpeakButton";
 import { Icon } from "@/components/ui/Icon";
 import { BottleArt, LockArt, RuneArt, TreasureArt, WordPicture } from "@/components/wizard/WizardArt";
 import { playSound } from "@/lib/sound";
 import { speak, stop } from "@/lib/speech";
 import type { Grade } from "@/lib/types";
-import { LOCK_NAMES, makePuzzle, step as stepTo, type NumberPuzzle, type PathPuzzle, type PatternPuzzle, type PotionPuzzle, type Puzzle, type ScalePuzzle, type WordPuzzle } from "@/lib/wizard/puzzles";
+import { LOCK_NAMES, makePuzzle, shortest, step as stepTo, type NumberPuzzle, type PathPuzzle, type PatternPuzzle, type PotionPuzzle, type Puzzle, type ScalePuzzle, type WordPuzzle } from "@/lib/wizard/puzzles";
 import type { PuzzleKind, Treasure } from "@/lib/wizard/spells";
 
 /** What every kind of puzzle is given. `misses` grows with each miss, and after two the puzzle helps. */
-type Part<P> = { puzzle: P; misses: number; done: boolean; onSolve: () => void; onMiss: (say?: string) => void };
+type Part<P> = { puzzle: P; misses: number; done: boolean; onSolve: () => void; onMiss: (say?: string) => void;
+  /** A word of help that is not a miss. Null takes it away. */
+  onSay: (say: string | null) => void };
 
 /** The locks of one book or chest, one puzzle after the other. The puzzles fit the child's grade. */
 export function PuzzleDialog({ treasure, grade, solved, preview, random = Math.random, onLock, onOpen, onClose }: {
@@ -56,7 +58,12 @@ export function PuzzleDialog({ treasure, grade, solved, preview, random = Math.r
     if (listens && !preview) speak(`wizard-${text}`, text);
   }, [listens, preview, puzzle.hint]);
 
-  const shared = { misses, done, onSolve: solve, onMiss: miss };
+  const say = useCallback((text: string | null) => {
+    setHelp(text);
+    if (text && listens && !preview) speak(`wizard-${text}`, text);
+  }, [listens, preview]);
+
+  const shared = { misses, done, onSolve: solve, onMiss: miss, onSay: say };
   return <dialog ref={dialog} onCancel={onClose} aria-labelledby={id} className="app-dialog picture-dialog puzzle-dialog" data-kind={puzzle.kind} data-done={done || undefined}>
     <header>
       <span className="puzzle-treasure"><TreasureArt treasure={treasure} open={false} /></span>
@@ -189,70 +196,87 @@ function NumberLock({ puzzle, misses, done, onSolve, onMiss }: Part<NumberPuzzle
 }
 
 const WAYS = ["up", "right", "down", "left"];
-function PathLock({ puzzle, misses, done, onSolve, onMiss }: Part<PathPuzzle>) {
+/** Every tap is one step of the wizard, so a child sees at once what an arrow does. */
+function PathLock({ puzzle, misses, done, onSolve, onMiss, onSay }: Part<PathPuzzle>) {
   const { size, rocks, start, key, goal, steps, way } = puzzle;
-  const [at, setAt] = useState(start);
-  const [found, setFound] = useState(key === null);
-  const [plan, setPlan] = useState<number[]>([]);
-  const [running, setRunning] = useState<number | null>(null);
-  const [bump, setBump] = useState(0);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const trail = new Set<number>();
-  if (misses >= 2) { let p = start; for (const w of way) { trail.add(p); p = stepTo(size, rocks, p, w)!; } }
+  const [walked, setWalked] = useState<number[]>([]);
+  const [bumps, setBumps] = useState(0);
+  const cells = [start];
+  for (const w of walked) cells.push(stepTo(size, rocks, cells[cells.length - 1], w)!);
+  const at = cells[cells.length - 1];
+  const found = key === null || cells.includes(key);
+  const left = steps === null ? null : steps - walked.length;
 
-  function move(from: number, has: boolean, w: number): { at: number; has: boolean; ok: boolean } {
-    const next = stepTo(size, rocks, from, w);
-    if (next === null || (next === goal && !has)) return { at: from, has, ok: false };
-    return { at: next, has: has || next === key, ok: true };
+  // After two misses, or a few bumps, the good way lies on the board and the next arrow shines.
+  const trail = new Set<number>();
+  let shine: number | "back" | undefined = left === 0 && !done ? "back" : undefined;
+  if ((misses >= 2 || bumps >= 4) && !done) {
+    if (steps === null) shine = shortest(size, found ? rocks : [...rocks, goal], at, found ? goal : key!)?.[0];
+    else {
+      let p = start;
+      for (const w of way) { trail.add(p); p = stepTo(size, rocks, p, w)!; }
+      shine = walked.every((w, i) => w === way[i]) ? way[walked.length] : "back";
+    }
   }
+
   function press(w: number) {
-    if (done || running !== null) return;
-    if (steps !== null) { if (plan.length < steps) { setPlan([...plan, w]); playSound("pop", 0.9 + plan.length * 0.04); } return; }
-    const now = move(at, found, w);
-    if (!now.ok) { setBump(bump + 1); if (stepTo(size, rocks, at, w) === goal) onMiss("The star is locked."); else playSound("boing", 0.8); return; }
-    playSound(now.has && !found ? "star" : "hop");
-    setAt(now.at); setFound(now.has);
-    if (now.at === goal) onSolve();
+    if (done || left === 0) return;
+    const next = stepTo(size, rocks, at, w);
+    if (next === null || (next === goal && !found)) {
+      setBumps(bumps + 1);
+      if (next === goal) { onMiss("The star is locked."); return; }
+      playSound("boing", 0.8);
+      const [x, y] = [at % size + [0, 1, 0, -1][w], Math.floor(at / size) + [-1, 0, 1, 0][w]];
+      onSay(x < 0 || y < 0 || x >= size || y >= size ? "That is the edge. Try another arrow." : "A rock is in the way. Try another arrow.");
+      return;
+    }
+    const gotKey = next === key && !found;
+    playSound(gotKey ? "star" : "hop");
+    setWalked([...walked, w]);
+    if (next === goal) onSolve();
+    else if (left === 1) onMiss("No steps left!");
+    else onSay(gotKey ? "You have the key! Now go to the star." : null);
   }
-  function run() {
-    let [p, has] = [start, key === null];
-    setAt(p); setFound(has); setRunning(0);
-    const go = (i: number) => {
-      if (p === goal) { setRunning(null); onSolve(); return; }
-      const now = i < plan.length ? move(p, has, plan[i]) : null;
-      if (!now?.ok) {
-        setBump((n) => n + 1);
-        const say = !now ? "The plan stops too soon." : stepTo(size, rocks, p, plan[i]) === goal ? "The star needs the key." : `Step ${i + 1} bumps into something.`;
-        timer.current = setTimeout(() => { setRunning(null); setAt(start); setFound(key === null); onMiss(say); }, 700);
-        return;
-      }
-      setRunning(i);
-      playSound(now.has && !has ? "star" : "hop");
-      [p, has] = [now.at, now.has];
-      setAt(p); setFound(has);
-      timer.current = setTimeout(() => go(i + 1), 330);
-    };
-    timer.current = setTimeout(() => go(0), 250);
+  function back(to: number) { setWalked(walked.slice(0, to)); playSound("click"); onSay(null); }
+  // The arrow keys walk too, and so does a tap on the square next to the wizard.
+  const latest = useRef(press);
+  useEffect(() => { latest.current = press; });
+  useEffect(() => {
+    const listen = (e: KeyboardEvent) => { const w = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"].indexOf(e.key); if (w >= 0) { e.preventDefault(); latest.current(w); } };
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
+  function tap(e: MouseEvent<HTMLDivElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    const dx = Math.floor((e.clientX - box.left) / box.width * size) - at % size;
+    const dy = Math.floor((e.clientY - box.top) / box.height * size) - Math.floor(at / size);
+    if (Math.abs(dx) + Math.abs(dy) === 1) press(dy === -1 ? 0 : dx === 1 ? 1 : dy === 1 ? 2 : 3);
   }
+
   const place = (cell: number): CSSProperties => ({ gridColumn: (cell % size) + 1, gridRow: Math.floor(cell / size) + 1 });
   return <div className="lock-path">
-    <div className="path-board" style={{ "--size": size } as CSSProperties} role="img" aria-label={`A board of ${size} by ${size}. The wizard is in row ${Math.floor(at / size) + 1}, column ${(at % size) + 1}.${key !== null && !found ? ` The key is in row ${Math.floor(key / size) + 1}, column ${(key % size) + 1}.` : ""} The star is in row ${Math.floor(goal / size) + 1}, column ${(goal % size) + 1}. ${rocks.length} rocks are in the way.`}>
-      {Array.from({ length: size * size }, (_, i) => <span key={i} style={place(i)} data-dark={(i % size + Math.floor(i / size)) % 2 || undefined} data-trail={trail.has(i) || undefined}>{rocks.includes(i) && <Rock />}</span>)}
+    <div className="path-board" onClick={tap} style={{ "--size": size } as CSSProperties} role="img" aria-label={`A board of ${size} by ${size}. The wizard is in row ${Math.floor(at / size) + 1}, column ${(at % size) + 1}.${key !== null && !found ? ` The key is in row ${Math.floor(key / size) + 1}, column ${(key % size) + 1}.` : ""} The star is in row ${Math.floor(goal / size) + 1}, column ${(goal % size) + 1}. ${rocks.length} rocks are in the way.`}>
+      {Array.from({ length: size * size }, (_, i) => <span key={i} style={place(i)} data-dark={(i % size + Math.floor(i / size)) % 2 || undefined} data-trail={trail.has(i) || undefined} data-walked={(i !== at && cells.includes(i)) || undefined}>{rocks.includes(i) && <Rock />}</span>)}
       {key !== null && !found && <b style={place(key)}><WordPicture word="key" /></b>}
-      <b style={place(goal)} data-shut={!found || undefined}><WordPicture word="star" /></b>
-      <b className="path-wizard" key={bump} data-bump={bump > 0 || undefined} style={{ ...place(0), translate: `${(at % size) * 100}% ${Math.floor(at / size) * 100}%` }}><WordPicture word="hat" /></b>
+      <b className="path-goal" style={place(goal)} data-shut={!found || undefined}><WordPicture word="star" />{!found && <LockArt open={false} />}</b>
+      <b className="path-wizard" key={bumps} data-bump={bumps > 0 || undefined} style={{ ...place(0), translate: `${(at % size) * 100}% ${Math.floor(at / size) * 100}%` }}><Walker hasKey={key !== null && found} /></b>
     </div>
     <div className="path-hand">
-      {steps !== null && <ol className="path-plan" aria-label={`Your plan: ${plan.map((w) => WAYS[w]).join(", ") || "empty"}`}>{Array.from({ length: steps }, (_, i) => <li key={i} data-now={running === i || undefined} data-set={i < plan.length || undefined}>{i < plan.length && <Arrow way={plan[i]} />}</li>)}</ol>}
-      <div className="path-arrows">{WAYS.map((name, w) => <button key={name} type="button" className={`is-${name}`} disabled={done || running !== null || (steps !== null && plan.length >= steps)} onClick={() => press(w)} aria-label={`Go ${name}`}><Arrow way={w} /></button>)}</div>
+      {left !== null && <p className="path-left" data-none={left === 0 || undefined}><strong>{left}</strong> {left === 1 ? "step left" : "steps left"}</p>}
+      <div className="path-arrows">{WAYS.map((name, w) => <button key={name} type="button" className={`is-${name}`} data-shine={shine === w || undefined} disabled={done || left === 0} onClick={() => press(w)} aria-label={`Go ${name}`}><Arrow way={w} /></button>)}</div>
       {steps !== null && <div className="lock-actions">
-        <button type="button" className="lock-quiet" disabled={!plan.length || running !== null || done} onClick={() => { setPlan(plan.slice(0, -1)); playSound("click"); }}>Undo</button>
-        <button type="button" className="lock-go" disabled={!plan.length || running !== null || done} onClick={run}>Go!</button>
+        <button type="button" className="lock-quiet" data-shine={shine === "back" || undefined} disabled={!walked.length || done} onClick={() => back(walked.length - 1)}>Go back</button>
+        <button type="button" className="lock-quiet" disabled={!walked.length || done} onClick={() => back(0)}>Start over</button>
       </div>}
     </div>
   </div>;
 }
+const Walker = ({ hasKey }: { hasKey: boolean }) => <svg viewBox="0 0 48 48" aria-hidden="true">
+  <path d="M15 28h18l6 17H9Z" fill="#2f5be0" /><path d="M9 45l1.2-3.500h27.600L39 45Z" fill="#ffc531" />
+  <circle cx="24" cy="23" r="9.5" fill="#ffd9b5" /><circle cx="20.5" cy="23.5" r="1.7" fill="#17164a" /><circle cx="27.5" cy="23.5" r="1.7" fill="#17164a" /><path d="M20.5 27.500q3.5 3 7 0" fill="none" stroke="#17164a" strokeWidth="1.6" strokeLinecap="round" />
+  <path d="M15 17 26 2l8 15Z" fill="#5b35b8" /><path d="M9 18.500q15-5.5 30 0-15 4-30 0Z" fill="#43239a" /><path d="M15.5 15.800q9-2.6 17.8 0l.7 2q-9.5-2.5-19 0Z" fill="#ffc531" />
+  {hasKey && <g fill="none" stroke="#f59f1a" strokeWidth="3"><circle cx="40" cy="27" r="4" /><path d="M40 31v11M40 38h4" /></g>}
+</svg>;
 const Arrow = ({ way }: { way: number }) => <svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: `rotate(${way * 90}deg)` }}><path d="M12 20V5M5.5 11 12 4.5 18.5 11" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const Rock = () => <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 33c-2-9 3-14 7-18 4-5 10-8 16-6 6 3 11 13 10 24Z" fill="#8f94ad" /><path d="M11 17c4-4 9-7 14-6-4 2-9 6-11 11Z" fill="#b4b8cc" /></svg>;
 
