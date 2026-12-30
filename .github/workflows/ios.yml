@@ -90,6 +90,10 @@ jobs:
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path pictures/tests || true
           cat website.log || true
           cat machine.log || true
+          # Each time the app had to replace a web view that stopped drawing, and
+          # (in the artifact) what iOS thought the app was doing at the time.
+          xcrun simctl spawn "$ID" log show --last 15m --info --style compact --predicate '(process == "App" AND (eventMessage CONTAINS "SunSharp:" OR subsystem == "com.apple.WebKit" OR subsystem == "com.apple.UIKit")) OR (process IN {"SpringBoard", "runningboardd"} AND eventMessage CONTAINS "app.sunsharp")' | cut -c1-400 > pictures/app-log.txt || true
+          grep "SunSharp:" pictures/app-log.txt | tail -20 || true
           # Anything that crashed, and where.
           for report in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -12); do
             echo "crash: $(basename "$report")"

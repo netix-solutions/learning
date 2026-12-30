@@ -151,6 +151,28 @@ final class AppUITests: XCTestCase {
         see("Robin")
     }
 
+    /// Opening the app again while signed in is what families do most.
+    func test5ReopensSignedIn() {
+        for time in 1...4 {
+            app.terminate()
+            app.launch()
+            see("Robin")
+            shot("10-reopened-\(time)")
+        }
+    }
+
+    /// The app is told its page has stopped drawing, and opens it again.
+    func test6RecoversFromAStuckPage() {
+        app.launchArguments = ["-PretendStall"]
+        app.launch()
+        see("Robin")
+        sleep(10)
+        see("Robin")
+        shot("11-recovered")
+        tap("Account")
+        see("Turn off")
+    }
+
     /// iOS may offer to save the password on top of the page.
     private func dismissSavePassword() {
         for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {

@@ -5,6 +5,7 @@ The app is a native shell (Capacitor 9) around the website at sunsharp.app, plus
 - **Offline practice.** 1,085 questions, with art and sounds, ship inside the app (`offline/`). It opens when the website can't be reached, and from "Just practice" without an account. Offline stars stay on the device; they never become tokens.
 - **Touch feedback** on right answers, and a **daily practice reminder** a parent sets under Account.
 - **Camera** for the kids' QR sign-in.
+- **A check that pages are drawing.** If a web view loads a page but stops drawing it, the app opens a new one (`DrawingCheck` in `SunSharpViewController.swift`).
 
 Website changes reach the app as soon as they are live. Only changes in this folder need a new App Store version.
 
@@ -45,4 +46,4 @@ Without a Mac, the "iPhone and iPad app" check on GitHub builds the app and runs
 5. Run "Send the App Store pictures" from the Actions tab, on `main`. It adds the pictures in `app-store/` to the version being prepared. To change a picture later, remove the old ones in App Store Connect first; sizes that already have pictures are left alone.
 6. The store page: words, age rating, privacy answers, and a demo parent and child login for Apple's reviewer.
 
-Privacy answers must match `ios/App/App/PrivacyInfo.xcprivacy`: name, email, phone number, user ID and product interaction, all linked to the account, used only to run the app, never for tracking.
+Privacy answers must match `ios/App/App/PrivacyInfo.xcprivacy`: name, email, phone number, user ID and product interaction, all linked to the account, used only to run the app (product interaction also picks what to practice), never for tracking.
