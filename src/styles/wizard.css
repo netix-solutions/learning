@@ -151,10 +151,14 @@
 .path-board { --cell: calc(min(94cqh, 52cqw, 440px) / var(--size)); position: relative; display: grid; flex: none; grid-template-columns: repeat(var(--size), var(--cell)); grid-template-rows: repeat(var(--size), var(--cell)); overflow: hidden; border-radius: 18px; background: #cfeec1; }
 .path-board > span { display: grid; place-items: center; }
 .path-board > span[data-dark] { background: #bfe5af; }
+.path-board > span[data-walked] { background: radial-gradient(circle, #fff 20%, transparent 22%); }
 .path-board > span[data-trail] { background: radial-gradient(circle, #ffd23f 24%, transparent 26%); }
 .path-board > b { display: grid; place-items: center; z-index: 1; }
 .path-board svg { width: 78%; height: 78%; }
-.path-board > b[data-shut] svg { opacity: .42; }
+.path-wizard > svg { width: 94%; height: 94%; }
+.path-board > .path-goal { position: relative; }
+.path-goal[data-shut] > .word-picture { opacity: .5; }
+.path-goal > .lock-art { position: absolute; inset: auto 2% 2% auto; width: 52%; height: 52%; }
 .path-wizard { z-index: 2 !important; width: var(--cell); height: var(--cell); transition: translate .26s ease; }
 .path-hand { display: grid; justify-items: center; align-content: center; gap: 2.5cqh; min-width: 0; }
 .path-arrows { display: grid; grid-template: "a b c" auto "d e f" auto / auto auto auto; gap: 6px; }
@@ -163,11 +167,10 @@
 .path-arrows > button:disabled { opacity: .4; }
 .path-arrows svg { width: 60%; }
 .path-arrows > .is-up { grid-area: b; } .path-arrows > .is-left { grid-area: d; } .path-arrows > .is-down { grid-area: e; } .path-arrows > .is-right { grid-area: f; }
-.path-plan { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 232px; }
-.path-plan li { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: #17164a12; color: #fff; }
-.path-plan li[data-set] { background: var(--action); }
-.path-plan li[data-now] { background: #ff7a1a; }
-.path-plan svg { width: 22px; }
+.path-arrows > button[data-shine], .lock-actions > button[data-shine] { box-shadow: inset 0 0 0 4px #ffc531; background: #fff8de; }
+.path-left { padding: 2px 18px 4px; border-radius: 16px; background: #fff3d6; font-size: 18px; font-weight: 600; white-space: nowrap; }
+.path-left > strong { font-size: 27px; font-variant-numeric: tabular-nums; }
+.path-left[data-none] { background: #ffe1dd; color: #a5281f; }
 
 .lock-word { display: grid; align-content: space-evenly; justify-items: center; }
 .word-picture { width: min(30cqw, 34cqh, 170px); aspect-ratio: 1; }
@@ -199,9 +202,8 @@
   .potion-shelf { gap: 1.5cqh; }
   .potion-bottles > button { width: min(22cqw, 20cqh, 116px); }
   .lock-path { flex-direction: column; gap: 1.5cqh; }
-  .path-board { --cell: calc(min(94cqw, 43cqh, 460px) / var(--size)); }
+  .path-board { --cell: calc(min(94cqw, 41cqh, 460px) / var(--size)); }
   .path-hand { gap: 1.5cqh; }
-  .path-plan { max-width: 94cqw; }
   .path-arrows > button { width: min(58px, 11cqh); height: min(58px, 11cqh); }
   .map-find { grid-template: auto auto / 1fr; align-content: center; justify-items: center; gap: 14px; }
   .map-paper { width: min(100cqw, 58cqh); }
@@ -261,12 +263,11 @@
   .spell-more { margin-top: 4px; min-height: 44px; }
   .dial { grid-template: auto / minmax(0, 1fr); padding: 6px; }
   .dial-wheel button { height: 44px; }
-  .path-hand { grid-template: 'plan arrows' auto 'acts arrows' auto / auto auto; gap: 8px 16px; }
-  .path-plan { grid-area: plan; } .path-arrows { grid-area: arrows; } .path-hand .lock-actions { grid-area: acts; }
-  .path-plan li { width: 25px; height: 25px; border-radius: 8px; }
-  .path-plan svg { width: 17px; }
-  .path-plan { max-width: 176px; }
-  .path-hand .lock-actions { gap: 6px; }
+  .path-hand { grid-template: 'left arrows' auto 'acts arrows' auto / auto auto; gap: 6px 16px; }
+  .path-left { grid-area: left; padding-block: 0 2px; font-size: 15px; line-height: 1.1; text-align: center; }
+  .path-left > strong { font-size: 24px; } .path-arrows { grid-area: arrows; } .path-hand .lock-actions { grid-area: acts; }
+  .path-hand .lock-actions { flex-direction: column; gap: 4px; }
+  .path-hand .lock-actions > button { padding-block: 2px 5px; }
   .path-arrows { gap: 4px; }
   .path-arrows > button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 14px; }
 }
@@ -275,7 +276,7 @@
   .wizard-use { animation: wizard-use-in .4s var(--spring) backwards; }
   .wizard-cast[data-new] { animation: wizard-cast-me 1.5s ease-in-out infinite; }
   .path-wizard[data-bump] { animation: wizard-bump .3s ease; }
-  .potion-bottles > button[data-shine] { animation: wizard-cast-me 1.2s ease-in-out infinite; }
+  .potion-bottles > button[data-shine], .path-hand button[data-shine] { animation: wizard-cast-me 1.2s ease-in-out infinite; }
   .puzzle-dialog[data-done] .puzzle-stage { animation: wizard-solved .6s var(--spring); }
   .cauldron[data-done] { animation: wizard-solved .5s var(--spring) 2; }
   .prize .spell-icon, .prize-crystals { animation: spring-in .6s var(--spring) backwards .1s; }

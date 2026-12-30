@@ -32,7 +32,7 @@ export type ScalePuzzle = Common & {
 export type NumberPuzzle = Common & { kind: "number"; dials: { clue: string; runes?: Rune[]; answer: number }[] };
 export type PathPuzzle = Common & {
   kind: "path"; size: number; rocks: number[]; start: number; key: number | null; goal: number;
-  /** How many steps fit in the plan. Null when each step happens at once. */
+  /** How many steps the wizard may take. Null when there is no limit. */
   steps: number | null;
   way: number[];
 };
@@ -225,16 +225,17 @@ function path(level: number, r: Random): PathPuzzle {
     const [start, goal, third] = cells;
     const key = level >= 1 ? third : null;
     const rocks = cells.slice(3, 3 + [1, 3, 4, 5, 8, 9, 13][level]);
-    const there = key === null ? [] : shortest(size, rocks, start, key);
+    const there = key === null ? [] : shortest(size, [...rocks, goal], start, key);
     const on = shortest(size, rocks, key ?? start, goal);
     if (!there || !on) continue;
     const way = [...there, ...on];
     if (way.length < least || way.length > most || on.length < 2 || (key !== null && there.length < 2)) continue;
     // The chest stays shut until the key is found, so passing it first is no way.
+    const steps = level < 3 ? null : way.length + (level === 3 ? 2 : 0);
     return {
-      kind: "path", size, rocks, start, key, goal, steps: level < 2 ? null : way.length + (level < 4 ? 1 : 0), way,
-      ask: level === 0 ? "Help the wizard get to the star." : level === 1 ? "Get the key first. Then go to the star." : "Plan the whole way: first the key, then the star.",
-      hint: level < 2 ? "Tap an arrow to take one step. Go around the rocks." : "Trace the way with your finger first. Count the steps.",
+      kind: "path", size, rocks, start, key, goal, steps, way,
+      ask: key === null ? "Walk to the star. Tap the arrows!" : `Get the key. Then go to the star.${steps ? ` You have ${steps} steps.` : ""}`,
+      hint: steps ? "Find a short way around the rocks." : key === null ? "Each arrow is one step. Walk around the rocks." : "The key opens the star. Walk to the key first.",
     };
   }
 }
